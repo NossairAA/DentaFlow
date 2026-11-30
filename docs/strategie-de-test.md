@@ -1,0 +1,58 @@
+# Stratégie de test
+
+DentaFlow teste chaque niveau avec l'outil adapté, et mesure la qualité des tests eux-mêmes, pas seulement ce qu'ils exécutent. Toutes les commandes ci-dessous tournent dans l'intégration continue.
+
+## Pyramide
+
+| Niveau | Outil | Ce qui est vérifié | Exemple |
+| --- | --- | --- | --- |
+| Unitaire | JUnit 6, AssertJ | Objets valeur et règles métier, sans Spring | [`MontantTest`](../src/test/java/fr/dentaflow/commun/MontantTest.java) |
+| Par propriétés | jqwik | Lois mathématiques vérifiées sur des milliers de valeurs générées | [`MontantProprietesTest`](../src/test/java/fr/dentaflow/commun/MontantProprietesTest.java) |
+| Tranche web | `@WebMvcTest`, `MockMvcTester` | Format des erreurs `ProblemDetail`, sans base de données | [`GestionnaireErreursApiTest`](../src/test/java/fr/dentaflow/commun/web/GestionnaireErreursApiTest.java) |
+| Architecture | Spring Modulith, ArchUnit | Frontières entre modules, dépendances autorisées, conventions de code | [`ArchitectureModulesTest`](../src/test/java/fr/dentaflow/architecture/ArchitectureModulesTest.java), [`ReglesArchitectureTest`](../src/test/java/fr/dentaflow/architecture/ReglesArchitectureTest.java) |
+| Intégration | Spring Boot Test, Testcontainers | Application complète sur un vrai PostgreSQL, avec les droits réels | [`RolesBaseDeDonneesIT`](../src/test/java/fr/dentaflow/RolesBaseDeDonneesIT.java) |
+| Mutation | PIT | Force des tests : chaque mutation du code doit faire échouer un test | configuration dans [`pom.xml`](../pom.xml) |
+| Front unitaire | Vitest | Composants Angular et appels HTTP simulés | [`app.spec.ts`](../frontend/src/app/app.spec.ts) |
+| Bout en bout | Playwright | Le JAR réel, son front et PostgreSQL, dans un navigateur | [`accueil.e2e.ts`](../frontend/e2e/accueil.e2e.ts) |
+| Accessibilité | axe-core | Aucune violation WCAG 2.1 A et AA détectable automatiquement | [`accessibilite.e2e.ts`](../frontend/e2e/accessibilite.e2e.ts) |
+
+## Seuils bloquants
+
+| Mesure | Seuil | Périmètre |
+| --- | --- | --- |
+| Couverture de lignes (JaCoCo) | 80 % | Domaine des modules et objets valeur partagés |
+| Score de mutation (PIT, mutateurs `STRONGER`) | 85 % | Même périmètre |
+| Violations d'accessibilité (axe) | 0 | Pages testées de bout en bout |
+| Formatage | Aucun écart | Java (Spotless), TypeScript et HTML (Prettier, ESLint) |
+
+La couverture dit quelles lignes sont exécutées. Le score de mutation dit si les tests détectent une erreur dans ces lignes. Exemple réel : PIT a montré qu'un test exécutait `Montant.estNul()` sans jamais vérifier le cas d'un montant non nul. La couverture était pourtant complète.
+
+## Base de données réelle
+
+Les tests d'intégration démarrent PostgreSQL avec Testcontainers et le même script d'initialisation que Docker Compose. Les migrations s'exécutent avec le rôle propriétaire, l'application avec un rôle restreint, comme en production. Un test vérifie que l'application ne peut ni créer ni modifier une table.
+
+## Intégration continue
+
+| Job | Contenu |
+| --- | --- |
+| Build et tests | Front (ESLint, Prettier, Vitest, build), tests unitaires et d'intégration, Modulith, ArchUnit, Spotless, JaCoCo. Rapport des tests publié sur la pull request |
+| Tests de mutation | PIT avec seuil, rapport HTML publié |
+| Tests de bout en bout | JAR et PostgreSQL démarrés, Playwright et axe, rapport publié |
+| SonarQube Cloud | Analyse statique et porte qualité, active dès que le jeton d'analyse est configuré |
+| Recherche de secrets | gitleaks sur tout l'historique |
+| CodeQL | Analyse de sécurité du Java, du TypeScript et des workflows |
+
+Dependabot propose chaque semaine les mises à jour Maven, npm, GitHub Actions et Docker Compose.
+
+## Lancer les tests
+
+```bash
+./mvnw verify                                      # tout sauf mutation et bout en bout
+./mvnw -Dskip.frontend=true test-compile pitest:mutationCoverage   # mutation
+```
+
+Bout en bout, l'application tournant sur le port 8080 :
+
+```bash
+cd frontend && npm run e2e
+```

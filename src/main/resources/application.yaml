@@ -1,0 +1,70 @@
+# Configuration de DentaFlow. Aucun secret ici : les mots de passe viennent de variables d'environnement.
+# En local, ils sont lus dans le fichier .env (ignoré par Git), voir .env.exemple.
+
+spring:
+  application:
+    name: dentaflow
+  config:
+    import: optional:file:.env[.properties]
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    # L'application se connecte avec le rôle applicatif restreint (ADR-0009).
+    url: ${DENTAFLOW_DB_URL:jdbc:postgresql://localhost:5432/dentaflow?currentSchema=dentaflow}
+    username: ${DENTAFLOW_DB_APP_USER:dentaflow_app}
+    password: ${DENTAFLOW_DB_APP_PASSWORD}
+  flyway:
+    # Les migrations s'exécutent avec le rôle propriétaire, sur la même URL.
+    user: ${DENTAFLOW_DB_OWNER_USER:dentaflow_owner}
+    password: ${DENTAFLOW_DB_OWNER_PASSWORD}
+    schemas: dentaflow
+    default-schema: dentaflow
+    placeholders:
+      roleApplicatif: ${DENTAFLOW_DB_APP_USER:dentaflow_app}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  mvc:
+    problemdetails:
+      enabled: true
+  modulith:
+    events:
+      jdbc:
+        schema-initialization:
+          enabled: false
+
+server:
+  shutdown: graceful
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  info:
+    build:
+      enabled: true
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

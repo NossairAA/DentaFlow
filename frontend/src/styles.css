@@ -1,0 +1,40 @@
+:root {
+  --couleur-texte: #1d2733;
+  --couleur-fond: #f7f9fb;
+  --couleur-alerte-fond: #fff4d6;
+  --couleur-alerte-texte: #5c4300;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: var(--couleur-texte);
+  background: var(--couleur-fond);
+}
+
+body {
+  margin: 0;
+}
+
+.bandeau-fictif {
+  padding: 0.5rem 1rem;
+  background: var(--couleur-alerte-fond);
+  color: var(--couleur-alerte-texte);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.entete {
+  padding: 1rem 1.5rem;
+}
+
+.entete h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.etat-api {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+}
