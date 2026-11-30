@@ -7,6 +7,8 @@
 # e2e      : tests Playwright et audit d'accessibilité axe sur le JAR réel avec PostgreSQL.
 # qualite  : analyse SonarQube Cloud, active seulement si le secret SONAR_TOKEN existe.
 # secrets  : recherche de secrets dans tout l'historique avec gitleaks.
+#
+# Les actions tierces sont épinglées par SHA de commit. Dependabot met à jour SHA et commentaire.
 name: CI
 
 on:
@@ -47,7 +49,7 @@ jobs:
 
       - name: Rapport des tests
         if: always()
-        uses: mikepenz/action-junit-report@v5
+        uses: mikepenz/action-junit-report@3585e9575db828022551b4231f165eb59a0e74e3 # v5.6.2
         with:
           report_paths: |
             target/surefire-reports/TEST-*.xml
@@ -212,6 +214,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
