@@ -331,8 +331,8 @@ class IdentiteIT extends TestIntegration {
         MvcTestResult resultat = connexion(compte.identifiant().valeur(), MOT_DE_PASSE);
 
         problemeAvecCode(resultat, HttpStatus.TOO_MANY_REQUESTS, "IDENTITE_TROP_DE_TENTATIVES");
-        assertThat(Long.parseLong(resultat.getResponse().getHeader(HttpHeaders.RETRY_AFTER)))
-                .isBetween(1L, 900L);
+        // Nombre entier de secondes, de 1 à 900 (fenêtre de 15 minutes), vérifié sans conversion.
+        assertThat(resultat.getResponse().getHeader(HttpHeaders.RETRY_AFTER)).matches("[1-9]\\d?|[1-8]\\d\\d|900");
     }
 
     @Test
