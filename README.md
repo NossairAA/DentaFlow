@@ -1,22 +1,27 @@
 # DentaFlow
 
+[![CI](https://github.com/NossairAA/DentaFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/NossairAA/DentaFlow/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/NossairAA/DentaFlow/actions/workflows/codeql.yml/badge.svg)](https://github.com/NossairAA/DentaFlow/actions/workflows/codeql.yml)
+<!-- Badges SonarQube Cloud à décommenter une fois l'analyse configurée.
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=NossairAA_DentaFlow&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=NossairAA_DentaFlow)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=NossairAA_DentaFlow&metric=coverage)](https://sonarcloud.io/summary/new_code?id=NossairAA_DentaFlow)
+-->
+
 **Application de gestion de cabinet dentaire (patients, agenda, schéma dentaire, plans de traitement, facturation) construite comme un monolithe modulaire.**
 
 <!-- Page publique : portfolio pour les recruteurs. Ne décrire que ce qui existe dans le code. Ni avancement, ni backlog, ni identifiant de serveur privé. -->
-
-<!--
-À décommenter quand le socle existe dans le code.
 
 ## En bref
 
 | | |
 | --- | --- |
-| **Backend** | Java 21, Spring Boot, Spring Modulith, Spring Data JPA, Flyway |
-| **Base de données** | PostgreSQL |
-| **Frontend** | Angular, TypeScript strict, servi par Spring Boot |
-| **Tests** | JUnit, Testcontainers, vérification des modules Spring Modulith |
+| **Backend** | Java 25, Spring Boot 4, Spring Modulith 2, Spring Data JPA, Flyway |
+| **Base de données** | PostgreSQL 18, rôle de migration et rôle applicatif séparés |
+| **Frontend** | Angular 22, TypeScript strict, servi par Spring Boot |
+| **Tests** | JUnit 6, jqwik, Testcontainers, Spring Modulith, ArchUnit, PIT, Vitest, Playwright, axe-core |
+| **Qualité** | Seuils de couverture (JaCoCo) et de mutation (PIT), Spotless, ESLint, Prettier, SonarQube Cloud |
+| **Sécurité de la chaîne** | CodeQL, gitleaks, Dependabot, scripts d'installation npm refusés |
 | **Livraison** | Un seul JAR exécutable |
--->
 
 ## Le problème traité
 
@@ -28,10 +33,26 @@ DentaFlow est un projet de démonstration. Il ne doit contenir aucune donnée de
 
 ## Démarrage local
 
-<!-- À compléter quand le projet se lance. -->
+Prérequis : JDK 25 et Docker. Node est téléchargé par le build.
+
+```bash
+cp .env.exemple .env   # puis remplacer chaque valeur a-remplacer
+docker compose up -d --wait
+./mvnw -B package
+java -jar target/dentaflow-0.1.0-SNAPSHOT.jar --spring.profiles.active=local
+```
+
+L'application est disponible sur `http://localhost:8080`. Le profil `local` expose aussi la documentation de l'API sur `/swagger-ui.html`.
+
+Lancer les tests, comme l'intégration continue. Le détail est dans la [stratégie de test](docs/strategie-de-test.md).
+
+```bash
+./mvnw -B verify
+```
 
 ## Documentation
 
 - [Guide d'utilisation](docs/guide-utilisateur.md)
 - [Architecture](docs/architecture.md)
 - [Choix techniques](docs/choix-techniques.md)
+- [Stratégie de test](docs/strategie-de-test.md)

@@ -1,0 +1,123 @@
+package fr.dentaflow.commun.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import fr.dentaflow.commun.ConflitMetierException;
+import fr.dentaflow.commun.RegleMetierException;
+import fr.dentaflow.commun.RessourceIntrouvableException;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/** Format des erreurs de l'API : {@code ProblemDetail} avec un code stable, sans détail technique. */
+@WebMvcTest(
+        controllers = GestionnaireErreursApiTest.ControleurDeTest.class,
+        properties = "logging.structured.format.console=")
+@Import(GestionnaireErreursApiTest.ControleurDeTest.class)
+class GestionnaireErreursApiTest {
+
+    @Autowired
+    MockMvcTester mvc;
+
+    @Test
+    void traduitUneRessourceIntrouvableEn404() {
+        assertThat(mvc.get().uri("/api/v1/test/introuvable"))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("TEST_PATIENT_INTROUVABLE");
+    }
+
+    @Test
+    void traduitUnConflitEn409() {
+        assertThat(mvc.get().uri("/api/v1/test/conflit"))
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("Créneau déjà pris.");
+    }
+
+    @Test
+    void traduitUneRegleMetierEn422() {
+        assertThat(mvc.get().uri("/api/v1/test/regle"))
+                .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("TEST_PAIEMENT_SUPERIEUR_AU_RESTE_DU");
+    }
+
+    @Test
+    void masqueLesDetailsDUneErreurInattendue() {
+        var reponse = assertThat(mvc.get().uri("/api/v1/test/panne"));
+
+        reponse.hasStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("ERREUR_INTERNE");
+        reponse.bodyText().doesNotContain("secret technique").doesNotContain("IllegalStateException");
+    }
+
+    @Test
+    void detailleLesChampsInvalides() {
+        assertThat(mvc.post()
+                        .uri("/api/v1/test/validation")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nom\": \"\"}"))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("REQUETE_INVALIDE"))
+                .hasPathSatisfying(
+                        "$.champs[0].champ", champ -> assertThat(champ).isEqualTo("nom"));
+    }
+
+    @Test
+    void ajouteUnCodeAuxErreursHttpStandard() {
+        assertThat(mvc.delete().uri("/api/v1/test/conflit"))
+                .hasStatus(HttpStatus.METHOD_NOT_ALLOWED)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("METHODE_NON_AUTORISEE");
+    }
+
+    record Demande(@NotBlank String nom) {}
+
+    @RestController
+    @RequestMapping("/api/v1/test")
+    static class ControleurDeTest {
+
+        @GetMapping("/introuvable")
+        void introuvable() {
+            throw new RessourceIntrouvableException("TEST_PATIENT_INTROUVABLE", "Patient introuvable.");
+        }
+
+        @GetMapping("/conflit")
+        void conflit() {
+            throw new ConflitMetierException("TEST_CRENEAU_INDISPONIBLE", "Créneau déjà pris.");
+        }
+
+        @GetMapping("/regle")
+        void regle() {
+            throw new RegleMetierException("TEST_PAIEMENT_SUPERIEUR_AU_RESTE_DU", "Paiement trop élevé.");
+        }
+
+        @GetMapping("/panne")
+        void panne() {
+            throw new IllegalStateException("secret technique");
+        }
+
+        @PostMapping("/validation")
+        void validation(@Valid @RequestBody Demande demande) {}
+    }
+}

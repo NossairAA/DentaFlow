@@ -1,0 +1,26 @@
+<div class="bandeau-fictif" role="note">
+  Démonstration : toutes les données de cette application sont fictives. Ne saisissez aucune donnée
+  de santé réelle.
+</div>
+
+<header class="entete">
+  <h1>DentaFlow</h1>
+  <p class="etat-api" aria-live="polite">
+    @let etat = etatApi();
+    @switch (etat.statut) {
+      @case ('chargement') {
+        Connexion à l'API…
+      }
+      @case ('disponible') {
+        API disponible, version {{ etat.informations.version }}
+      }
+      @case ('indisponible') {
+        API indisponible
+      }
+    }
+  </p>
+</header>
+
+<main>
+  <router-outlet />
+</main>

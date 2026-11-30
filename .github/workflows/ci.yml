@@ -1,0 +1,217 @@
+# Intégration continue de DentaFlow (ADR-0010 et ADR-0011).
+#
+# build    : lint, formatage et tests du front, build Angular, tests unitaires (Surefire),
+#            tests d'intégration sur PostgreSQL (Failsafe, Testcontainers), Spring Modulith,
+#            ArchUnit, Spotless et seuil de couverture JaCoCo.
+# mutation : tests de mutation PIT sur le domaine, avec un seuil minimal.
+# e2e      : tests Playwright et audit d'accessibilité axe sur le JAR réel avec PostgreSQL.
+# qualite  : analyse SonarQube Cloud, active seulement si le secret SONAR_TOKEN existe.
+# secrets  : recherche de secrets dans tout l'historique avec gitleaks.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  JAVA_VERSION: "25"
+  NODE_VERSION: "26.13.1"
+
+jobs:
+  build:
+    name: Build et tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Build, tests et vérifications
+        run: ./mvnw -B verify
+
+      - name: Rapport des tests
+        if: always()
+        uses: mikepenz/action-junit-report@v5
+        with:
+          report_paths: |
+            target/surefire-reports/TEST-*.xml
+            target/failsafe-reports/TEST-*.xml
+          check_name: Rapport des tests Java
+          include_passed: true
+
+      - name: JAR de l'application
+        uses: actions/upload-artifact@v4
+        with:
+          name: jar
+          path: target/dentaflow-*.jar
+          retention-days: 3
+
+      - name: Couverture JaCoCo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: couverture
+          path: target/site/jacoco
+          if-no-files-found: ignore
+
+      - name: Documentation des modules Spring Modulith
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: documentation-modules
+          path: target/spring-modulith-docs
+          if-no-files-found: ignore
+
+  mutation:
+    name: Tests de mutation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: PIT
+        run: ./mvnw -B -Dskip.frontend=true test-compile org.pitest:pitest-maven:mutationCoverage
+
+      - name: Rapport PIT
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation
+          path: target/pit-reports
+          if-no-files-found: ignore
+
+  e2e:
+    name: Tests de bout en bout
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: jar
+          path: target
+
+      - name: Secrets éphémères de la base
+        working-directory: .
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "DENTAFLOW_DB_OWNER_PASSWORD=$(openssl rand -hex 16)"
+            echo "DENTAFLOW_DB_APP_PASSWORD=$(openssl rand -hex 16)"
+          } > .env
+
+      - name: PostgreSQL
+        working-directory: .
+        run: docker compose up -d --wait
+
+      - name: Démarrage de l'application
+        working-directory: .
+        run: |
+          java -jar target/dentaflow-*.jar > application.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8080/actuator/health/readiness && exit 0
+            sleep 1
+          done
+          cat application.log
+          exit 1
+
+      - name: Dépendances du front
+        run: npm ci --no-audit --no-fund
+
+      - name: Navigateur Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Playwright
+        run: npm run e2e
+
+      - name: Rapport des tests de bout en bout
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
+
+      - name: Journal de l'application
+        if: failure()
+        working-directory: .
+        run: cat application.log
+
+  qualite:
+    name: SonarQube Cloud
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+        if: env.SONAR_TOKEN != ''
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v5
+        if: env.SONAR_TOKEN != ''
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Analyse
+        if: env.SONAR_TOKEN != ''
+        run: ./mvnw -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+
+      - name: Analyse non configurée
+        if: env.SONAR_TOKEN == ''
+        run: echo "Secret SONAR_TOKEN absent, analyse SonarQube Cloud ignorée."
+
+  secrets:
+    name: Recherche de secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

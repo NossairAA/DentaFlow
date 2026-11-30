@@ -1,0 +1,12 @@
+# Profil de développement local : logs lisibles, contrat OpenAPI et Swagger UI exposés.
+
+logging:
+  structured:
+    format:
+      console: ""
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

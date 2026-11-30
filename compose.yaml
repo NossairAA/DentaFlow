@@ -1,0 +1,28 @@
+# Environnement local : PostgreSQL seul. L'application se lance avec ./mvnw spring-boot:run.
+# Les mots de passe viennent du fichier .env, à créer depuis .env.exemple.
+name: dentaflow
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?à définir dans .env}
+      DENTAFLOW_DB_NAME: dentaflow
+      DENTAFLOW_DB_OWNER_USER: ${DENTAFLOW_DB_OWNER_USER:-dentaflow_owner}
+      DENTAFLOW_DB_OWNER_PASSWORD: ${DENTAFLOW_DB_OWNER_PASSWORD:?à définir dans .env}
+      DENTAFLOW_DB_APP_USER: ${DENTAFLOW_DB_APP_USER:-dentaflow_app}
+      DENTAFLOW_DB_APP_PASSWORD: ${DENTAFLOW_DB_APP_PASSWORD:?à définir dans .env}
+    ports:
+      - "127.0.0.1:${DENTAFLOW_DB_PORT:-5432}:5432"
+    volumes:
+      - ./docker/postgres/initialisation:/docker-entrypoint-initdb.d:ro
+      - donnees-postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dentaflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  donnees-postgres:
