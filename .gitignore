@@ -1,0 +1,5 @@
+# Documentation et consignes locales des assistants IA
+.ai-docs/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
