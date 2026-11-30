@@ -118,6 +118,8 @@ class GestionnaireErreursApiTest {
         }
 
         @PostMapping("/validation")
-        void validation(@Valid @RequestBody Demande demande) {}
+        String validation(@Valid @RequestBody Demande demande) {
+            return demande.nom();
+        }
     }
 }

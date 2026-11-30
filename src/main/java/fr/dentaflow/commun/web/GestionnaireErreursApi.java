@@ -44,9 +44,9 @@ class GestionnaireErreursApi extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ErreurMetier.class)
     ProblemDetail erreurMetier(ErreurMetier erreur) {
         HttpStatus statut = switch (erreur) {
-            case RessourceIntrouvableException e -> HttpStatus.NOT_FOUND;
-            case ConflitMetierException e -> HttpStatus.CONFLICT;
-            case RegleMetierException e -> HttpStatus.UNPROCESSABLE_CONTENT;
+            case RessourceIntrouvableException _ -> HttpStatus.NOT_FOUND;
+            case ConflitMetierException _ -> HttpStatus.CONFLICT;
+            case RegleMetierException _ -> HttpStatus.UNPROCESSABLE_CONTENT;
         };
         ProblemDetail probleme = ProblemDetail.forStatusAndDetail(statut, erreur.getMessage());
         probleme.setProperty(PROPRIETE_CODE, erreur.code());
