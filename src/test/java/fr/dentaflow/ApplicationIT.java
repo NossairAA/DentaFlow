@@ -1,6 +1,7 @@
 package fr.dentaflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +29,9 @@ class ApplicationIT extends TestIntegration {
 
     @Test
     void renvoieUnProblemDetailPourUneRouteDApiInconnue() {
-        assertThat(mvc.get().uri("/api/v1/inconnue"))
+        assertThat(mvc.get()
+                        .uri("/api/v1/inconnue")
+                        .with(user("dentiste.fictif").roles("DENTISTE")))
                 .hasStatus(HttpStatus.NOT_FOUND)
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .bodyJson()
@@ -58,7 +61,9 @@ class ApplicationIT extends TestIntegration {
 
     @Test
     void nExposePasLesPointsDeGestionSensibles() {
-        assertThat(mvc.get().uri("/actuator/env")).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mvc.get().uri("/actuator/env")).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(mvc.get().uri("/actuator/env").with(user("admin.fictif").roles("ADMIN")))
+                .hasStatus(HttpStatus.FORBIDDEN);
     }
 
     @Test

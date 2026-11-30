@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -50,6 +51,14 @@ class GestionnaireErreursApi extends ResponseEntityExceptionHandler {
         };
         ProblemDetail probleme = ProblemDetail.forStatusAndDetail(statut, erreur.getMessage());
         probleme.setProperty(PROPRIETE_CODE, erreur.code());
+        return probleme;
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ProblemDetail modificationConcurrente() {
+        ProblemDetail probleme = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT, "La donnée a été modifiée entre-temps. Rechargez-la puis réessayez.");
+        probleme.setProperty(PROPRIETE_CODE, "MODIFICATION_CONCURRENTE");
         return probleme;
     }
 

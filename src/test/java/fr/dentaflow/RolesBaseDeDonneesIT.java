@@ -47,6 +47,16 @@ class RolesBaseDeDonneesIT extends TestIntegration {
     }
 
     @Test
+    void leRoleApplicatifNePeutPasSupprimerDeCompte() {
+        assertThatThrownBy(() -> jdbc.update("delete from utilisateur"))
+                .rootCause()
+                .hasMessageContaining("permission denied for table utilisateur");
+        assertThat(jdbc.queryForObject(
+                        "select has_table_privilege(current_user, 'dentaflow.utilisateur', 'UPDATE')", Boolean.class))
+                .isTrue();
+    }
+
+    @Test
     void lesMigrationsSontAppliqueesParLeRoleProprietaire() {
         assertThat(flyway.info().applied())
                 .isNotEmpty()

@@ -1,0 +1,64 @@
+<section class="carte carte-etroite" aria-labelledby="titre-mot-de-passe">
+  <h2 id="titre-mot-de-passe">
+    {{ provisoire() ? 'Choisissez votre mot de passe' : 'Changer mon mot de passe' }}
+  </h2>
+
+  @if (provisoire()) {
+    <p class="message message-info" role="status">
+      Votre mot de passe actuel est provisoire. Choisissez-en un nouveau pour accéder à
+      l’application.
+    </p>
+  }
+
+  <p id="conseil-mot-de-passe" class="conseil">
+    Au moins {{ longueurMinimale }} caractères. Une phrase de passe facile à retenir est idéale. Les
+    mots de passe courants et ceux qui contiennent votre identifiant sont refusés.
+  </p>
+
+  <form [formGroup]="formulaire" (ngSubmit)="envoyer()" novalidate>
+    <div class="champ">
+      <label for="actuel">Mot de passe actuel</label>
+      <input
+        id="actuel"
+        type="password"
+        formControlName="actuel"
+        autocomplete="current-password"
+        required
+      />
+    </div>
+
+    <div class="champ">
+      <label for="nouveau">Nouveau mot de passe</label>
+      <input
+        id="nouveau"
+        type="password"
+        formControlName="nouveau"
+        autocomplete="new-password"
+        aria-describedby="conseil-mot-de-passe"
+        required
+      />
+    </div>
+
+    <div class="champ">
+      <label for="confirmation">Confirmation du nouveau mot de passe</label>
+      <input
+        id="confirmation"
+        type="password"
+        formControlName="confirmation"
+        autocomplete="new-password"
+        required
+      />
+    </div>
+
+    @if (erreur(); as message) {
+      <p class="message message-erreur" role="alert">{{ message }}</p>
+    }
+    @if (succes()) {
+      <p class="message message-succes" role="status">Votre mot de passe a été changé.</p>
+    }
+
+    <button type="submit" class="bouton bouton-principal" [disabled]="envoiEnCours()">
+      Enregistrer
+    </button>
+  </form>
+</section>

@@ -38,3 +38,258 @@ body {
   margin: 0.25rem 0 0;
   font-size: 0.875rem;
 }
+
+/* Tous les styles sont ici : la CSP interdit les styles en ligne, les composants n'en déclarent pas. */
+
+:root {
+  --couleur-primaire: #0b5cad;
+  --couleur-primaire-fonce: #084a8b;
+  --couleur-bordure: #c9d3dd;
+  --couleur-carte: #ffffff;
+  --couleur-erreur-fond: #fde8e8;
+  --couleur-erreur-texte: #8a1c1c;
+  --couleur-succes-fond: #e3f4e8;
+  --couleur-succes-texte: #1e5b31;
+  --couleur-info-fond: #e6f0fa;
+  --couleur-info-texte: #0b3d6e;
+  --couleur-discret: #4a5868;
+}
+
+.lien-evitement {
+  position: absolute;
+  left: -10000px;
+}
+
+.lien-evitement:focus {
+  position: static;
+  display: block;
+  padding: 0.5rem 1rem;
+  background: var(--couleur-carte);
+}
+
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--couleur-bordure);
+}
+
+.navigation {
+  display: flex;
+  gap: 1rem;
+}
+
+.navigation a {
+  color: var(--couleur-primaire);
+  text-decoration: none;
+  padding: 0.25rem 0;
+  border-bottom: 2px solid transparent;
+}
+
+.navigation a.actif {
+  border-bottom-color: var(--couleur-primaire);
+  font-weight: 600;
+}
+
+.utilisateur {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+main {
+  padding: 1.5rem;
+  max-width: 72rem;
+  margin: 0 auto;
+}
+
+main:focus {
+  outline: none;
+}
+
+.carte {
+  background: var(--couleur-carte);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.carte-etroite {
+  max-width: 28rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.carte h2 {
+  margin-top: 0;
+  font-size: 1.25rem;
+}
+
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+}
+
+.champ label {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+input,
+select {
+  font: inherit;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid #7a8794;
+  border-radius: 0.375rem;
+  background: var(--couleur-carte);
+  color: var(--couleur-texte);
+}
+
+input:focus-visible,
+select:focus-visible,
+.bouton:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--couleur-primaire);
+  outline-offset: 2px;
+}
+
+input.ng-touched.ng-invalid {
+  border-color: var(--couleur-erreur-texte);
+}
+
+.grille-champs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0 1rem;
+}
+
+.bouton {
+  font: inherit;
+  font-size: 0.875rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--couleur-primaire);
+  border-radius: 0.375rem;
+  background: var(--couleur-carte);
+  color: var(--couleur-primaire);
+  cursor: pointer;
+}
+
+.bouton-principal {
+  background: var(--couleur-primaire);
+  color: #ffffff;
+}
+
+.bouton-principal:hover:not(:disabled) {
+  background: var(--couleur-primaire-fonce);
+}
+
+.bouton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.message {
+  padding: 0.75rem 1rem;
+  border-radius: 0.375rem;
+  margin: 0 0 1rem;
+}
+
+.message-erreur {
+  background: var(--couleur-erreur-fond);
+  color: var(--couleur-erreur-texte);
+}
+
+.message-succes {
+  background: var(--couleur-succes-fond);
+  color: var(--couleur-succes-texte);
+}
+
+.message-info {
+  background: var(--couleur-info-fond);
+  color: var(--couleur-info-texte);
+}
+
+.conseil {
+  font-size: 0.875rem;
+  color: var(--couleur-discret);
+}
+
+.tableau-defilant {
+  overflow-x: auto;
+}
+
+.tableau {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.tableau th,
+.tableau td {
+  text-align: left;
+  padding: 0.6rem 0.5rem;
+  border-bottom: 1px solid var(--couleur-bordure);
+  vertical-align: top;
+}
+
+.etiquettes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.etiquette {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--couleur-info-fond);
+  color: var(--couleur-info-texte);
+}
+
+.etiquette-alerte {
+  background: var(--couleur-erreur-fond);
+  color: var(--couleur-erreur-texte);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+}
+
+.sous-formulaire {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--couleur-bordure);
+}
+
+.sous-formulaire h3 {
+  margin-top: 0;
+  font-size: 1rem;
+}

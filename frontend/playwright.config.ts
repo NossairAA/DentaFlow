@@ -1,5 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// En local, le mot de passe des comptes de démonstration vient du fichier .env du projet.
+try {
+  process.loadEnvFile('../.env');
+} catch {
+  // Pas de fichier .env : la CI fournit les variables d'environnement.
+}
+
 /**
  * Tests de bout en bout sur l'application réelle : JAR Spring Boot, front embarqué et PostgreSQL.
  * L'application doit tourner avant le lancement, par défaut sur http://localhost:8080.

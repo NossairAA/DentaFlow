@@ -1,18 +1,35 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { Page, expect, test } from '@playwright/test';
+import { motDePasseDemo, seConnecter } from './outils';
 
 /** Audit automatique axe-core sur les critères WCAG 2.1 niveaux A et AA. */
+async function auditer(page: Page) {
+  const resultat = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(resultat.violations).toEqual([]);
+}
+
 test.describe('Accessibilité', () => {
-  test("la page d'accueil ne présente aucune violation WCAG 2.1 AA détectable", async ({
+  test('la page de connexion ne présente aucune violation WCAG 2.1 AA détectable', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('/connexion');
     await expect(page.getByText(/API disponible/)).toBeVisible();
+    await seConnecter(page, 'inconnu.demo', 'Phrase de passe fictive 42');
+    await expect(page.getByRole('alert')).toBeVisible();
 
-    const resultat = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-      .analyze();
+    await auditer(page);
+  });
 
-    expect(resultat.violations).toEqual([]);
+  test("l'administration des comptes ne présente aucune violation WCAG 2.1 AA détectable", async ({
+    page,
+  }) => {
+    await seConnecter(page, 'admin.demo', motDePasseDemo());
+    await page.goto('/administration/comptes');
+    await expect(page.getByRole('heading', { name: 'Comptes du cabinet' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'admin.demo' })).toBeVisible();
+
+    await auditer(page);
   });
 });
