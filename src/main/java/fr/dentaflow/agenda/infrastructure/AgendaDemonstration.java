@@ -48,7 +48,7 @@ class AgendaDemonstration {
     static final int NOMBRE_PATIENTS = 80;
 
     private final PraticienRepository praticiens;
-    private final FauteuilRepository fauteuils;
+    private final FauteuilRepository depotFauteuils;
     private final RendezVousRepository rendezVous;
     private final AnnuaireComptes annuaire;
     private final RepertoirePatients repertoire;
@@ -66,7 +66,7 @@ class AgendaDemonstration {
             JournalAudit journal,
             Clock horloge) {
         this.praticiens = praticiens;
-        this.fauteuils = fauteuils;
+        this.depotFauteuils = fauteuils;
         this.rendezVous = rendezVous;
         this.annuaire = annuaire;
         this.repertoire = repertoire;
@@ -130,14 +130,14 @@ class AgendaDemonstration {
     }
 
     private List<Fauteuil> fauteuils(Instant maintenant) {
-        List<Fauteuil> existants = fauteuils.findAllByOrderByLibelleAsc().stream()
+        List<Fauteuil> existants = depotFauteuils.findAllByOrderByLibelleAsc().stream()
                 .filter(Fauteuil::actif)
                 .toList();
         if (!existants.isEmpty()) {
             return existants;
         }
         return FAUTEUILS.stream()
-                .map(libelle -> fauteuils.save(Fauteuil.creer(libelle, maintenant)))
+                .map(libelle -> depotFauteuils.save(Fauteuil.creer(libelle, maintenant)))
                 .toList();
     }
 }

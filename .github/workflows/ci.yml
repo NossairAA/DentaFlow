@@ -247,7 +247,7 @@ jobs:
           exit 1
 
       - name: Dépendances du front
-        run: npm ci --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Navigateur Playwright
         # Version de Playwright fixée par package-lock.json, sans npx. Les miroirs apt d'Ubuntu

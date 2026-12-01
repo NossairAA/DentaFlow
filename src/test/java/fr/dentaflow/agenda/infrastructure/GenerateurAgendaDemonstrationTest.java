@@ -1,6 +1,7 @@
 package fr.dentaflow.agenda.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import fr.dentaflow.agenda.domaine.Creneau;
@@ -28,7 +29,9 @@ class GenerateurAgendaDemonstrationTest {
     @Test
     void respecteLesHorairesEtLesDureesDuCabinet() {
         HorairesCabinet horaires = HorairesCabinet.parDefaut();
-        assertThat(JEU).allSatisfy(rdv -> horaires.verifier(Creneau.de(rdv.debut(), rdv.dureeMinutes())));
+        assertThat(JEU)
+                .allSatisfy(rdv -> assertThatCode(() -> horaires.verifier(Creneau.de(rdv.debut(), rdv.dureeMinutes())))
+                        .doesNotThrowAnyException());
         assertThat(JEU).noneMatch(rdv -> rdv.debut().getDayOfWeek() == DayOfWeek.SUNDAY);
         assertThat(JEU)
                 .allSatisfy(rdv -> assertThat(rdv.debut().toLocalDate())

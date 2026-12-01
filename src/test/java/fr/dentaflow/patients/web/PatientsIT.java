@@ -1,13 +1,13 @@
 package fr.dentaflow.patients.web;
 
-import static fr.dentaflow.identite.SessionsDeTest.avecCsrf;
+import static fr.dentaflow.identite.SessionsFictives.avecCsrf;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import fr.dentaflow.TestIntegration;
 import fr.dentaflow.identite.Role;
-import fr.dentaflow.identite.SessionsDeTest;
-import fr.dentaflow.identite.SessionsDeTest.Connecte;
+import fr.dentaflow.identite.SessionsFictives;
+import fr.dentaflow.identite.SessionsFictives.Connecte;
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -51,7 +51,7 @@ class PatientsIT extends TestIntegration {
 
     @BeforeEach
     void connecter() {
-        SessionsDeTest sessions = new SessionsDeTest(mvc, contexte);
+        SessionsFictives sessions = new SessionsFictives(mvc, contexte);
         dentiste = sessions.ouvrir(Role.DENTISTE);
         assistant = sessions.ouvrir(Role.ASSISTANT);
         secretaire = sessions.ouvrir(Role.SECRETAIRE);

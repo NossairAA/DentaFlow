@@ -1,6 +1,6 @@
 package fr.dentaflow.patients.web;
 
-import static fr.dentaflow.identite.SessionsDeTest.avecCsrf;
+import static fr.dentaflow.identite.SessionsFictives.avecCsrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -9,8 +9,8 @@ import static org.mockito.Mockito.reset;
 import fr.dentaflow.TestIntegration;
 import fr.dentaflow.audit.JournalAudit;
 import fr.dentaflow.identite.Role;
-import fr.dentaflow.identite.SessionsDeTest;
-import fr.dentaflow.identite.SessionsDeTest.Connecte;
+import fr.dentaflow.identite.SessionsFictives;
+import fr.dentaflow.identite.SessionsFictives.Connecte;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -66,7 +66,7 @@ class AuditPatientsIndisponibleIT extends TestIntegration {
 
     @Test
     void refuseLaLectureSiLAuditEchoue() throws Exception {
-        Connecte secretaire = new SessionsDeTest(mvc, contexte).ouvrir(Role.SECRETAIRE);
+        Connecte secretaire = new SessionsFictives(mvc, contexte).ouvrir(Role.SECRETAIRE);
         MvcTestResult cree = creer(secretaire, "Lecture");
         assertThat(cree).hasStatus(HttpStatus.CREATED);
         String id = com.jayway.jsonpath.JsonPath.read(
@@ -91,7 +91,7 @@ class AuditPatientsIndisponibleIT extends TestIntegration {
 
     @Test
     void annuleLaModificationSiLAuditEchoue() {
-        Connecte secretaire = new SessionsDeTest(mvc, contexte).ouvrir(Role.SECRETAIRE);
+        Connecte secretaire = new SessionsFictives(mvc, contexte).ouvrir(Role.SECRETAIRE);
         String nom = PatientsIT.nomUnique();
 
         doThrow(new IllegalStateException("Journal indisponible"))

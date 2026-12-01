@@ -3,7 +3,7 @@ package fr.dentaflow.identite.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.dentaflow.TestIntegration;
-import fr.dentaflow.identite.MfaDeTest;
+import fr.dentaflow.identite.MfaFictive;
 import fr.dentaflow.identite.Role;
 import fr.dentaflow.identite.domaine.ChiffrementMfa;
 import fr.dentaflow.identite.domaine.IdentifiantConnexion;
@@ -115,7 +115,7 @@ class IdentiteIT extends TestIntegration {
     private MockHttpSession session(Utilisateur compte) {
         boolean mfa = compte.role().doubleAuthentificationObligatoire() && !compte.motDePasseProvisoire();
         if (mfa) {
-            MfaDeTest.activer(compte.id(), utilisateurs, chiffrement, horloge);
+            MfaFictive.activer(compte.id(), utilisateurs, chiffrement, horloge);
         }
         MvcTestResult resultat = connexion(compte.identifiant().valeur(), MOT_DE_PASSE);
         assertThat(resultat).hasStatusOk();
@@ -129,7 +129,7 @@ class IdentiteIT extends TestIntegration {
                 .with(avecCsrf())
                 .with(depuis(ip))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"code\": \"%s\"}".formatted(MfaDeTest.codeFrais(compte.id(), jdbc, horloge)))
+                .content("{\"code\": \"%s\"}".formatted(MfaFictive.codeFrais(compte.id(), jdbc, horloge)))
                 .exchange();
         assertThat(second).hasStatusOk();
         return (MockHttpSession) second.getRequest().getSession(false);

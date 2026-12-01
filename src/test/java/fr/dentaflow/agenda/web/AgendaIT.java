@@ -1,6 +1,6 @@
 package fr.dentaflow.agenda.web;
 
-import static fr.dentaflow.identite.SessionsDeTest.avecCsrf;
+import static fr.dentaflow.identite.SessionsFictives.avecCsrf;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
@@ -11,8 +11,8 @@ import fr.dentaflow.agenda.RendezVousPlanifie;
 import fr.dentaflow.agenda.RendezVousTermine;
 import fr.dentaflow.commun.Temps;
 import fr.dentaflow.identite.Role;
-import fr.dentaflow.identite.SessionsDeTest;
-import fr.dentaflow.identite.SessionsDeTest.Connecte;
+import fr.dentaflow.identite.SessionsFictives;
+import fr.dentaflow.identite.SessionsFictives.Connecte;
 import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
@@ -64,7 +64,7 @@ class AgendaIT extends TestIntegration {
     @Autowired
     ApplicationEvents evenements;
 
-    private SessionsDeTest sessions;
+    private SessionsFictives sessions;
     private Connecte dentiste;
     private Connecte assistant;
     private Connecte secretaire;
@@ -75,7 +75,7 @@ class AgendaIT extends TestIntegration {
 
     @BeforeEach
     void preparer() {
-        sessions = new SessionsDeTest(mvc, contexte);
+        sessions = new SessionsFictives(mvc, contexte);
         dentiste = sessions.ouvrir(Role.DENTISTE);
         assistant = sessions.ouvrir(Role.ASSISTANT);
         secretaire = sessions.ouvrir(Role.SECRETAIRE);

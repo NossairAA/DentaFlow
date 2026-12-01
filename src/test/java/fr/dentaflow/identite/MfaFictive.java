@@ -16,11 +16,11 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * le même pas de 30 secondes : {@link #codeFrais} oublie le dernier pas accepté avant de calculer le
  * code, comme si le pas suivant était arrivé.
  */
-public final class MfaDeTest {
+public final class MfaFictive {
 
     private static final byte[] SECRET = secretFictif();
 
-    private MfaDeTest() {}
+    private MfaFictive() {}
 
     public static byte[] secret() {
         return SECRET.clone();

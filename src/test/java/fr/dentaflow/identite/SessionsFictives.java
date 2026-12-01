@@ -25,7 +25,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
  *
  * <p>Le dentiste et l'administrateur passent par la double authentification, imposée par leur rôle.
  */
-public final class SessionsDeTest {
+public final class SessionsFictives {
 
     private static final String MOT_DE_PASSE = "Phrase de passe fictive 42";
     private static final String JETON_CSRF = UUID.randomUUID().toString();
@@ -39,7 +39,7 @@ public final class SessionsDeTest {
     private final JdbcClient jdbc;
     private final String ip;
 
-    public SessionsDeTest(MockMvcTester mvc, ApplicationContext contexte) {
+    public SessionsFictives(MockMvcTester mvc, ApplicationContext contexte) {
         this.mvc = mvc;
         this.utilisateurs = contexte.getBean(UtilisateurRepository.class);
         this.encodeur = contexte.getBean(PasswordEncoder.class);
@@ -72,7 +72,7 @@ public final class SessionsDeTest {
                 horloge.instant()));
         boolean mfa = role.doubleAuthentificationObligatoire();
         if (mfa) {
-            MfaDeTest.activer(compte.id(), utilisateurs, chiffrement, horloge);
+            MfaFictive.activer(compte.id(), utilisateurs, chiffrement, horloge);
         }
         MvcTestResult premier = mvc.post()
                 .uri("/api/v1/session")
@@ -90,7 +90,7 @@ public final class SessionsDeTest {
                     .with(avecCsrf())
                     .with(depuisIp())
                     .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"code\": \"%s\"}".formatted(MfaDeTest.codeFrais(compte.id(), jdbc, horloge)))
+                    .content("{\"code\": \"%s\"}".formatted(MfaFictive.codeFrais(compte.id(), jdbc, horloge)))
                     .exchange();
             assertThat(second).hasStatusOk();
             session = (MockHttpSession) second.getRequest().getSession(false);

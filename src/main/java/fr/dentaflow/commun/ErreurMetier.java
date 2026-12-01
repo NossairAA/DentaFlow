@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
 public abstract sealed class ErreurMetier extends RuntimeException
         permits RessourceIntrouvableException, ConflitMetierException, RegleMetierException {
 
-    private static final Pattern FORMAT_CODE = Pattern.compile("[A-Z][A-Z0-9]*(_[A-Z0-9]+)+");
+    private static final Pattern FORMAT_CODE = Pattern.compile("[A-Z][A-Z0-9]*+(?:_[A-Z0-9]++)++");
 
     private final String code;
 
