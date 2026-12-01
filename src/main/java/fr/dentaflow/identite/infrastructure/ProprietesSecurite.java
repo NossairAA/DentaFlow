@@ -1,0 +1,24 @@
+package fr.dentaflow.identite.infrastructure;
+
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
+import java.time.Duration;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
+
+/**
+ * Réglages de sécurité, préfixe {@code dentaflow.securite}.
+ *
+ * @param cookiesSecurises attribut {@code Secure} des cookies de session et CSRF, faux seulement en
+ *     développement local sur HTTP
+ * @param dureeMaximaleSession durée absolue d'une session, quelle que soit l'activité
+ * @param echecsMaxParIp nombre d'échecs de connexion tolérés par adresse IP sur la fenêtre
+ * @param fenetreParIp fenêtre glissante de la limite par adresse IP
+ */
+@Validated
+@ConfigurationProperties("dentaflow.securite")
+record ProprietesSecurite(
+        boolean cookiesSecurises,
+        @NotNull Duration dureeMaximaleSession,
+        @Min(1) int echecsMaxParIp,
+        @NotNull Duration fenetreParIp) {}

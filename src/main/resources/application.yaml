@@ -4,6 +4,9 @@
 spring:
   application:
     name: dentaflow
+  autoconfigure:
+    # Les comptes viennent de la base (module identite) : pas d'utilisateur en mémoire généré par Spring Boot.
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
   config:
     import: optional:file:.env[.properties]
   threads:
@@ -41,6 +44,16 @@ spring:
 
 server:
   shutdown: graceful
+  servlet:
+    session:
+      # Expiration après 30 minutes d'inactivité. La durée maximale absolue est dans dentaflow.securite.
+      timeout: 30m
+      tracking-modes: cookie
+      cookie:
+        name: DENTAFLOW_SESSION
+        http-only: true
+        secure: ${dentaflow.securite.cookies-securises}
+        same-site: lax
   error:
     include-stacktrace: never
     include-message: never
@@ -68,3 +81,15 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+dentaflow:
+  securite:
+    # Faux seulement en développement local sur HTTP (profil local).
+    cookies-securises: ${DENTAFLOW_COOKIES_SECURISES:true}
+    duree-maximale-session: 10h
+    echecs-max-par-ip: 30
+    fenetre-par-ip: 15m
+  demo:
+    # Comptes fictifs, un par rôle, avec le mot de passe de DENTAFLOW_DEMO_MOT_DE_PASSE.
+    actif: ${DENTAFLOW_DEMO_ACTIF:false}
+    mot-de-passe: ${DENTAFLOW_DEMO_MOT_DE_PASSE:}

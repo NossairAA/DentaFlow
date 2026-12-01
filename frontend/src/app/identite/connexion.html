@@ -1,0 +1,43 @@
+<section class="carte carte-etroite" aria-labelledby="titre-connexion">
+  <h2 id="titre-connexion">Connexion</h2>
+
+  @if (sessionExpiree) {
+    <p class="message message-info" role="status">
+      Votre session a été fermée. Reconnectez-vous pour continuer.
+    </p>
+  }
+
+  <form [formGroup]="formulaire" (ngSubmit)="envoyer()" novalidate>
+    <div class="champ">
+      <label for="identifiant">Identifiant</label>
+      <input
+        id="identifiant"
+        type="text"
+        formControlName="identifiant"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+        required
+      />
+    </div>
+
+    <div class="champ">
+      <label for="mot-de-passe">Mot de passe</label>
+      <input
+        id="mot-de-passe"
+        type="password"
+        formControlName="motDePasse"
+        autocomplete="current-password"
+        required
+      />
+    </div>
+
+    @if (erreur(); as message) {
+      <p class="message message-erreur" role="alert">{{ message }}</p>
+    }
+
+    <button type="submit" class="bouton bouton-principal" [disabled]="envoiEnCours()">
+      Se connecter
+    </button>
+  </form>
+</section>

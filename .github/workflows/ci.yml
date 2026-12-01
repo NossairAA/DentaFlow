@@ -138,6 +138,8 @@ jobs:
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
             echo "DENTAFLOW_DB_OWNER_PASSWORD=$(openssl rand -hex 16)"
             echo "DENTAFLOW_DB_APP_PASSWORD=$(openssl rand -hex 16)"
+            echo "DENTAFLOW_DEMO_ACTIF=true"
+            echo "DENTAFLOW_DEMO_MOT_DE_PASSE=Demo-fictif-$(openssl rand -hex 12)"
           } > .env
 
       - name: PostgreSQL

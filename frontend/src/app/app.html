@@ -1,26 +1,59 @@
+<a class="lien-evitement" href="#contenu">Aller au contenu</a>
+
 <div class="bandeau-fictif" role="note">
   Démonstration : toutes les données de cette application sont fictives. Ne saisissez aucune donnée
   de santé réelle.
 </div>
 
 <header class="entete">
-  <h1>DentaFlow</h1>
-  <p class="etat-api" aria-live="polite">
-    @let etat = etatApi();
-    @switch (etat.statut) {
-      @case ('chargement') {
-        Connexion à l'API…
+  <div>
+    <h1>DentaFlow</h1>
+    <p class="etat-api" aria-live="polite">
+      @let etat = etatApi();
+      @switch (etat.statut) {
+        @case ('chargement') {
+          Connexion à l'API…
+        }
+        @case ('disponible') {
+          API disponible, version {{ etat.informations.version }}
+        }
+        @case ('indisponible') {
+          API indisponible
+        }
       }
-      @case ('disponible') {
-        API disponible, version {{ etat.informations.version }}
+    </p>
+  </div>
+
+  @if (utilisateur(); as moi) {
+    <nav class="navigation" aria-label="Navigation principale">
+      @if (!moi.motDePasseProvisoire) {
+        <a
+          routerLink="/"
+          routerLinkActive="actif"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+          >Accueil</a
+        >
+        @if (moi.role === 'ADMIN') {
+          <a
+            routerLink="/administration/comptes"
+            routerLinkActive="actif"
+            ariaCurrentWhenActive="page"
+            >Comptes</a
+          >
+        }
+        <a routerLink="/mot-de-passe" routerLinkActive="actif" ariaCurrentWhenActive="page"
+          >Mot de passe</a
+        >
       }
-      @case ('indisponible') {
-        API indisponible
-      }
-    }
-  </p>
+    </nav>
+    <div class="utilisateur">
+      <span>{{ moi.nomAffiche }}, {{ libelleRole() }}</span>
+      <button type="button" class="bouton" (click)="deconnecter()">Se déconnecter</button>
+    </div>
+  }
 </header>
 
-<main>
+<main id="contenu" tabindex="-1">
   <router-outlet />
 </main>

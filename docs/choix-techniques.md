@@ -8,6 +8,10 @@ Chaque décision importante du projet est écrite avec son contexte. Cette page 
 | Front | Angular servi dans le JAR | Front déployé à part | Une seule origine, un seul artefact | Build plus long |
 | Base de données | Rôle de migration et rôle applicatif séparés | Un seul compte | Moindre privilège : l'application ne peut pas modifier le schéma | Deux comptes à configurer |
 | Tests | PostgreSQL réel avec Testcontainers | Base en mémoire | Mêmes contraintes et mêmes droits qu'en production | Docker requis pour les tests |
+| Authentification | Session côté serveur, cookie `HttpOnly`, CSRF par cookie `XSRF-TOKEN` | Jeton JWT stocké dans le navigateur | Révocation immédiate, cookie inaccessible au JavaScript, une seule origine | État de session côté serveur |
+| Mots de passe | Argon2id, paramètres OWASP, préfixe d'algorithme | bcrypt | Résistant aux attaques par GPU, algorithme remplaçable sans migration | Environ 19 Mio de mémoire par vérification |
+| Révocation des sessions | Version de sécurité du compte vérifiée à chaque requête d'API | Attendre l'expiration | Un compte désactivé ou modifié perd l'accès immédiatement | Une lecture en base par requête |
+| Rôles | Un seul rôle par compte | Rôles cumulables | L'administrateur ne peut pas cumuler un accès aux données de santé | Deux comptes pour une personne à deux fonctions |
 
 <!--
 Lignes à publier quand le code correspondant existe.
@@ -17,5 +21,4 @@ Lignes à publier quand le code correspondant existe.
 | Agenda | Contrainte d'exclusion PostgreSQL et verrou optimiste | Contrôle applicatif seul | Garantie en base, même en cas d'accès concurrents | Dépendance à PostgreSQL |
 | Audit | Appel synchrone, ajout seul garanti par PostgreSQL, chaînage SHA-256 | Événement asynchrone | Aucun accès non tracé, altération détectable | Une écriture par lecture de dossier |
 | Facturation | Factures immuables, numérotation continue, avoirs | Statut d'annulation | Règles de facturation françaises | Création des factures sérialisée |
-| Authentification | Session `HttpOnly`, CSRF, Argon2id, MFA TOTP | Jeton JWT dans le navigateur | Révocation immédiate, cookie inaccessible au JavaScript | État de session côté serveur |
 -->

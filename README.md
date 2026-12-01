@@ -20,6 +20,7 @@
 | **Frontend** | Angular 22, TypeScript strict, servi par Spring Boot |
 | **Tests** | JUnit 6, jqwik, Testcontainers, Spring Modulith, ArchUnit, PIT, Vitest, Playwright, axe-core |
 | **Qualité** | Seuils de couverture (JaCoCo) et de mutation (PIT), Spotless, ESLint, Prettier, SonarQube Cloud |
+| **Sécurité applicative** | Spring Security 7, session `HttpOnly`, CSRF, Argon2id, verrouillage, limitation par IP, révocation des sessions, CSP stricte |
 | **Sécurité de la chaîne** | CodeQL, gitleaks, Dependabot, scripts d'installation npm refusés |
 | **Livraison** | Un seul JAR exécutable |
 
@@ -42,7 +43,7 @@ docker compose up -d --wait
 java -jar target/dentaflow-0.1.0-SNAPSHOT.jar --spring.profiles.active=local
 ```
 
-L'application est disponible sur `http://localhost:8080`. Le profil `local` expose aussi la documentation de l'API sur `/swagger-ui.html`.
+L'application est disponible sur `http://localhost:8080`. Le profil `local` crée quatre comptes fictifs, un par rôle (`dentiste.demo`, `assistant.demo`, `secretaire.demo`, `admin.demo`), avec le mot de passe choisi dans `DENTAFLOW_DEMO_MOT_DE_PASSE`. Il expose aussi la documentation de l'API sur `/swagger-ui.html`.
 
 Lancer les tests, comme l'intégration continue. Le détail est dans la [stratégie de test](docs/strategie-de-test.md).
 

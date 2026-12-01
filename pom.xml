@@ -27,6 +27,7 @@
         <jacoco.version>0.8.16</jacoco.version>
         <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
         <jqwik.version>1.10.2</jqwik.version>
+        <bouncycastle.version>1.87</bouncycastle.version>
         <pitest.version>1.30.2</pitest.version>
         <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
         <!-- Part minimale des mutants tués par les tests (ADR-0011). -->
@@ -72,6 +73,17 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- Sécurité : session, CSRF, autorisations, Argon2id par Bouncy Castle (ADR-0009) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
+            <version>${bouncycastle.version}</version>
+        </dependency>
+
         <!-- Modularité -->
         <dependency>
             <groupId>org.springframework.modulith</groupId>
@@ -114,6 +126,11 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-test</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

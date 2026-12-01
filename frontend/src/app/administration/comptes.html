@@ -1,0 +1,205 @@
+<section class="carte" aria-labelledby="titre-comptes">
+  <h2 id="titre-comptes">Comptes du cabinet</h2>
+
+  <div aria-live="polite">
+    @if (message(); as texte) {
+      <p class="message message-succes" role="status">{{ texte }}</p>
+    }
+  </div>
+  @if (erreur(); as texte) {
+    <p class="message message-erreur" role="alert">{{ texte }}</p>
+  }
+
+  @if (page(); as resultat) {
+    <div class="tableau-defilant">
+      <table class="tableau">
+        <caption class="visuellement-cache">
+          Comptes, triés par identifiant
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Identifiant</th>
+            <th scope="col">Nom affiché</th>
+            <th scope="col">Rôle</th>
+            <th scope="col">État</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (compte of resultat.elements; track compte.id) {
+            <tr>
+              <td>{{ compte.identifiant }}</td>
+              <td>{{ compte.nomAffiche }}</td>
+              <td>
+                @if (compte.id === moi()) {
+                  {{ libelles[compte.role] }} (vous)
+                } @else {
+                  <label class="visuellement-cache" [for]="'role-' + compte.id"
+                    >Rôle de {{ compte.identifiant }}</label
+                  >
+                  <select
+                    [id]="'role-' + compte.id"
+                    [value]="compte.role"
+                    [disabled]="enCours()"
+                    (change)="changerRole(compte, $any($event.target).value)"
+                  >
+                    @for (role of roles; track role) {
+                      <option [value]="role" [selected]="role === compte.role">
+                        {{ libelles[role] }}
+                      </option>
+                    }
+                  </select>
+                }
+              </td>
+              <td>
+                <ul class="etiquettes">
+                  <li [class]="compte.actif ? 'etiquette' : 'etiquette etiquette-alerte'">
+                    {{ compte.actif ? 'Actif' : 'Désactivé' }}
+                  </li>
+                  @if (compte.verrouille) {
+                    <li class="etiquette etiquette-alerte">Verrouillé</li>
+                  }
+                  @if (compte.motDePasseProvisoire) {
+                    <li class="etiquette">Mot de passe provisoire</li>
+                  }
+                </ul>
+              </td>
+              <td>
+                <div class="actions">
+                  @if (compte.id !== moi()) {
+                    <button
+                      type="button"
+                      class="bouton"
+                      [disabled]="enCours()"
+                      (click)="basculerActivation(compte)"
+                    >
+                      {{ compte.actif ? 'Désactiver' : 'Réactiver' }}
+                      <span class="visuellement-cache">{{ compte.identifiant }}</span>
+                    </button>
+                    @if (compte.verrouille) {
+                      <button
+                        type="button"
+                        class="bouton"
+                        [disabled]="enCours()"
+                        (click)="deverrouiller(compte)"
+                      >
+                        Déverrouiller
+                        <span class="visuellement-cache">{{ compte.identifiant }}</span>
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="bouton"
+                      [disabled]="enCours()"
+                      (click)="preparerReinitialisation(compte)"
+                    >
+                      Réinitialiser le mot de passe
+                      <span class="visuellement-cache">de {{ compte.identifiant }}</span>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <nav class="pagination" aria-label="Pages de comptes">
+      <button
+        type="button"
+        class="bouton"
+        [disabled]="numeroPage() === 0"
+        (click)="charger(numeroPage() - 1)"
+      >
+        Page précédente
+      </button>
+      <span>Page {{ numeroPage() + 1 }} sur {{ pages() }}, {{ resultat.total }} comptes</span>
+      <button
+        type="button"
+        class="bouton"
+        [disabled]="numeroPage() + 1 >= pages()"
+        (click)="charger(numeroPage() + 1)"
+      >
+        Page suivante
+      </button>
+    </nav>
+  }
+
+  @if (compteAReinitialiser(); as compte) {
+    <form
+      class="sous-formulaire"
+      [formGroup]="reinitialisation"
+      (ngSubmit)="reinitialiser()"
+      novalidate
+      aria-labelledby="titre-reinitialisation"
+    >
+      <h3 id="titre-reinitialisation">Réinitialiser le mot de passe de {{ compte.identifiant }}</h3>
+      <div class="champ">
+        <label for="mot-de-passe-reinitialise">Mot de passe provisoire</label>
+        <input
+          id="mot-de-passe-reinitialise"
+          type="password"
+          formControlName="motDePasseProvisoire"
+          autocomplete="new-password"
+          required
+        />
+      </div>
+      <div class="actions">
+        <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+          Réinitialiser
+        </button>
+        <button type="button" class="bouton" (click)="annulerReinitialisation()">Annuler</button>
+      </div>
+    </form>
+  }
+</section>
+
+<section class="carte" aria-labelledby="titre-creation">
+  <h2 id="titre-creation">Créer un compte</h2>
+  <form [formGroup]="creation" (ngSubmit)="creer()" novalidate>
+    <div class="grille-champs">
+      <div class="champ">
+        <label for="nouvel-identifiant">Identifiant</label>
+        <input
+          id="nouvel-identifiant"
+          type="text"
+          formControlName="identifiant"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+        />
+      </div>
+      <div class="champ">
+        <label for="nouveau-nom">Nom affiché</label>
+        <input id="nouveau-nom" type="text" formControlName="nomAffiche" required />
+      </div>
+      <div class="champ">
+        <label for="nouveau-role">Rôle</label>
+        <select id="nouveau-role" formControlName="role">
+          @for (role of roles; track role) {
+            <option [value]="role">{{ libelles[role] }}</option>
+          }
+        </select>
+      </div>
+      <div class="champ">
+        <label for="nouveau-mot-de-passe">Mot de passe provisoire</label>
+        <input
+          id="nouveau-mot-de-passe"
+          type="password"
+          formControlName="motDePasseProvisoire"
+          autocomplete="new-password"
+          aria-describedby="conseil-provisoire"
+          required
+        />
+      </div>
+    </div>
+    <p id="conseil-provisoire" class="conseil">
+      Au moins {{ longueurMinimale }} caractères. Le titulaire le remplace à sa première connexion.
+    </p>
+    <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+      Créer le compte
+    </button>
+  </form>
+</section>

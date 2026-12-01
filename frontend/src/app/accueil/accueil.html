@@ -1,0 +1,11 @@
+@if (utilisateur(); as moi) {
+  <section class="carte" aria-labelledby="titre-accueil">
+    <h2 id="titre-accueil">Bonjour {{ moi.nomAffiche }}</h2>
+    <p>Vous êtes connecté avec le rôle {{ libelleRole() }}.</p>
+    @if (moi.role === 'ADMIN') {
+      <p><a routerLink="/administration/comptes">Gérer les comptes du cabinet</a></p>
+    } @else {
+      <p>Les modules du cabinet (patients, agenda, soins) arrivent dans les prochaines versions.</p>
+    }
+  </section>
+}

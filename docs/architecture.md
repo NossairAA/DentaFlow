@@ -19,9 +19,22 @@ Chaque module déclare la liste des modules dont il peut dépendre. Le test `Arc
 
 Les erreurs de l'API suivent le format `ProblemDetail` (RFC 9457) avec un champ `code` stable. Les identifiants sont des UUID version 7.
 
+## Sécurité
+
+Le module `identite` porte les comptes et la configuration Spring Security de toute l'application.
+
+- **Session côté serveur.** Connexion par `POST /api/v1/session`. Le cookie de session est `HttpOnly`, `Secure` et `SameSite=Lax`. Son identifiant change à chaque connexion. La session expire après 30 minutes d'inactivité et au plus tard 10 heures après la connexion.
+- **Révocation.** Chaque compte porte une version de sécurité, incrémentée à chaque changement de mot de passe, de rôle ou d'activation. Un filtre la compare à celle de la session pour chaque requête d'API, et ferme la session si elle a changé.
+- **CSRF.** Toute requête qui modifie un état porte l'en-tête `X-XSRF-TOKEN`, égal au cookie `XSRF-TOKEN` lu par Angular.
+- **Mots de passe.** Argon2id (19 Mio, 2 itérations), politique de 12 caractères minimum avec refus des mots de passe courants. Verrouillage de 15 minutes après 5 échecs, limitation des échecs par adresse IP, message d'échec unique et durée de réponse égalisée.
+- **Autorisations.** Refus par défaut : toute route `/api/**` exige un rôle, sauf l'état de la session, la connexion et les informations publiques. Un mot de passe provisoire ne donne aucun rôle tant qu'il n'est pas changé. Les refus sont des `ProblemDetail` avec un code stable, jamais des redirections.
+- **En-têtes.** CSP stricte sans script ni style en ligne, `frame-ancestors 'none'`, HSTS sur HTTPS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
+
+Le test `IdentiteIT` vérifie ces comportements sur l'application complète et PostgreSQL, et `IdentiteModuleIT` démarre le module seul avec `@ApplicationModuleTest`.
+
 ## Base de données
 
-Deux rôles PostgreSQL : un propriétaire qui exécute les migrations Flyway, un rôle applicatif sans droit de modifier le schéma. Un test d'intégration vérifie que l'application ne peut ni créer ni modifier une table.
+Deux rôles PostgreSQL : un propriétaire qui exécute les migrations Flyway, un rôle applicatif sans droit de modifier le schéma. Un test d'intégration vérifie que l'application ne peut ni créer ni modifier une table, ni supprimer un compte : un compte se désactive.
 
 <!--
 Brouillon à publier quand les modules contiennent leur code métier.

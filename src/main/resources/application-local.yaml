@@ -1,4 +1,5 @@
-# Profil de développement local : logs lisibles, contrat OpenAPI et Swagger UI exposés.
+# Profil de développement local : logs lisibles, contrat OpenAPI et Swagger UI exposés,
+# cookies sans attribut Secure pour HTTP, comptes de démonstration.
 
 logging:
   structured:
@@ -10,3 +11,9 @@ springdoc:
     enabled: true
   swagger-ui:
     enabled: true
+
+dentaflow:
+  securite:
+    cookies-securises: false
+  demo:
+    actif: true

@@ -1,4 +1,39 @@
 import { Routes } from '@angular/router';
+import { Comptes } from './administration/comptes';
+import { Accueil } from './accueil/accueil';
+import { Connexion } from './identite/connexion';
+import { exigeAnonyme, exigeRole, exigeSession } from './identite/gardes';
+import { MotDePasse } from './identite/mot-de-passe';
 
-/** Les écrans métier sont ajoutés par tranche. Une route inconnue revient à l'accueil. */
-export const routes: Routes = [{ path: '**', redirectTo: '' }];
+/**
+ * Toute page exige une session, sauf la connexion. Les gardes ne font qu'éviter un écran vide :
+ * chaque appel d'API est contrôlé par le serveur. Une route inconnue revient à l'accueil.
+ */
+export const routes: Routes = [
+  {
+    path: 'connexion',
+    component: Connexion,
+    canActivate: [exigeAnonyme],
+    title: 'Connexion | DentaFlow',
+  },
+  {
+    path: 'mot-de-passe',
+    component: MotDePasse,
+    canActivate: [exigeSession],
+    title: 'Mot de passe | DentaFlow',
+  },
+  {
+    path: 'administration/comptes',
+    component: Comptes,
+    canActivate: [exigeSession, exigeRole('ADMIN')],
+    title: 'Comptes | DentaFlow',
+  },
+  {
+    path: '',
+    pathMatch: 'full',
+    component: Accueil,
+    canActivate: [exigeSession],
+    title: 'DentaFlow',
+  },
+  { path: '**', redirectTo: '' },
+];

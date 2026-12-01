@@ -9,8 +9,10 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
@@ -20,7 +22,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Format des erreurs de l'API : {@code ProblemDetail} avec un code stable, sans détail technique. */
+/**
+ * Format des erreurs de l'API : {@code ProblemDetail} avec un code stable, sans détail technique.
+ *
+ * <p>Les filtres de sécurité sont désactivés : ce test isole le gestionnaire d'erreurs. Les refus de
+ * sécurité sont vérifiés par {@code IdentiteIT}.
+ */
+@AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(
         controllers = GestionnaireErreursApiTest.ControleurDeTest.class,
         properties = "logging.structured.format.console=")
@@ -56,6 +64,15 @@ class GestionnaireErreursApiTest {
                 .bodyJson()
                 .extractingPath("$.code")
                 .isEqualTo("TEST_PAIEMENT_SUPERIEUR_AU_RESTE_DU");
+    }
+
+    @Test
+    void traduitUneModificationConcurrenteEn409() {
+        assertThat(mvc.get().uri("/api/v1/test/concurrence"))
+                .hasStatus(HttpStatus.CONFLICT)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("MODIFICATION_CONCURRENTE");
     }
 
     @Test
@@ -110,6 +127,11 @@ class GestionnaireErreursApiTest {
         @GetMapping("/regle")
         void regle() {
             throw new RegleMetierException("TEST_PAIEMENT_SUPERIEUR_AU_RESTE_DU", "Paiement trop élevé.");
+        }
+
+        @GetMapping("/concurrence")
+        void concurrence() {
+            throw new OptimisticLockingFailureException("version 3 attendue");
         }
 
         @GetMapping("/panne")
