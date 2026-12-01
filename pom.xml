@@ -21,7 +21,7 @@
         <spring-modulith.version>2.2.0</spring-modulith.version>
         <springdoc.version>3.2.1</springdoc.version>
         <archunit.version>1.5.1</archunit.version>
-        <zxing.version>3.5.3</zxing.version>
+        <zxing.version>3.5.4</zxing.version>
         <java-uuid-generator.version>5.2.0</java-uuid-generator.version>
         <spotless.version>3.12.0</spotless.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
