@@ -21,8 +21,9 @@
 | **Tests** | JUnit 6, jqwik, Testcontainers, Spring Modulith, ArchUnit, PIT, Vitest, Playwright, axe-core |
 | **Qualité** | Seuils de couverture (JaCoCo) et de mutation (PIT), Spotless, ESLint, Prettier, SonarQube Cloud |
 | **Sécurité applicative** | Spring Security 7, session `HttpOnly`, CSRF, Argon2id, double authentification TOTP avec secret chiffré en AES-GCM et codes de secours, verrouillage, limitation par IP, révocation des sessions, CSP stricte |
-| **Sécurité de la chaîne** | CodeQL, gitleaks, Dependabot, scripts d'installation npm refusés |
-| **Livraison** | Un seul JAR exécutable |
+| **Sécurité de la chaîne** | CodeQL, gitleaks, Dependabot, Trivy sur l'image et les dépendances, SBOM CycloneDX, scripts d'installation npm refusés |
+| **Livraison** | Un seul JAR exécutable, image de conteneur non root sur un JRE seul, testée de bout en bout |
+| **Observabilité** | Logs JSON au format ECS avec identifiant de trace par requête (Micrometer Tracing, OpenTelemetry), Actuator |
 
 ## Le problème traité
 
@@ -44,6 +45,15 @@ java -jar target/dentaflow-0.1.0-SNAPSHOT.jar --spring.profiles.active=local
 ```
 
 L'application est disponible sur `http://localhost:8080`. Le profil `local` crée quatre comptes fictifs, un par rôle (`dentiste.demo`, `assistant.demo`, `secretaire.demo`, `admin.demo`), avec le mot de passe choisi dans `DENTAFLOW_DEMO_MOT_DE_PASSE`. Le dentiste et l'administrateur doivent activer la double authentification : avec `DENTAFLOW_DEMO_SECRET_TOTP`, ils la reçoivent au démarrage avec ce secret, à enregistrer dans une application d'authentification. `DENTAFLOW_MFA_CLE` est obligatoire, voir `.env.exemple`. Il expose aussi la documentation de l'API sur `/swagger-ui.html`.
+
+Construire et lancer l'image de conteneur, après `./mvnw -B package` :
+
+```bash
+docker build -t dentaflow .
+docker run --rm -p 8080:8080 --env-file .env \
+  -e DENTAFLOW_DB_URL="jdbc:postgresql://host.docker.internal:5432/dentaflow?currentSchema=dentaflow" \
+  dentaflow
+```
 
 Lancer les tests, comme l'intégration continue. Le détail est dans la [stratégie de test](docs/strategie-de-test.md).
 

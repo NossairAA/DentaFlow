@@ -9,6 +9,7 @@ DentaFlow teste chaque niveau avec l'outil adapté, et mesure la qualité des te
 | Unitaire | JUnit 6, AssertJ | Objets valeur et règles métier, sans Spring | [`MontantTest`](../src/test/java/fr/dentaflow/commun/MontantTest.java) |
 | Par propriétés | jqwik | Lois mathématiques vérifiées sur des milliers de valeurs générées | [`MontantProprietesTest`](../src/test/java/fr/dentaflow/commun/MontantProprietesTest.java) |
 | Tranche web | `@WebMvcTest`, `MockMvcTester` | Format des erreurs `ProblemDetail`, sans base de données | [`GestionnaireErreursApiTest`](../src/test/java/fr/dentaflow/commun/web/GestionnaireErreursApiTest.java) |
+| Traces | Application complète, capture de la sortie | Un log produit par une requête porte son identifiant de trace | [`TraceDansLesLogsIT`](../src/test/java/fr/dentaflow/TraceDansLesLogsIT.java) |
 | Architecture | Spring Modulith, ArchUnit | Frontières entre modules, dépendances autorisées, conventions de code | [`ArchitectureModulesTest`](../src/test/java/fr/dentaflow/architecture/ArchitectureModulesTest.java), [`ReglesArchitectureTest`](../src/test/java/fr/dentaflow/architecture/ReglesArchitectureTest.java) |
 | Module isolé | `@ApplicationModuleTest` | Un module démarre seul, sans les autres modules métier | [`AuditModuleIT`](../src/test/java/fr/dentaflow/audit/AuditModuleIT.java), [`IdentiteModuleIT`](../src/test/java/fr/dentaflow/identite/IdentiteModuleIT.java) |
 | Inviolabilité | PostgreSQL, connexion directe du propriétaire | Le journal d'audit refuse toute modification, et une altération faite en contournant le déclencheur est détectée par la vérification de la chaîne | [`JournalAuditIT`](../src/test/java/fr/dentaflow/audit/JournalAuditIT.java) |
@@ -45,7 +46,8 @@ Les tests d'intégration envoient le jeton CSRF comme Angular : un cookie `XSRF-
 | --- | --- |
 | Build et tests | Front (ESLint, Prettier, Vitest, build), tests unitaires et d'intégration, Modulith, ArchUnit, Spotless, JaCoCo. Rapport des tests publié sur la pull request |
 | Tests de mutation | PIT avec seuil, rapport HTML publié |
-| Tests de bout en bout | JAR et PostgreSQL démarrés avec des comptes de démonstration, une clé de double authentification et un secret TOTP éphémères, Playwright et axe, rapport publié. Les tests calculent les codes TOTP et ne réutilisent jamais un pas déjà accepté pour un compte |
+| Image et chaîne d'approvisionnement | Image construite, utilisateur non root vérifié, Trivy bloquant sur l'image et le front, rapport SARIF, SBOM CycloneDX publiés |
+| Tests de bout en bout | Image de l'application et PostgreSQL démarrés avec des comptes de démonstration, une clé de double authentification et un secret TOTP éphémères, Playwright et axe, rapport publié. Les tests calculent les codes TOTP et ne réutilisent jamais un pas déjà accepté pour un compte |
 | SonarQube Cloud | Analyse statique et porte qualité, active dès que le jeton d'analyse est configuré |
 | Recherche de secrets | gitleaks sur tout l'historique |
 | CodeQL | Analyse de sécurité du Java, du TypeScript et des workflows |

@@ -71,3 +71,10 @@ Brouillon à publier quand les modules contiennent leur code métier.
 
 Les modules communiquent par API publique ou par événements internes, par exemple un rendez-vous terminé qui déclenche la création d'une facture. L'audit est toujours un appel synchrone : une lecture de dossier est refusée si elle ne peut pas être journalisée.
 -->
+
+## Livraison et exploitation
+
+- **Image de conteneur.** Le [`Dockerfile`](../Dockerfile) reprend le JAR construit par Maven, l'extrait en couches Spring Boot, puis le copie sur un JRE Temurin 25 Alpine épinglé par empreinte. L'application s'exécute avec l'utilisateur `10001`, sans shell, et ses fichiers appartiennent à root. Une sonde de santé interroge `/actuator/health/liveness`.
+- **Chaîne d'approvisionnement.** La CI analyse l'image et les dépendances du front avec Trivy, publie le rapport dans l'onglet Sécurité de GitHub et échoue sur toute vulnérabilité haute ou critique qui a un correctif. Les SBOM CycloneDX du back, du front et de l'image sont publiés à chaque build. Le SBOM du back est aussi embarqué dans le JAR.
+- **Traces.** Chaque requête reçoit un identifiant de trace W3C par Micrometer Tracing et le pont OpenTelemetry. Les logs JSON au format ECS portent `traceId` et `spanId`. Une erreur interne renvoie son `traceId` au client, sans aucun détail technique. Aucune trace n'est exportée.
+- **Bout en bout.** Les tests Playwright de la CI s'exécutent contre l'image construite.
