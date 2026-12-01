@@ -8,13 +8,21 @@ Toutes les données présentées dans l'application et dans ce guide sont fictiv
 
 ## Bandeau de démonstration
 
-Un bandeau en haut de chaque page rappelle que l'application est une démonstration et qu'aucune donnée de santé réelle ne doit y être saisie.
+Un bandeau en haut de chaque page rappelle que l'application est une démonstration et qu'aucune donnée de santé réelle ne doit y être saisie. Sur un téléphone, il est raccourci à sa première phrase.
 
 ## Disposition des écrans
 
 Avant la connexion, l'écran est partagé en deux : la présentation de l'application à gauche, le formulaire de connexion à droite.
 
-Une fois connecté, une barre latérale à gauche porte le menu, votre nom, votre rôle et le bouton « Se déconnecter ». Sur un écran étroit, comme un téléphone, cette barre passe en haut de la page.
+Une fois connecté, une barre latérale à gauche porte le menu, votre nom, votre rôle et le bouton « Se déconnecter ». Sur un écran étroit, comme un téléphone, cette barre devient un bandeau fixe en haut de la page avec un bouton « Menu ». Ce bouton déplie le menu, votre nom et la déconnexion. Le menu se replie dès que vous choisissez une page.
+
+Sur un écran étroit, les tableaux se présentent en cartes : une carte par ligne, chaque valeur précédée de son libellé.
+
+### Formulaires
+
+Tous les champs sont obligatoires, sauf ceux marqués « facultatif » à côté de leur libellé. Les exemples grisés dans un champ vide montrent le format attendu. Ils ne sont pas enregistrés.
+
+Si un formulaire est incomplet, chaque champ en défaut est encadré en rouge avec un message en dessous, et le curseur se place sur le premier champ à corriger. Les dates de naissance et de signature ne peuvent pas être dans le futur.
 
 En bas de la barre latérale, ou du panneau de présentation avant la connexion, l'application indique si elle communique avec son serveur :
 
@@ -59,29 +67,33 @@ Choisissez « Patients » dans le menu. Toutes les données sont fictives. Chaqu
 
 ### Rechercher et créer un patient
 
-La liste présente les dossiers actifs par ordre alphabétique, par pages de 20. Saisissez au moins 2 lettres du nom ou du prénom puis choisissez « Rechercher ». La recherche porte sur le début du nom ou du prénom et ne tient compte ni des accents ni des majuscules : « elo » trouve « Élodie ». Cochez « Inclure les dossiers archivés » pour les voir aussi.
+La liste présente les dossiers actifs par ordre alphabétique, par pages de 20, avec l'âge du patient à côté de sa date de naissance. Cliquez n'importe où sur une ligne pour ouvrir le dossier.
 
-Le formulaire « Créer un dossier » demande le nom, le prénom et la date de naissance. Le téléphone, le courriel et l'adresse sont facultatifs. Le dossier s'ouvre une fois créé.
+La recherche se lance pendant la frappe, dès 2 lettres, sans bouton à cliquer. Le nombre de dossiers trouvés s'affiche sous le champ. La recherche porte sur le début du nom ou du prénom et ne tient compte ni des accents ni des majuscules : « elo » trouve « Élodie ». La croix dans le champ efface la recherche. Cochez « Inclure les dossiers archivés » pour les voir aussi.
+
+« Nouveau dossier », en haut à droite, ouvre le formulaire de création au-dessus de la liste. Il est organisé en deux groupes : l'identité (nom, prénom, date de naissance, obligatoires) et les coordonnées (téléphone, courriel, adresse postale, facultatifs). « Annuler » referme le formulaire sans rien enregistrer. Le dossier s'ouvre une fois créé.
 
 ### Identité et coordonnées
 
-La fiche reprend l'identité et les coordonnées, modifiables par le dentiste, l'assistant et la secrétaire. Choisissez « Enregistrer » pour valider. Si un collègue a modifié le dossier entre-temps, l'enregistrement est refusé avec le message « La donnée a été modifiée entre-temps » : rechargez la page, puis refaites votre saisie.
+L'en-tête de la fiche rappelle le nom, la date de naissance avec l'âge et l'état du dossier. Pour le dentiste et l'assistant, un encadré rouge sous l'en-tête liste les allergies en vigueur avec leur sévérité.
+
+La fiche affiche l'identité et les coordonnées en lecture. Le téléphone et le courriel sont cliquables pour appeler ou écrire. Le dentiste, l'assistant et la secrétaire choisissent « Modifier » pour passer en édition, puis « Enregistrer » pour valider, ou « Annuler » pour revenir aux valeurs d'origine. Si un collègue a modifié le dossier entre-temps, l'enregistrement est refusé avec le message « La donnée a été modifiée entre-temps » : rechargez la page, puis refaites votre saisie.
 
 ### Dossier médical (dentiste et assistant)
 
-Sous l'identité, le dentiste et l'assistant voient trois blocs : allergies, antécédents et consentements. La secrétaire ne les voit pas, et le serveur refuse de les lui transmettre.
+Sous l'identité, le dentiste et l'assistant voient trois blocs : allergies, antécédents et consentements. Sur un grand écran, ils sont disposés sur deux colonnes. La secrétaire ne les voit pas, et le serveur refuse de les lui transmettre.
 
-Seul le dentiste ajoute une entrée :
+Seul le dentiste ajoute une entrée, avec le bouton « Nouvelle allergie », « Nouvel antécédent » ou « Nouveau consentement » de chaque bloc. Le formulaire s'ouvre dans le bloc et se referme une fois l'entrée ajoutée :
 
-- une allergie : substance et sévérité, légère, modérée ou sévère. Une substance déjà présente est refusée,
-- un antécédent : type (médical, chirurgical, traitement en cours, autre), description et date facultative,
-- un consentement signé par le patient : objet (soins conservateurs, chirurgie, implantologie, orthodontie, anesthésie) et date de signature.
+- une allergie : substance et sévérité, légère, modérée ou sévère, choisie d'un clic. Le champ substance propose des substances courantes, mais la saisie reste libre. Une substance déjà présente est refusée,
+- un antécédent : type (médical, chirurgical, traitement en cours, autre), description de 500 caractères au plus avec un compteur, et date facultative,
+- un consentement signé par le patient : objet (soins conservateurs, chirurgie, implantologie, orthodontie, anesthésie) et date de signature, préremplie avec la date du jour.
 
-Rien n'est supprimé du dossier. Une allergie ou un antécédent saisi par erreur se retire avec « Retirer » : le motif est obligatoire, et l'entrée reste visible, barrée, avec la date, le motif et le nom de son auteur. Un consentement se révoque avec « Révoquer » et reste affiché comme « Révoqué ».
+Rien n'est supprimé du dossier. Une allergie ou un antécédent saisi par erreur se retire avec « Retirer » : le motif est demandé juste sous l'entrée concernée, et l'entrée reste visible, barrée, avec la date, le motif et le nom de son auteur. Un consentement se révoque avec « Révoquer », puis « Confirmer la révocation ». Il reste affiché comme « Révoqué ».
 
 ### Archiver un dossier (dentiste et secrétaire)
 
-« Archiver le dossier » demande une confirmation. Un dossier archivé reste consultable, mais il passe définitivement en lecture seule : identité, coordonnées et dossier médical ne peuvent plus être modifiés. Il n'apparaît plus dans la liste, sauf si « Inclure les dossiers archivés » est coché.
+« Archiver le dossier », sous l'identité, demande une confirmation. Un dossier archivé reste consultable, mais il passe définitivement en lecture seule : identité, coordonnées et dossier médical ne peuvent plus être modifiés. Il n'apparaît plus dans la liste, sauf si « Inclure les dossiers archivés » est coché.
 
 ## Choisir et changer son mot de passe
 

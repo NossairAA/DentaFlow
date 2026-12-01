@@ -1,37 +1,101 @@
-<div class="entete-page">
-  <h2 id="titre-patients">Patients</h2>
-  <p>
-    Recherche par nom ou prénom, sans tenir compte des accents. Chaque consultation est journalisée.
-  </p>
+<div class="entete-page entete-avec-actions">
+  <div>
+    <h2 id="titre-patients">Patients</h2>
+    <p>
+      Recherche par nom ou prénom, sans tenir compte des accents. Chaque consultation est
+      journalisée.
+    </p>
+  </div>
+  @if (!creationOuverte()) {
+    <button type="button" class="bouton bouton-principal" (click)="ouvrirCreation()">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+      Nouveau dossier
+    </button>
+  }
 </div>
+
+@if (creationOuverte()) {
+  <section class="carte carte-accent" aria-labelledby="titre-creation-patient">
+    <div class="entete-carte">
+      <h2 id="titre-creation-patient">Nouveau dossier patient</h2>
+      <p class="conseil">
+        Champs obligatoires sauf mention «&nbsp;facultatif&nbsp;». Données fictives uniquement.
+      </p>
+    </div>
+    @if (erreurCreation(); as texte) {
+      <p class="message message-erreur" role="alert">{{ texte }}</p>
+    }
+    <form id="formulaire-creation" [formGroup]="creation" (ngSubmit)="creer()" novalidate>
+      <app-champs-identite [formulaire]="creation" prefixe="nouveau" />
+      <div class="actions actions-formulaire">
+        <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+          {{ enCours() ? 'Création…' : 'Créer le dossier' }}
+        </button>
+        <button type="button" class="bouton" (click)="fermerCreation()">Annuler</button>
+      </div>
+    </form>
+  </section>
+}
 
 <section class="carte carte-tableau" aria-labelledby="titre-patients">
   <form
-    class="sous-formulaire"
+    class="barre-recherche"
     [formGroup]="recherche"
     (ngSubmit)="rechercher()"
     role="search"
     novalidate
   >
-    <div class="grille-champs">
-      <div class="champ">
-        <label for="recherche-patient">Nom ou prénom</label>
-        <input
-          id="recherche-patient"
-          type="search"
-          formControlName="texte"
-          autocomplete="off"
-          aria-describedby="conseil-recherche"
-        />
-      </div>
-      <div class="champ champ-case">
-        <input id="inclure-archives" type="checkbox" formControlName="inclureArchives" />
-        <label for="inclure-archives">Inclure les dossiers archivés</label>
-      </div>
+    <div class="champ-recherche">
+      <label for="recherche-patient" class="visuellement-cache">Nom ou prénom</label>
+      <svg class="icone icone-recherche" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m20 20-4.4-4.4" />
+      </svg>
+      <input
+        id="recherche-patient"
+        type="search"
+        formControlName="texte"
+        autocomplete="off"
+        spellcheck="false"
+        maxlength="100"
+        enterkeyhint="search"
+        placeholder="Nom ou prénom"
+        aria-describedby="etat-recherche"
+      />
+      @if (recherche.controls.texte.value) {
+        <button
+          type="button"
+          class="bouton-effacer"
+          aria-label="Effacer la recherche"
+          (click)="effacerRecherche()"
+        >
+          <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      }
     </div>
-    <p id="conseil-recherche" class="conseil">Au moins 2 lettres. Vide : tous les dossiers.</p>
-    <button type="submit" class="bouton bouton-principal">Rechercher</button>
+    <div class="champ-case">
+      <input id="inclure-archives" type="checkbox" formControlName="inclureArchives" />
+      <label for="inclure-archives">Inclure les dossiers archivés</label>
+    </div>
   </form>
+
+  <p id="etat-recherche" class="etat-recherche" role="status">
+    @if (rechercheTropCourte()) {
+      Saisissez au moins {{ longueurMinimale }} lettres pour lancer la recherche.
+    } @else if (chargement()) {
+      Recherche en cours…
+    } @else if (page(); as resultat) {
+      @if (resultat.total === 0) {
+        Aucun dossier ne correspond.
+      } @else {
+        {{ resultat.total }} dossier{{ resultat.total > 1 ? 's' : '' }}
+      }
+    }
+  </p>
 
   @if (erreur(); as texte) {
     <p class="message message-erreur" role="alert">{{ texte }}</p>
@@ -39,30 +103,50 @@
 
   @if (page(); as resultat) {
     @if (resultat.total === 0) {
-      <p class="message message-info" role="status">Aucun dossier ne correspond.</p>
+      <div class="etat-vide">
+        <p>Vérifiez l’orthographe, ou incluez les dossiers archivés.</p>
+        @if (!creationOuverte()) {
+          <button type="button" class="bouton" (click)="ouvrirCreation()">
+            Créer un nouveau dossier
+          </button>
+        }
+      </div>
     } @else {
-      <div class="tableau-defilant" tabindex="0" role="region" aria-labelledby="titre-patients">
-        <table class="tableau">
+      <div
+        class="tableau-defilant"
+        tabindex="0"
+        role="region"
+        aria-labelledby="titre-patients"
+        [attr.aria-busy]="chargement()"
+      >
+        <table class="tableau tableau-cartes" [class.tableau-attente]="chargement()">
           <caption class="visuellement-cache">
             Patients, triés par nom puis prénom
           </caption>
           <thead>
             <tr>
-              <th scope="col">Nom</th>
-              <th scope="col">Prénom</th>
-              <th scope="col">Date de naissance</th>
+              <th scope="col">Patient</th>
+              <th scope="col">Naissance</th>
               <th scope="col">Dossier</th>
             </tr>
           </thead>
           <tbody>
             @for (patient of resultat.elements; track patient.id) {
-              <tr>
+              <tr class="ligne-cliquable">
                 <td>
-                  <a [routerLink]="['/patients', patient.id]">{{ patient.nom }}</a>
+                  <span class="identite-ligne">
+                    <span class="avatar avatar-patient" aria-hidden="true">{{
+                      initialesPatient(patient.prenom, patient.nom)
+                    }}</span>
+                    <a class="lien-ligne" [routerLink]="['/patients', patient.id]"
+                      ><span class="nom-famille">{{ patient.nom }}</span> {{ patient.prenom }}</a
+                    >
+                  </span>
                 </td>
-                <td>{{ patient.prenom }}</td>
-                <td class="sans-retour">{{ dateLisible(patient.dateNaissance) }}</td>
-                <td>
+                <td data-libelle="Naissance" class="sans-retour">
+                  {{ naissanceEtAge(patient.dateNaissance) }}
+                </td>
+                <td data-libelle="Dossier">
                   @if (patient.statut === 'ARCHIVE') {
                     <span class="etiquette etiquette-neutre">Archivé</span>
                   } @else {
@@ -75,64 +159,27 @@
         </table>
       </div>
 
-      <nav class="pagination" aria-label="Pages de patients">
-        <button
-          type="button"
-          class="bouton"
-          [disabled]="numeroPage() === 0"
-          (click)="charger(numeroPage() - 1)"
-        >
-          Page précédente
-        </button>
-        <span>Page {{ numeroPage() + 1 }} sur {{ pages() }}, {{ resultat.total }} dossiers</span>
-        <button
-          type="button"
-          class="bouton"
-          [disabled]="numeroPage() + 1 >= pages()"
-          (click)="charger(numeroPage() + 1)"
-        >
-          Page suivante
-        </button>
-      </nav>
+      @if (pages() > 1) {
+        <nav class="pagination" aria-label="Pages de patients">
+          <button
+            type="button"
+            class="bouton"
+            [disabled]="numeroPage() === 0 || chargement()"
+            (click)="charger(numeroPage() - 1)"
+          >
+            <span aria-hidden="true">‹</span> Précédente
+          </button>
+          <span>Page {{ numeroPage() + 1 }} sur {{ pages() }}</span>
+          <button
+            type="button"
+            class="bouton"
+            [disabled]="numeroPage() + 1 >= pages() || chargement()"
+            (click)="charger(numeroPage() + 1)"
+          >
+            Suivante <span aria-hidden="true">›</span>
+          </button>
+        </nav>
+      }
     }
   }
-</section>
-
-<section class="carte" aria-labelledby="titre-creation-patient">
-  <h2 id="titre-creation-patient">Créer un dossier</h2>
-  @if (erreurCreation(); as texte) {
-    <p class="message message-erreur" role="alert">{{ texte }}</p>
-  }
-  <form [formGroup]="creation" (ngSubmit)="creer()" novalidate>
-    <div class="grille-champs">
-      <div class="champ">
-        <label for="nouveau-nom-patient">Nom</label>
-        <input id="nouveau-nom-patient" type="text" formControlName="nom" required />
-      </div>
-      <div class="champ">
-        <label for="nouveau-prenom-patient">Prénom</label>
-        <input id="nouveau-prenom-patient" type="text" formControlName="prenom" required />
-      </div>
-      <div class="champ">
-        <label for="nouvelle-naissance">Date de naissance</label>
-        <input id="nouvelle-naissance" type="date" formControlName="dateNaissance" required />
-      </div>
-      <div class="champ">
-        <label for="nouveau-telephone">Téléphone (facultatif)</label>
-        <input id="nouveau-telephone" type="tel" formControlName="telephone" />
-      </div>
-      <div class="champ">
-        <label for="nouveau-courriel">Courriel (facultatif)</label>
-        <input id="nouveau-courriel" type="email" formControlName="courriel" />
-      </div>
-      <div class="champ">
-        <label for="nouvelle-adresse">Adresse (facultative)</label>
-        <input id="nouvelle-adresse" type="text" formControlName="adresse" />
-      </div>
-    </div>
-    <p class="conseil">Données fictives uniquement.</p>
-    <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
-      Créer le dossier
-    </button>
-  </form>
 </section>

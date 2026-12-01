@@ -1,8 +1,21 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
+import { champEnErreur, dateDuJour, focaliserPremierChampInvalide } from '../commun/formulaires';
 import { SessionService, messageErreur } from '../identite/session';
+import { ChampsIdentite, formulaireIdentite, saisieIdentite } from './champs-identite';
 import {
   DossierMedical,
   FichePatient,
@@ -15,7 +28,9 @@ import {
   TypeAntecedent,
   dateLisible,
   facultatif,
+  initialesPatient,
   instantLisible,
+  naissanceEtAge,
 } from './patients.service';
 
 /** Entrée médicale dont le retrait attend son motif. */
@@ -25,30 +40,54 @@ interface EntreeARetirer {
   readonly libelle: string;
 }
 
+/** Formulaire d'ajout ouvert dans le dossier médical, un seul à la fois. */
+type FormulaireMedical = 'allergie' | 'antecedent' | 'consentement';
+
 /**
  * Fiche d'un patient. Le bloc médical n'est chargé que pour le dentiste et l'assistant : le
  * serveur le refuse de toute façon au secrétariat. Seul le dentiste voit les actions médicales.
+ * L'identité s'affiche en lecture et ne passe en édition qu'à la demande. Les formulaires d'ajout
+ * s'ouvrent dans leur section, le retrait et la révocation se confirment sur l'entrée concernée.
  */
 @Component({
   selector: 'app-fiche-patient',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, NgTemplateOutlet, ChampsIdentite],
   templateUrl: './fiche-patient.html',
 })
 export class FichePatientPage implements OnInit {
   private readonly patients = inject(PatientsService);
   private readonly session = inject(SessionService);
+  private readonly injector = inject(Injector);
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Identifiant lu dans la route. */
   readonly id = input.required<string>();
 
   protected readonly dateLisible = dateLisible;
   protected readonly instantLisible = instantLisible;
+  protected readonly naissanceEtAge = naissanceEtAge;
+  protected readonly initialesPatient = initialesPatient;
+  protected readonly enErreur = champEnErreur;
+  protected readonly aujourdhui = dateDuJour();
   protected readonly libellesTypes = LIBELLES_TYPES;
   protected readonly libellesSeverites = LIBELLES_SEVERITES;
   protected readonly libellesObjets = LIBELLES_OBJETS;
   protected readonly types = Object.keys(LIBELLES_TYPES) as TypeAntecedent[];
   protected readonly severites = Object.keys(LIBELLES_SEVERITES) as Severite[];
   protected readonly objets = Object.keys(LIBELLES_OBJETS) as ObjetConsentement[];
+  /** Suggestions de saisie, la substance reste libre. */
+  protected readonly substancesCourantes = [
+    'Amoxicilline',
+    'Articaïne',
+    'Aspirine',
+    'Chlorhexidine',
+    'Ibuprofène',
+    'Iode',
+    'Latex',
+    'Lidocaïne',
+    'Nickel',
+    'Pénicilline',
+  ];
 
   protected readonly fiche = signal<FichePatient | null>(null);
   protected readonly dossier = signal<DossierMedical | null>(null);
@@ -57,6 +96,9 @@ export class FichePatientPage implements OnInit {
   protected readonly enCours = signal(false);
   protected readonly confirmationArchivage = signal(false);
   protected readonly entreeARetirer = signal<EntreeARetirer | null>(null);
+  protected readonly consentementARevoquer = signal<string | null>(null);
+  protected readonly edition = signal(false);
+  protected readonly formulaireOuvert = signal<FormulaireMedical | null>(null);
 
   private readonly role = computed(() => this.session.utilisateur()?.role);
   protected readonly lectureMedicale = computed(
@@ -69,27 +111,20 @@ export class FichePatientPage implements OnInit {
   protected readonly peutArchiver = computed(
     () => (this.role() === 'DENTISTE' || this.role() === 'SECRETAIRE') && !this.archive(),
   );
+  /** Allergies en vigueur, rappelées en tête de fiche. */
+  protected readonly allergiesActives = computed(
+    () => this.dossier()?.allergies.filter((allergie) => !allergie.retrait) ?? [],
+  );
+  protected readonly resumeAllergies = computed(() =>
+    this.allergiesActives()
+      .map(
+        (allergie) =>
+          `${allergie.substance} (${LIBELLES_SEVERITES[allergie.severite].toLowerCase()})`,
+      )
+      .join(', '),
+  );
 
-  protected readonly identite = new FormGroup({
-    nom: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(100)],
-    }),
-    prenom: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(100)],
-    }),
-    dateNaissance: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    telephone: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.maxLength(20), Validators.pattern(/^[0-9 +().-]*$/)],
-    }),
-    courriel: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.email, Validators.maxLength(254)],
-    }),
-    adresse: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(300)] }),
-  });
+  protected readonly identite = formulaireIdentite();
 
   protected readonly antecedent = new FormGroup({
     type: new FormControl<TypeAntecedent>('MEDICAL', { nonNullable: true }),
@@ -110,7 +145,10 @@ export class FichePatientPage implements OnInit {
 
   protected readonly consentement = new FormGroup({
     objet: new FormControl<ObjetConsentement>('SOINS_CONSERVATEURS', { nonNullable: true }),
-    dateSignature: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    dateSignature: new FormControl(dateDuJour(), {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
   });
 
   protected readonly retrait = new FormGroup({
@@ -152,6 +190,24 @@ export class FichePatientPage implements OnInit {
     }
   }
 
+  /** Lien d'appel : seuls les chiffres et le signe + sont gardés. */
+  protected lienTelephone(telephone: string): string {
+    return `tel:${telephone.replace(/[^0-9+]/g, '')}`;
+  }
+
+  protected ouvrirEdition(): void {
+    this.edition.set(true);
+    this.focaliser('#fiche-nom');
+  }
+
+  protected annulerEdition(): void {
+    const fiche = this.fiche();
+    if (fiche) {
+      this.afficherFiche(fiche);
+    }
+    this.edition.set(false);
+  }
+
   protected async enregistrerIdentite(): Promise<void> {
     const fiche = this.fiche();
     if (!fiche) {
@@ -159,30 +215,18 @@ export class FichePatientPage implements OnInit {
     }
     if (this.identite.invalid) {
       this.identite.markAllAsTouched();
-      this.signalerErreur(
-        'Vérifiez le formulaire : nom, prénom et date de naissance obligatoires, téléphone en chiffres, courriel valide.',
-      );
+      this.signalerErreur('Corrigez les champs signalés pour enregistrer.');
+      focaliserPremierChampInvalide(this.conteneur('#formulaire-identite'));
       return;
     }
-    const valeur = this.identite.getRawValue();
     const modifiee = await this.executer(
-      this.patients.modifier(
-        fiche.id,
-        {
-          nom: valeur.nom,
-          prenom: valeur.prenom,
-          dateNaissance: valeur.dateNaissance,
-          telephone: facultatif(valeur.telephone),
-          courriel: facultatif(valeur.courriel),
-          adresse: facultatif(valeur.adresse),
-        },
-        fiche.version,
-      ),
+      this.patients.modifier(fiche.id, saisieIdentite(this.identite), fiche.version),
       'Le dossier n’a pas pu être modifié.',
       'Identité et coordonnées enregistrées.',
     );
     if (modifiee) {
       this.afficherFiche(modifiee);
+      this.edition.set(false);
     }
   }
 
@@ -195,15 +239,25 @@ export class FichePatientPage implements OnInit {
     this.confirmationArchivage.set(false);
     if (archivee) {
       this.afficherFiche(archivee);
+      this.edition.set(false);
+      this.formulaireOuvert.set(null);
     }
+  }
+
+  /** Ouvre ou referme un formulaire d'ajout du dossier médical, puis place le focus dedans. */
+  protected basculerFormulaire(formulaire: FormulaireMedical, premierChamp: string): void {
+    if (this.formulaireOuvert() === formulaire) {
+      this.formulaireOuvert.set(null);
+      return;
+    }
+    this.formulaireOuvert.set(formulaire);
+    this.focaliser(premierChamp);
   }
 
   protected async ajouterAntecedent(): Promise<void> {
     if (this.antecedent.invalid) {
       this.antecedent.markAllAsTouched();
-      this.signalerErreur(
-        'La description de l’antécédent est obligatoire, 500 caractères au plus.',
-      );
+      focaliserPremierChampInvalide(this.conteneur('#formulaire-antecedent'));
       return;
     }
     const valeur = this.antecedent.getRawValue();
@@ -211,7 +265,7 @@ export class FichePatientPage implements OnInit {
       this.patients.ajouterAntecedent(
         this.id(),
         valeur.type,
-        valeur.description,
+        valeur.description.trim(),
         facultatif(valeur.dateSurvenue),
       ),
       'L’antécédent n’a pas pu être ajouté.',
@@ -219,30 +273,32 @@ export class FichePatientPage implements OnInit {
     );
     if (ajoute) {
       this.antecedent.reset({ type: 'MEDICAL' });
+      this.formulaireOuvert.set(null);
     }
   }
 
   protected async ajouterAllergie(): Promise<void> {
     if (this.allergie.invalid) {
       this.allergie.markAllAsTouched();
-      this.signalerErreur('La substance est obligatoire, 100 caractères au plus.');
+      focaliserPremierChampInvalide(this.conteneur('#formulaire-allergie'));
       return;
     }
     const valeur = this.allergie.getRawValue();
     const ajoutee = await this.executerMedical(
-      this.patients.ajouterAllergie(this.id(), valeur.substance, valeur.severite),
+      this.patients.ajouterAllergie(this.id(), valeur.substance.trim(), valeur.severite),
       'L’allergie n’a pas pu être ajoutée.',
       'Allergie ajoutée.',
     );
     if (ajoutee) {
       this.allergie.reset({ severite: 'MODEREE' });
+      this.formulaireOuvert.set(null);
     }
   }
 
   protected async enregistrerConsentement(): Promise<void> {
     if (this.consentement.invalid) {
       this.consentement.markAllAsTouched();
-      this.signalerErreur('La date de signature est obligatoire.');
+      focaliserPremierChampInvalide(this.conteneur('#formulaire-consentement'));
       return;
     }
     const valeur = this.consentement.getRawValue();
@@ -252,21 +308,26 @@ export class FichePatientPage implements OnInit {
       'Consentement enregistré.',
     );
     if (enregistre) {
-      this.consentement.reset({ objet: 'SOINS_CONSERVATEURS' });
+      this.consentement.reset({ objet: 'SOINS_CONSERVATEURS', dateSignature: dateDuJour() });
+      this.formulaireOuvert.set(null);
     }
   }
 
-  protected revoquerConsentement(id: string): void {
-    void this.executerMedical(
+  protected async revoquerConsentement(id: string): Promise<void> {
+    const revoque = await this.executerMedical(
       this.patients.revoquerConsentement(this.id(), id),
       'Le consentement n’a pas pu être révoqué.',
       'Consentement révoqué.',
     );
+    if (revoque) {
+      this.consentementARevoquer.set(null);
+    }
   }
 
   protected preparerRetrait(entree: EntreeARetirer): void {
     this.retrait.reset();
     this.entreeARetirer.set(entree);
+    this.focaliser('#motif-retrait');
   }
 
   protected annulerRetrait(): void {
@@ -280,10 +341,10 @@ export class FichePatientPage implements OnInit {
     }
     if (this.retrait.invalid) {
       this.retrait.markAllAsTouched();
-      this.signalerErreur('Le motif du retrait est obligatoire, 200 caractères au plus.');
+      focaliserPremierChampInvalide(this.conteneur('#formulaire-retrait'));
       return;
     }
-    const motif = this.retrait.getRawValue().motif;
+    const motif = this.retrait.getRawValue().motif.trim();
     const action: Observable<unknown> =
       entree.nature === 'antecedent'
         ? this.patients.retirerAntecedent(this.id(), entree.id, motif)
@@ -296,6 +357,15 @@ export class FichePatientPage implements OnInit {
     if (retire) {
       this.entreeARetirer.set(null);
     }
+  }
+
+  private conteneur(selecteur: string): HTMLElement | null {
+    return this.element.nativeElement.querySelector<HTMLElement>(selecteur);
+  }
+
+  /** Place le focus sur un élément dès qu'il est affiché. */
+  private focaliser(selecteur: string): void {
+    afterNextRender(() => this.conteneur(selecteur)?.focus(), { injector: this.injector });
   }
 
   private signalerErreur(message: string): void {

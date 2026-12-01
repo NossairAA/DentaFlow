@@ -5,7 +5,15 @@ import { provideRouter } from '@angular/router';
 import { SessionService, Utilisateur } from '../identite/session';
 import { FichePatientPage } from './fiche-patient';
 import { ListePatients } from './liste-patients';
-import { DossierMedical, FichePatient, dateLisible, facultatif } from './patients.service';
+import {
+  DossierMedical,
+  FichePatient,
+  ageEnAnnees,
+  dateLisible,
+  facultatif,
+  initialesPatient,
+  naissanceEtAge,
+} from './patients.service';
 
 const ID = '0192-patient';
 
@@ -34,7 +42,17 @@ const DOSSIER: DossierMedical = {
       retrait: null,
     },
   ],
-  consentements: [],
+  consentements: [
+    {
+      id: '0192-consentement',
+      objet: 'ANESTHESIE',
+      dateSignature: '2026-11-10',
+      recueilliPar: 'Dr Claire Fictive',
+      enregistreLe: '2026-11-10T09:00:00Z',
+      revoqueLe: null,
+      revoquePar: null,
+    },
+  ],
 };
 
 function utilisateur(role: Utilisateur['role']): Utilisateur {
@@ -87,6 +105,12 @@ describe('Patients', () => {
     return { fixture, element: fixture.nativeElement as HTMLElement };
   }
 
+  function bouton(element: HTMLElement, texte: string): HTMLButtonElement {
+    return Array.from(element.querySelectorAll('button')).find((candidat) =>
+      candidat.textContent?.includes(texte),
+    )!;
+  }
+
   it('liste les patients puis recherche sans appeler le serveur pour une seule lettre', async () => {
     const fixture = TestBed.createComponent(ListePatients);
     http
@@ -101,7 +125,7 @@ describe('Patients', () => {
     champ.dispatchEvent(new Event('input'));
     element.querySelector('form')!.dispatchEvent(new Event('submit'));
     await stabiliser(fixture);
-    expect(element.querySelector('[role="alert"]')?.textContent).toContain('au moins 2 lettres');
+    expect(element.querySelector('[role="status"]')?.textContent).toContain('au moins 2 lettres');
 
     champ.value = 'élo';
     champ.dispatchEvent(new Event('input'));
@@ -111,6 +135,33 @@ describe('Patients', () => {
       .flush({ elements: [], page: 0, taille: 20, total: 0 });
     await stabiliser(fixture);
     expect(element.querySelector('[role="status"]')?.textContent).toContain('Aucun dossier');
+  });
+
+  it('ouvre le formulaire de création à la demande et signale chaque champ manquant', async () => {
+    const fixture = TestBed.createComponent(ListePatients);
+    http
+      .expectOne('/api/v1/patients?page=0&taille=20&inclureArchives=false')
+      .flush({ elements: [], page: 0, taille: 20, total: 0 });
+    await stabiliser(fixture);
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('#formulaire-creation')).toBeNull();
+
+    bouton(element, 'Nouveau dossier').click();
+    await stabiliser(fixture);
+    element.querySelector('#formulaire-creation')!.dispatchEvent(new Event('submit'));
+    await stabiliser(fixture);
+
+    http.expectNone('/api/v1/patients');
+    const erreurs = Array.from(element.querySelectorAll('.erreur-champ')).map((erreur) =>
+      erreur.textContent?.trim(),
+    );
+    expect(erreurs).toEqual([
+      'Saisissez le nom de famille.',
+      'Saisissez le prénom.',
+      'Saisissez une date de naissance complète.',
+    ]);
+    expect(element.querySelector('#nouveau-nom')!.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement?.id).toBe('nouveau-nom');
   });
 
   it('ne charge pas le dossier médical pour la secrétaire', async () => {
@@ -157,8 +208,11 @@ describe('Patients', () => {
 
   it('envoie la version lue avec la modification de l’identité', async () => {
     const { fixture, element } = await ouvrirFiche('SECRETAIRE');
+    expect(element.querySelector('#fiche-nom')).toBeNull();
 
-    element.querySelector('form')!.dispatchEvent(new Event('submit'));
+    bouton(element, 'Modifier').click();
+    await stabiliser(fixture);
+    element.querySelector('#formulaire-identite')!.dispatchEvent(new Event('submit'));
     const requete = http.expectOne(`/api/v1/patients/${ID}`);
     expect(requete.request.method).toBe('PUT');
     expect(requete.request.body.version).toBe(2);
@@ -167,6 +221,61 @@ describe('Patients', () => {
     await stabiliser(fixture);
 
     expect(element.querySelector('[role="status"]')?.textContent).toContain('enregistrées');
+    expect(element.querySelector('#fiche-nom')).toBeNull();
+  });
+
+  it('rappelle les allergies en vigueur en tête de fiche', async () => {
+    const { fixture, element } = await ouvrirFiche('ASSISTANT');
+    http.expectOne(`/api/v1/patients/${ID}/dossier-medical`).flush(DOSSIER);
+    await stabiliser(fixture);
+
+    expect(element.querySelector('.bandeau-allergies')?.textContent).toContain(
+      'Pénicilline (sévère)',
+    );
+  });
+
+  it('permet au dentiste d’ajouter une allergie depuis un formulaire repliable', async () => {
+    const { fixture, element } = await ouvrirFiche('DENTISTE');
+    http.expectOne(`/api/v1/patients/${ID}/dossier-medical`).flush(DOSSIER);
+    await stabiliser(fixture);
+    expect(element.querySelector('#allergie-substance')).toBeNull();
+
+    bouton(element, 'Nouvelle allergie').click();
+    await stabiliser(fixture);
+    const substance = element.querySelector<HTMLInputElement>('#allergie-substance')!;
+    substance.value = ' Latex ';
+    substance.dispatchEvent(new Event('input'));
+    const severe = Array.from(element.querySelectorAll('.segment'))
+      .find((segment) => segment.textContent?.trim() === 'Sévère')!
+      .querySelector('input')!;
+    severe.click();
+    element.querySelector('#formulaire-allergie')!.dispatchEvent(new Event('submit'));
+
+    const requete = http.expectOne(`/api/v1/patients/${ID}/allergies`);
+    expect(requete.request.body).toEqual({ substance: 'Latex', severite: 'SEVERE' });
+    requete.flush({});
+    await stabiliser(fixture);
+    http.expectOne(`/api/v1/patients/${ID}/dossier-medical`).flush(DOSSIER);
+    await stabiliser(fixture);
+    await stabiliser(fixture);
+    expect(element.querySelector('#formulaire-allergie')).toBeNull();
+  });
+
+  it('demande une confirmation avant de révoquer un consentement', async () => {
+    const { fixture, element } = await ouvrirFiche('DENTISTE');
+    http.expectOne(`/api/v1/patients/${ID}/dossier-medical`).flush(DOSSIER);
+    await stabiliser(fixture);
+
+    bouton(element, 'Révoquer').click();
+    await stabiliser(fixture);
+    http.expectNone(`/api/v1/patients/${ID}/consentements/0192-consentement/revocation`);
+
+    bouton(element, 'Confirmer la révocation').click();
+    http.expectOne(`/api/v1/patients/${ID}/consentements/0192-consentement/revocation`).flush({});
+    await stabiliser(fixture);
+    http.expectOne(`/api/v1/patients/${ID}/dossier-medical`).flush(DOSSIER);
+    await stabiliser(fixture);
+    expect(element.querySelector('[role="status"]')?.textContent).toContain('révoqué');
   });
 
   it('affiche un dossier archivé en lecture seule', async () => {
@@ -181,8 +290,8 @@ describe('Patients', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.textContent).toContain('lecture seule');
-    expect(element.querySelector<HTMLInputElement>('#fiche-nom')!.disabled).toBe(true);
-    expect(element.textContent).not.toContain('Enregistrer');
+    expect(element.textContent).not.toContain('Modifier');
+    expect(element.textContent).not.toContain('Archiver le dossier');
   });
 });
 
@@ -190,6 +299,17 @@ describe('Outils du dossier patient', () => {
   it('formate une date civile sans décalage de fuseau', () => {
     expect(dateLisible('1988-03-14')).toBe('14 mars 1988');
     expect(dateLisible(null)).toBe('');
+  });
+
+  it('calcule l’âge en années révolues', () => {
+    const reference = new Date(2026, 2, 13);
+    expect(ageEnAnnees('1988-03-14', reference)).toBe(37);
+    expect(ageEnAnnees('1988-03-13', reference)).toBe(38);
+    expect(naissanceEtAge('2025-03-13', reference)).toBe('13 mars 2025, 1 an');
+  });
+
+  it('forme les initiales du prénom puis du nom', () => {
+    expect(initialesPatient('élodie', 'Exemple')).toBe('ÉE');
   });
 
   it('transforme une saisie vide en null', () => {
