@@ -18,7 +18,7 @@ public final class ConteneurPostgres {
     private static final String MDP_PROPRIETAIRE = "proprietaire-test";
     private static final String MDP_APPLICATIF = "applicatif-test";
 
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine")
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19-alpine")
             .withEnv("DENTAFLOW_DB_NAME", "dentaflow")
             .withEnv("DENTAFLOW_DB_OWNER_USER", ROLE_PROPRIETAIRE)
             .withEnv("DENTAFLOW_DB_OWNER_PASSWORD", MDP_PROPRIETAIRE)

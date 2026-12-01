@@ -16,7 +16,7 @@
 | | |
 | --- | --- |
 | **Backend** | Java 25, Spring Boot 4, Spring Modulith 2, Spring Data JPA, Flyway |
-| **Base de données** | PostgreSQL 18, rôle de migration et rôle applicatif séparés |
+| **Base de données** | PostgreSQL 19, rôle de migration et rôle applicatif séparés |
 | **Frontend** | Angular 22, TypeScript strict, servi par Spring Boot |
 | **Tests** | JUnit 6, jqwik, Testcontainers, Spring Modulith, ArchUnit, PIT, Vitest, Playwright, axe-core |
 | **Qualité** | Seuils de couverture (JaCoCo) et de mutation (PIT), Spotless, ESLint, Prettier, SonarQube Cloud |
