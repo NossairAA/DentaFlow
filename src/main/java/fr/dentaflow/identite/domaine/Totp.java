@@ -86,9 +86,15 @@ public final class Totp {
         return reconnu;
     }
 
+    /**
+     * HMAC-SHA1, imposé par la RFC 6238 et seul algorithme reconnu par toutes les applications
+     * d'authentification. SHA-1 n'y sert pas de fonction de hachage seule : la sécurité de HMAC
+     * repose sur la fonction de compression avec une clé secrète, et les collisions de SHA-1 ne
+     * permettent pas de forger un code. Le code n'est valable qu'une fois et 90 secondes au plus.
+     */
     private static byte[] hmacSha1(byte[] cle, byte[] message) {
         try {
-            Mac mac = Mac.getInstance("HmacSHA1");
+            Mac mac = Mac.getInstance("HmacSHA1"); // NOSONAR java:S4790
             mac.init(new SecretKeySpec(cle, "HmacSHA1"));
             return mac.doFinal(message);
         } catch (GeneralSecurityException erreur) {

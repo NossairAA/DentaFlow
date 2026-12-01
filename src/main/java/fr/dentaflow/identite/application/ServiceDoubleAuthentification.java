@@ -20,6 +20,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.function.Function;
@@ -44,8 +45,39 @@ public class ServiceDoubleAuthentification {
     static final String EMETTEUR = "DentaFlow";
     private static final String MOTIF_CODE_INCORRECT = "CODE_MFA_INCORRECT";
 
-    /** Secret proposé à l'enrôlement, gardé dans la session jusqu'à sa confirmation. */
-    public record Proposition(byte[] secret, String secretBase32, String uri) {}
+    /**
+     * Secret proposé à l'enrôlement, gardé dans la session jusqu'à sa confirmation. L'égalité porte
+     * sur le contenu du secret, et {@link #toString()} ne le révèle jamais.
+     */
+    public record Proposition(byte[] secret, String secretBase32, String uri) {
+
+        public Proposition {
+            secret = secret.clone();
+        }
+
+        @Override
+        public byte[] secret() {
+            return secret.clone();
+        }
+
+        @Override
+        public boolean equals(Object autre) {
+            return autre instanceof Proposition proposition
+                    && Arrays.equals(secret, proposition.secret)
+                    && secretBase32.equals(proposition.secretBase32)
+                    && uri.equals(proposition.uri);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * Objects.hash(secretBase32, uri) + Arrays.hashCode(secret);
+        }
+
+        @Override
+        public String toString() {
+            return "Proposition[secret=***]";
+        }
+    }
 
     public record Etat(boolean active, boolean obligatoire, long codesSecoursRestants) {}
 
