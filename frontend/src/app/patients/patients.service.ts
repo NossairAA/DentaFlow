@@ -223,3 +223,25 @@ export function facultatif(valeur: string): string | null {
   const nettoyee = valeur.trim();
   return nettoyee.length > 0 ? nettoyee : null;
 }
+
+/** Âge en années révolues à la date de référence, à partir d'une date civile ISO. */
+export function ageEnAnnees(dateNaissance: string, reference: Date = new Date()): number {
+  const [annee, mois, jour] = dateNaissance.split('-').map(Number);
+  let age = reference.getFullYear() - annee!;
+  const moisReference = reference.getMonth() + 1;
+  if (moisReference < mois! || (moisReference === mois! && reference.getDate() < jour!)) {
+    age -= 1;
+  }
+  return Math.max(0, age);
+}
+
+/** Date de naissance lisible suivie de l'âge : « 14 mars 1988, 38 ans ». */
+export function naissanceEtAge(dateNaissance: string, reference: Date = new Date()): string {
+  const age = ageEnAnnees(dateNaissance, reference);
+  return `${dateLisible(dateNaissance)}, ${age} an${age > 1 ? 's' : ''}`;
+}
+
+/** Initiales du prénom puis du nom, pour l'avatar du dossier. */
+export function initialesPatient(prenom: string, nom: string): string {
+  return `${prenom.trim().charAt(0)}${nom.trim().charAt(0)}`.toUpperCase();
+}

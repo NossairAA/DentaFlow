@@ -1,7 +1,7 @@
-import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
+import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { catchError, filter, map, of } from 'rxjs';
 import {
   InformationsApplication,
   InformationsApplicationService,
@@ -41,6 +41,8 @@ export class App {
     return utilisateur ? LIBELLES_ROLES[utilisateur.role] : '';
   });
   protected readonly initiales = computed(() => initialesDe(this.utilisateur()?.nomAffiche ?? ''));
+  /** Menu de navigation déplié, sur petit écran seulement. */
+  protected readonly menuOuvert = signal(false);
 
   protected readonly etatApi = toSignal(
     this.informationsApplication.lire().pipe(
@@ -50,7 +52,21 @@ export class App {
     { initialValue: { statut: 'chargement' } as EtatApi },
   );
 
+  constructor() {
+    this.router.events
+      .pipe(
+        filter((evenement) => evenement instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.menuOuvert.set(false));
+  }
+
+  protected basculerMenu(): void {
+    this.menuOuvert.update((ouvert) => !ouvert);
+  }
+
   protected async deconnecter(): Promise<void> {
+    this.menuOuvert.set(false);
     await this.session.deconnecter();
     await this.router.navigateByUrl('/connexion');
   }

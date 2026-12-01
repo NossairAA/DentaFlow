@@ -15,7 +15,7 @@
 
   @if (page(); as resultat) {
     <div class="tableau-defilant" tabindex="0" role="region" aria-labelledby="titre-comptes">
-      <table class="tableau">
+      <table class="tableau tableau-cartes">
         <caption class="visuellement-cache">
           Comptes, triés par identifiant
         </caption>
@@ -31,9 +31,9 @@
         <tbody>
           @for (compte of resultat.elements; track compte.id) {
             <tr>
-              <td>{{ compte.identifiant }}</td>
-              <td>{{ compte.nomAffiche }}</td>
-              <td>
+              <td class="cellule-principale">{{ compte.identifiant }}</td>
+              <td data-libelle="Nom">{{ compte.nomAffiche }}</td>
+              <td data-libelle="Rôle">
                 @if (compte.id === moi()) {
                   {{ libelles[compte.role] }} (vous)
                 } @else {
@@ -54,7 +54,7 @@
                   </select>
                 }
               </td>
-              <td>
+              <td data-libelle="État">
                 <ul class="etiquettes">
                   <li
                     [class]="
@@ -78,7 +78,7 @@
                   }
                 </ul>
               </td>
-              <td>
+              <td class="cellule-actions">
                 <div class="actions">
                   @if (compte.id !== moi()) {
                     <button
@@ -193,8 +193,14 @@
           autocomplete="off"
           autocapitalize="none"
           spellcheck="false"
+          maxlength="50"
+          placeholder="prenom.nom"
+          aria-describedby="conseil-identifiant"
           required
         />
+        <p id="conseil-identifiant" class="conseil">
+          3 à 50 caractères : lettres, chiffres, point, tiret ou soulignement.
+        </p>
       </div>
       <div class="champ">
         <label for="nouveau-nom">Nom affiché</label>

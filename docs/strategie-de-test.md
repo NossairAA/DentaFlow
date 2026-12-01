@@ -20,6 +20,7 @@ DentaFlow teste chaque niveau avec l'outil adapté, et mesure la qualité des te
 | Front unitaire | Vitest | Composants Angular et appels HTTP simulés | [`app.spec.ts`](../frontend/src/app/app.spec.ts) |
 | Bout en bout | Playwright | Le JAR réel, son front et PostgreSQL, dans un navigateur | [`connexion.e2e.ts`](../frontend/e2e/connexion.e2e.ts), [`double-authentification.e2e.ts`](../frontend/e2e/double-authentification.e2e.ts) |
 | Accessibilité | axe-core | Aucune violation WCAG 2.1 A et AA détectable automatiquement | [`accessibilite.e2e.ts`](../frontend/e2e/accessibilite.e2e.ts) |
+| Ergonomie sur grand et petit écran | Playwright et axe-core | Écrans patients à 1280 et 375 pixels de large : recherche pendant la frappe, erreurs par champ, menu replié, fiche en lecture et en édition, sans violation WCAG 2.1 AA détectable | [`ergonomie.e2e.ts`](../frontend/e2e/ergonomie.e2e.ts) |
 
 ## Seuils bloquants
 

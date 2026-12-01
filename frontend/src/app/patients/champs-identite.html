@@ -1,0 +1,135 @@
+@let p = prefixe();
+@let nom = formulaire().controls.nom;
+@let prenom = formulaire().controls.prenom;
+@let naissance = formulaire().controls.dateNaissance;
+@let telephone = formulaire().controls.telephone;
+@let courriel = formulaire().controls.courriel;
+@let adresse = formulaire().controls.adresse;
+
+<fieldset class="groupe-champs">
+  <legend>Identité</legend>
+  <div class="grille-champs">
+    <div class="champ champ-tiers">
+      <label [for]="p + '-nom'">Nom</label>
+      <input
+        [id]="p + '-nom'"
+        type="text"
+        [formControl]="nom"
+        autocomplete="off"
+        autocapitalize="words"
+        spellcheck="false"
+        maxlength="100"
+        required
+        [attr.aria-invalid]="enErreur(nom) || null"
+        [attr.aria-describedby]="enErreur(nom) ? p + '-nom-erreur' : null"
+      />
+      @if (enErreur(nom)) {
+        <p class="erreur-champ" [id]="p + '-nom-erreur'">Saisissez le nom de famille.</p>
+      }
+    </div>
+
+    <div class="champ champ-tiers">
+      <label [for]="p + '-prenom'">Prénom</label>
+      <input
+        [id]="p + '-prenom'"
+        type="text"
+        [formControl]="prenom"
+        autocomplete="off"
+        autocapitalize="words"
+        spellcheck="false"
+        maxlength="100"
+        required
+        [attr.aria-invalid]="enErreur(prenom) || null"
+        [attr.aria-describedby]="enErreur(prenom) ? p + '-prenom-erreur' : null"
+      />
+      @if (enErreur(prenom)) {
+        <p class="erreur-champ" [id]="p + '-prenom-erreur'">Saisissez le prénom.</p>
+      }
+    </div>
+
+    <div class="champ champ-tiers">
+      <label [for]="p + '-naissance'">Date de naissance</label>
+      <input
+        [id]="p + '-naissance'"
+        type="date"
+        [formControl]="naissance"
+        [min]="dateMinimale"
+        [max]="aujourdhui"
+        required
+        [attr.aria-invalid]="enErreur(naissance) || null"
+        [attr.aria-describedby]="enErreur(naissance) ? p + '-naissance-erreur' : null"
+      />
+      @if (enErreur(naissance)) {
+        <p class="erreur-champ" [id]="p + '-naissance-erreur'">
+          @if (naissance.hasError('future')) {
+            La date de naissance ne peut pas être dans le futur.
+          } @else if (naissance.hasError('tropAncienne')) {
+            La date de naissance doit être postérieure au 1er janvier 1900.
+          } @else {
+            Saisissez une date de naissance complète.
+          }
+        </p>
+      }
+    </div>
+  </div>
+</fieldset>
+
+<fieldset class="groupe-champs">
+  <legend>Coordonnées</legend>
+  <div class="grille-champs">
+    <div class="champ champ-tiers">
+      <label [for]="p + '-telephone'">Téléphone <span class="mention">facultatif</span></label>
+      <input
+        [id]="p + '-telephone'"
+        type="tel"
+        inputmode="tel"
+        [formControl]="telephone"
+        autocomplete="off"
+        maxlength="20"
+        placeholder="01 23 45 67 89"
+        [attr.aria-invalid]="enErreur(telephone) || null"
+        [attr.aria-describedby]="enErreur(telephone) ? p + '-telephone-erreur' : null"
+      />
+      @if (enErreur(telephone)) {
+        <p class="erreur-champ" [id]="p + '-telephone-erreur'">
+          Chiffres, espaces et signes + ( ) . - uniquement.
+        </p>
+      }
+    </div>
+
+    <div class="champ champ-deux-tiers">
+      <label [for]="p + '-courriel'">Courriel <span class="mention">facultatif</span></label>
+      <input
+        [id]="p + '-courriel'"
+        type="email"
+        inputmode="email"
+        [formControl]="courriel"
+        autocomplete="off"
+        autocapitalize="none"
+        spellcheck="false"
+        maxlength="254"
+        placeholder="prenom.nom@exemple.fr"
+        [attr.aria-invalid]="enErreur(courriel) || null"
+        [attr.aria-describedby]="enErreur(courriel) ? p + '-courriel-erreur' : null"
+      />
+      @if (enErreur(courriel)) {
+        <p class="erreur-champ" [id]="p + '-courriel-erreur'">
+          Adresse courriel invalide, par exemple prenom.nom&#64;exemple.fr.
+        </p>
+      }
+    </div>
+
+    <div class="champ champ-plein">
+      <label [for]="p + '-adresse'">Adresse postale <span class="mention">facultatif</span></label>
+      <input
+        [id]="p + '-adresse'"
+        type="text"
+        [formControl]="adresse"
+        autocomplete="off"
+        maxlength="300"
+        placeholder="12 rue de l’Exemple, 75000 Paris"
+        [attr.aria-invalid]="enErreur(adresse) || null"
+      />
+    </div>
+  </div>
+</fieldset>

@@ -42,7 +42,7 @@
       <p class="message message-info">Le journal ne contient encore aucune entrée.</p>
     } @else {
       <div class="tableau-defilant" tabindex="0" role="region" aria-labelledby="titre-entrees">
-        <table class="tableau">
+        <table class="tableau tableau-cartes">
           <caption class="visuellement-cache">
             Entrées du journal, de la plus récente à la plus ancienne
           </caption>
@@ -60,9 +60,9 @@
           <tbody>
             @for (entree of resultat.elements; track entree.numero) {
               <tr>
-                <td>{{ entree.numero }}</td>
-                <td class="sans-retour">{{ dateHeure(entree.horodatage) }}</td>
-                <td>
+                <td class="cellule-principale">N° {{ entree.numero }}</td>
+                <td data-libelle="Date" class="sans-retour">{{ dateHeure(entree.horodatage) }}</td>
+                <td data-libelle="Utilisateur">
                   @if (entree.nomAffiche) {
                     <span class="cellule-principale">{{ entree.nomAffiche }}</span>
                     <span class="cellule-secondaire">{{ libelleRole(entree.role) }}</span>
@@ -70,8 +70,8 @@
                     <span class="cellule-secondaire">Anonyme</span>
                   }
                 </td>
-                <td>{{ libelleAction(entree) }}</td>
-                <td>
+                <td data-libelle="Action">{{ libelleAction(entree) }}</td>
+                <td data-libelle="Ressource">
                   @if (entree.typeRessource) {
                     {{ libelleRessource(entree.typeRessource) }}
                     @if (entree.ressourceId) {
@@ -81,7 +81,7 @@
                     }
                   }
                 </td>
-                <td>
+                <td data-libelle="Résultat">
                   <span
                     [class]="
                       entree.resultat === 'SUCCES'
@@ -94,7 +94,7 @@
                     <span class="cellule-secondaire">{{ libelleMotif(entree.motif) }}</span>
                   }
                 </td>
-                <td>{{ entree.adresseIp ?? '' }}</td>
+                <td data-libelle="Adresse IP">{{ entree.adresseIp ?? '' }}</td>
               </tr>
             }
           </tbody>
