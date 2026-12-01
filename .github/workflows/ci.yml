@@ -116,7 +116,7 @@ jobs:
       security-events: write
     env:
       IMAGE: dentaflow:${{ github.sha }}
-      TRIVY_VERSION: v0.77.0
+      IMAGE_TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
     steps:
       - uses: actions/checkout@v7
 
@@ -135,16 +135,34 @@ jobs:
           test "$utilisateur" = "10001:10001"
           test "$(docker run --rm --entrypoint id "$IMAGE" -u)" = "10001"
 
-      - name: Rapport Trivy de l'image
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      # Trivy s'exécute depuis son image officielle épinglée par empreinte. L'action setup-trivy
+      # échouait silencieusement pendant l'installation du binaire.
+      - name: Trivy
+        run: |
+          mkdir -p "$HOME/.cache/trivy" "$RUNNER_TEMP/outils"
+          cat > "$RUNNER_TEMP/outils/trivy" <<'SCRIPT'
+          #!/usr/bin/env bash
+          exec docker run --rm \
+            --user "$(id -u):$(id -g)" --group-add "$(stat -c %g /var/run/docker.sock)" \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$HOME/.cache/trivy:/cache" \
+            -v "$GITHUB_WORKSPACE:/travail" -w /travail \
+            "$IMAGE_TRIVY" --cache-dir /cache "$@"
+          SCRIPT
+          chmod +x "$RUNNER_TEMP/outils/trivy"
+          echo "$RUNNER_TEMP/outils" >> "$GITHUB_PATH"
+
+      - name: Bases de vulnérabilités Trivy
+        uses: actions/cache@v4
         with:
-          version: ${{ env.TRIVY_VERSION }}
-          image-ref: ${{ env.IMAGE }}
-          format: sarif
-          output: trivy-image.sarif
-          severity: HIGH,CRITICAL
-          limit-severities-for-sarif: true
-          ignore-unfixed: true
+          path: ~/.cache/trivy
+          key: trivy-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: trivy-${{ runner.os }}-
+
+      - name: Rapport Trivy de l'image
+        run: >-
+          trivy image --quiet --timeout 15m --format sarif --output trivy-image.sarif
+          --severity HIGH,CRITICAL --ignore-unfixed "$IMAGE"
 
       - name: Publication dans l'onglet Sécurité
         if: always() && hashFiles('trivy-image.sarif') != ''
@@ -154,35 +172,21 @@ jobs:
           category: trivy-image
 
       - name: Porte Trivy de l'image
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          version: ${{ env.TRIVY_VERSION }}
-          skip-setup-trivy: true
-          image-ref: ${{ env.IMAGE }}
-          format: table
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
+        run: >-
+          trivy image --quiet --timeout 15m --exit-code 1
+          --severity HIGH,CRITICAL --ignore-unfixed "$IMAGE"
 
       - name: Porte Trivy des dépendances du front
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          version: ${{ env.TRIVY_VERSION }}
-          skip-setup-trivy: true
-          scan-type: fs
-          scan-ref: frontend/package-lock.json
-          scanners: vuln
-          format: table
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
+        run: >-
+          trivy fs --quiet --scanners vuln --exit-code 1
+          --severity HIGH,CRITICAL --ignore-unfixed frontend/package-lock.json
 
       - name: SBOM CycloneDX
         run: |
           mkdir -p sbom
           unzip -p target/dentaflow-*.jar META-INF/sbom/application.cdx.json > sbom/dentaflow-back.cdx.json
           trivy fs --quiet --format cyclonedx --output sbom/dentaflow-front.cdx.json frontend/package-lock.json
-          trivy image --quiet --format cyclonedx --output sbom/dentaflow-image.cdx.json "$IMAGE"
+          trivy image --quiet --timeout 15m --format cyclonedx --output sbom/dentaflow-image.cdx.json "$IMAGE"
 
       - name: Publication des SBOM
         uses: actions/upload-artifact@v7
