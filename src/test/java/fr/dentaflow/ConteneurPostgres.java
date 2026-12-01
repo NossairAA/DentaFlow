@@ -1,5 +1,8 @@
 package fr.dentaflow;
 
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
@@ -39,6 +42,11 @@ public final class ConteneurPostgres {
         registre.add("spring.flyway.user", () -> ROLE_PROPRIETAIRE);
         registre.add("spring.flyway.password", () -> MDP_PROPRIETAIRE);
         registre.add("spring.flyway.placeholders.roleApplicatif", () -> ROLE_APPLICATIF);
+    }
+
+    /** Connexion directe avec le rôle propriétaire, pour simuler un accès hors de l'application. */
+    public static Connection connexionProprietaire() throws SQLException {
+        return DriverManager.getConnection(urlJdbc(), ROLE_PROPRIETAIRE, MDP_PROPRIETAIRE);
     }
 
     public static String urlJdbc() {

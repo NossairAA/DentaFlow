@@ -1,5 +1,7 @@
 package fr.dentaflow.identite.application;
 
+import fr.dentaflow.audit.EvenementAudit;
+import fr.dentaflow.audit.JournalAudit;
 import fr.dentaflow.commun.ConflitMetierException;
 import fr.dentaflow.commun.RegleMetierException;
 import fr.dentaflow.commun.RessourceIntrouvableException;
@@ -24,8 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Gestion des comptes par l'administrateur. Le contrôle du rôle est fait à l'entrée de l'API.
  *
  * <p>Un compte créé ou réinitialisé reçoit un mot de passe provisoire, que l'utilisateur doit
- * remplacer à sa première connexion. Les actions sont journalisées, et seront écrites dans le
- * journal d'audit par F-010.
+ * remplacer à sa première connexion. Chaque action est écrite dans le journal d'audit, dans la
+ * transaction de la modification : les deux réussissent ou échouent ensemble (ADR-0005).
  */
 @Service
 @Transactional
@@ -37,16 +39,19 @@ public class ServiceComptes {
     private final PolitiqueMotDePasse politique;
     private final PasswordEncoder encodeur;
     private final Clock horloge;
+    private final JournalAudit journal;
 
     ServiceComptes(
             UtilisateurRepository utilisateurs,
             PolitiqueMotDePasse politique,
             PasswordEncoder encodeur,
-            Clock horloge) {
+            Clock horloge,
+            JournalAudit journal) {
         this.utilisateurs = utilisateurs;
         this.politique = politique;
         this.encodeur = encodeur;
         this.horloge = horloge;
+        this.journal = journal;
     }
 
     @Transactional(readOnly = true)
@@ -110,7 +115,10 @@ public class ServiceComptes {
         return compte;
     }
 
-    private static void journaliser(String evenement, Utilisateur compte, UtilisateurConnecte auteur) {
+    private void journaliser(String evenement, Utilisateur compte, UtilisateurConnecte auteur) {
+        journal.enregistrerDansLaTransaction(EvenementAudit.succes(evenement)
+                .par(auteur.commeActeur())
+                .sur(ServiceAuthentification.RESSOURCE_COMPTE, compte.id()));
         LOG.atInfo()
                 .addKeyValue("evenement", evenement)
                 .addKeyValue("utilisateurId", compte.id())

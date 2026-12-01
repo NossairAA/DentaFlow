@@ -729,6 +729,31 @@ input.ng-touched.ng-invalid {
   color: var(--couleur-discret);
 }
 
+.sans-retour {
+  white-space: nowrap;
+}
+
+.cellule-principale,
+.cellule-secondaire {
+  display: block;
+}
+
+.cellule-secondaire {
+  margin-top: 0.125rem;
+  color: var(--couleur-discret);
+  font-size: 0.8125rem;
+}
+
+.identifiant-court {
+  margin-left: 0.25rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: var(--rayon-petit);
+  background: var(--couleur-neutre-fond);
+  color: var(--couleur-neutre-texte);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+}
+
 /* Étiquettes d'état */
 
 .etiquettes {

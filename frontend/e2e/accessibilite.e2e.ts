@@ -32,4 +32,16 @@ test.describe('Accessibilité', () => {
 
     await auditer(page);
   });
+
+  test("le journal d'audit ne présente aucune violation WCAG 2.1 AA détectable", async ({
+    page,
+  }) => {
+    await seConnecter(page, 'admin.demo', motDePasseDemo());
+    await page.goto('/administration/journal');
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Vérifier l’intégrité' }).click();
+    await expect(page.getByRole('status')).toBeVisible();
+
+    await auditer(page);
+  });
 });

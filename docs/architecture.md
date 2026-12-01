@@ -30,7 +30,20 @@ Le module `identite` porte les comptes et la configuration Spring Security de to
 - **Autorisations.** Refus par défaut : toute route `/api/**` exige un rôle, sauf l'état de la session, la connexion et les informations publiques. Un mot de passe provisoire ne donne aucun rôle tant qu'il n'est pas changé. Les refus sont des `ProblemDetail` avec un code stable, jamais des redirections.
 - **En-têtes.** CSP stricte sans script ni style en ligne, `frame-ancestors 'none'`, HSTS sur HTTPS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
 
-Le test `IdentiteIT` vérifie ces comportements sur l'application complète et PostgreSQL, et `IdentiteModuleIT` démarre le module seul avec `@ApplicationModuleTest`.
+Le test `IdentiteIT` vérifie ces comportements sur l'application complète et PostgreSQL, et `IdentiteModuleIT` démarre le module avec sa seule dépendance métier, `audit`, grâce à `@ApplicationModuleTest`.
+
+## Journal d'audit
+
+Le module `audit` tient un journal en ajout seul, appelé de façon synchrone par les autres modules à travers son interface publique `JournalAudit`.
+
+- **Deux modes d'écriture.** Une modification écrit son entrée dans sa propre transaction (propagation `MANDATORY`) : les deux réussissent ou échouent ensemble. Une lecture ou un événement de connexion l'écrit dans une transaction propre (`REQUIRES_NEW`), validée avant de continuer.
+- **Ajout seul garanti par PostgreSQL.** Le rôle applicatif n'a que `INSERT` et `SELECT` sur la table `entree_audit`. Des déclencheurs refusent `UPDATE`, `DELETE` et `TRUNCATE` à tous les rôles, propriétaire compris. L'accès passe par `JdbcClient`, sans entité JPA.
+- **Chaînage SHA-256.** Chaque entrée porte l'empreinte de son contenu canonique, qui inclut l'empreinte de l'entrée précédente, et un numéro sans trou. Les écritures sont sérialisées par un verrou consultatif PostgreSQL. L'administrateur lance une vérification qui recalcule toute la chaîne et signale la première entrée altérée, supprimée ou insérée.
+- **Contenu.** Acteur avec son nom et son rôle figés au moment de l'action, action, ressource, résultat, motif d'échec et adresse IP. Le module `audit` ne dépend que de `commun` : il ne lit jamais les comptes.
+
+Le test `JournalAuditIT` vérifie ces garanties sur PostgreSQL, y compris la détection d'une modification faite par le propriétaire après désactivation du déclencheur. `AuditModuleIT` démarre le module seul.
+
+Limite : le chaînage détecte une altération mais ne l'empêche pas. Un administrateur de la base peut réécrire toute la chaîne, ce qu'un ancrage externe des empreintes empêcherait.
 
 ## Base de données
 

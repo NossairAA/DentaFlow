@@ -1,5 +1,6 @@
 package fr.dentaflow.identite;
 
+import fr.dentaflow.audit.Acteur;
 import java.io.Serializable;
 import java.util.Objects;
 import java.util.UUID;
@@ -26,5 +27,10 @@ public record UtilisateurConnecte(
         Objects.requireNonNull(identifiant, "L'identifiant de connexion est obligatoire");
         Objects.requireNonNull(nomAffiche, "Le nom affiché est obligatoire");
         Objects.requireNonNull(role, "Le rôle est obligatoire");
+    }
+
+    /** Auteur d'une action, tel qu'il est figé dans le journal d'audit. */
+    public Acteur commeActeur() {
+        return new Acteur(id, nomAffiche, role.name());
     }
 }

@@ -1,5 +1,7 @@
 package fr.dentaflow.identite.application;
 
+import fr.dentaflow.audit.EvenementAudit;
+import fr.dentaflow.audit.JournalAudit;
 import fr.dentaflow.identite.UtilisateurConnecte;
 import fr.dentaflow.identite.domaine.IdentifiantConnexion;
 import fr.dentaflow.identite.domaine.LimiteurTentatives;
@@ -27,19 +29,23 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li>Une empreinte calculée avec d'anciens paramètres est recalculée à la connexion.
  * </ul>
  *
- * <p>Les événements sont journalisés sans mot de passe ni identifiant saisi. Ils seront aussi
- * écrits dans le journal d'audit par F-010.
+ * <p>Les événements sont journalisés sans mot de passe ni identifiant saisi, dans les logs et dans
+ * le journal d'audit (ADR-0005). Un échec est écrit dans une transaction propre, ou dans celle qui
+ * compte l'échec. Une connexion réussie est écrite dans la transaction qui la valide. Les refus par
+ * limite d'adresse IP restent dans les logs : ils ne doivent pas permettre de remplir le journal.
  */
 @Service
 public class ServiceAuthentification {
 
     private static final Logger LOG = LoggerFactory.getLogger(ServiceAuthentification.class);
+    static final String RESSOURCE_COMPTE = "COMPTE";
 
     private final UtilisateurRepository utilisateurs;
     private final PasswordEncoder encodeur;
     private final LimiteurTentatives limiteurParIp;
     private final TransactionTemplate transaction;
     private final Clock horloge;
+    private final JournalAudit journal;
     private final String empreinteFactice;
 
     ServiceAuthentification(
@@ -47,12 +53,14 @@ public class ServiceAuthentification {
             PasswordEncoder encodeur,
             LimiteurTentatives limiteurParIp,
             TransactionTemplate transaction,
-            Clock horloge) {
+            Clock horloge,
+            JournalAudit journal) {
         this.utilisateurs = utilisateurs;
         this.encodeur = encodeur;
         this.limiteurParIp = limiteurParIp;
         this.transaction = transaction;
         this.horloge = horloge;
+        this.journal = journal;
         this.empreinteFactice = encodeur.encode(UUID.randomUUID().toString());
     }
 
@@ -76,16 +84,29 @@ public class ServiceAuthentification {
                 IdentifiantConnexion.lire(identifiantSaisi).flatMap(id -> utilisateurs.findByIdentifiant(id.valeur()));
         if (compte.isEmpty() || compte.get().estVerrouille(maintenant)) {
             encodeur.matches(motDePasse, empreinteFactice);
-            echec(adresseIp, maintenant, compte.map(Utilisateur::id).orElse(null), compte.isPresent());
+            UUID cible = compte.map(Utilisateur::id).orElse(null);
+            echec(adresseIp, maintenant, cible, compte.isPresent());
+            journal.enregistrer(
+                    echecConnexion(compte.isEmpty() ? "COMPTE_INCONNU" : "COMPTE_VERROUILLE", cible, adresseIp));
             throw new IdentifiantsInvalidesException();
         }
 
         Utilisateur utilisateur = compte.get();
         if (!encodeur.matches(motDePasse, utilisateur.empreinteMotDePasse())) {
-            Boolean verrouille = transaction.execute(_ -> utilisateurs
-                    .verrouillerParId(utilisateur.id())
-                    .map(aJour -> aJour.enregistrerEchec(maintenant))
-                    .orElse(false));
+            Boolean verrouille = transaction.execute(_ -> {
+                boolean verrouillage = utilisateurs
+                        .verrouillerParId(utilisateur.id())
+                        .map(aJour -> aJour.enregistrerEchec(maintenant))
+                        .orElse(false);
+                journal.enregistrerDansLaTransaction(
+                        echecConnexion("MOT_DE_PASSE_INCORRECT", utilisateur.id(), adresseIp));
+                if (verrouillage) {
+                    journal.enregistrerDansLaTransaction(EvenementAudit.succes("COMPTE_VERROUILLE")
+                            .sur(RESSOURCE_COMPTE, utilisateur.id())
+                            .depuis(adresseIp));
+                }
+                return verrouillage;
+            });
             echec(adresseIp, maintenant, utilisateur.id(), false);
             if (Boolean.TRUE.equals(verrouille)) {
                 LOG.atWarn()
@@ -98,6 +119,7 @@ public class ServiceAuthentification {
         }
         if (!utilisateur.actif()) {
             echec(adresseIp, maintenant, utilisateur.id(), false);
+            journal.enregistrer(echecConnexion("COMPTE_DESACTIVE", utilisateur.id(), adresseIp));
             throw new IdentifiantsInvalidesException();
         }
 
@@ -111,7 +133,12 @@ public class ServiceAuthentification {
             if (encodeur.upgradeEncoding(aJour.empreinteMotDePasse())) {
                 aJour.rehacher(encodeur.encode(motDePasse));
             }
-            return aJour.versConnecte();
+            UtilisateurConnecte resultat = aJour.versConnecte();
+            journal.enregistrerDansLaTransaction(EvenementAudit.succes("CONNEXION_REUSSIE")
+                    .par(resultat.commeActeur())
+                    .sur(RESSOURCE_COMPTE, resultat.id())
+                    .depuis(adresseIp));
+            return resultat;
         });
         LOG.atInfo()
                 .addKeyValue("evenement", "CONNEXION_REUSSIE")
@@ -119,6 +146,13 @@ public class ServiceAuthentification {
                 .addKeyValue("ip", adresseIp)
                 .log("Connexion réussie");
         return connecte;
+    }
+
+    /** Tentative anonyme : l'acteur est inconnu, le compte visé l'est parfois. */
+    private static EvenementAudit echecConnexion(String motif, UUID compteVise, String adresseIp) {
+        EvenementAudit evenement =
+                EvenementAudit.echec("CONNEXION_ECHOUEE", motif).depuis(adresseIp);
+        return compteVise == null ? evenement : evenement.sur(RESSOURCE_COMPTE, compteVise);
     }
 
     private void echec(String adresseIp, Instant maintenant, UUID utilisateurId, boolean dejaVerrouille) {

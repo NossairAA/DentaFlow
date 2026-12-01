@@ -1,5 +1,6 @@
 package fr.dentaflow.identite.infrastructure;
 
+import fr.dentaflow.audit.JournalAudit;
 import fr.dentaflow.identite.Role;
 import fr.dentaflow.identite.domaine.LimiteurTentatives;
 import fr.dentaflow.identite.domaine.PolitiqueMotDePasse;
@@ -86,7 +87,8 @@ class ConfigurationSecurite {
             SecurityContextRepository depotContexte,
             ReponsesSecurite reponses,
             UtilisateurRepository utilisateurs,
-            Clock horloge)
+            Clock horloge,
+            JournalAudit journal)
             throws Exception {
         http.securityContext(contexte -> contexte.securityContextRepository(depotContexte))
                 .csrf(csrf -> csrf.spa().csrfTokenRepository(depotCsrf))
@@ -97,12 +99,13 @@ class ConfigurationSecurite {
                 .logout(deconnexion -> deconnexion
                         .logoutRequestMatcher(
                                 PathPatternRequestMatcher.pathPattern(HttpMethod.DELETE, "/api/v1/session"))
+                        .addLogoutHandler(new JournalDeconnexion(journal))
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
                         .deleteCookies(COOKIE_SESSION))
                 .exceptionHandling(
                         erreurs -> erreurs.authenticationEntryPoint(reponses).accessDeniedHandler(reponses))
                 .addFilterAfter(
-                        new FiltreValiditeSession(utilisateurs, horloge, proprietes.dureeMaximaleSession()),
+                        new FiltreValiditeSession(utilisateurs, horloge, proprietes.dureeMaximaleSession(), journal),
                         SecurityContextHolderFilter.class)
                 .headers(entetes -> entetes.contentSecurityPolicy(csp -> csp.policyDirectives(POLITIQUE_CONTENU))
                         .frameOptions(cadres -> cadres.deny())
