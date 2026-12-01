@@ -12,7 +12,6 @@ export class Accueil {
 
   /** Modules prévus par la roadmap, affichés comme tels tant qu'ils ne sont pas livrés. */
   protected readonly modulesAVenir = [
-    { titre: 'Agenda', description: 'Rendez-vous du cabinet par praticien.' },
     { titre: 'Soins et facturation', description: 'Actes réalisés, factures et avoirs.' },
   ] as const;
 

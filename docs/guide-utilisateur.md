@@ -35,12 +35,12 @@ Chaque compte a un seul rôle.
 
 | Rôle | Accès actuel |
 | --- | --- |
-| Dentiste | Patients : identité, archivage, lecture et saisie du dossier médical. Mot de passe, double authentification obligatoire |
-| Assistant dentaire | Patients : identité et lecture du dossier médical. Mot de passe, double authentification facultative |
-| Secrétaire | Patients : identité, coordonnées et archivage, sans aucune donnée médicale. Mot de passe, double authentification facultative |
-| Administrateur | Gestion des comptes du cabinet, journal d'audit, mot de passe, double authentification obligatoire. Aucun accès aux patients ni aux données de santé |
+| Dentiste | Patients : identité, archivage, lecture et saisie du dossier médical. Agenda : prise, déplacement, annulation, début et fin d'un rendez-vous. Mot de passe, double authentification obligatoire |
+| Assistant dentaire | Patients : identité et lecture du dossier médical. Agenda : prise, déplacement, annulation et début d'un rendez-vous. Mot de passe, double authentification facultative |
+| Secrétaire | Patients : identité, coordonnées et archivage, sans aucune donnée médicale. Agenda : prise, déplacement, annulation, arrivée et absence. Mot de passe, double authentification facultative |
+| Administrateur | Gestion des comptes du cabinet, des praticiens et des fauteuils, journal d'audit, mot de passe, double authentification obligatoire. Aucun accès aux patients, aux rendez-vous ni aux données de santé |
 
-Les autres écrans métier (agenda, soins, facturation) seront ajoutés au fil des versions.
+Les autres écrans métier (soins, facturation) seront ajoutés au fil des versions.
 
 ## Se connecter
 
@@ -59,7 +59,7 @@ Pour quitter, choisissez « Se déconnecter » sous votre nom, dans la barre lat
 
 ## Accueil
 
-L'accueil vous salue par votre nom et rappelle votre rôle. Il présente les modules sous forme de tuiles. Le dentiste, l'assistant et la secrétaire y trouvent un accès direct aux dossiers patients. L'administrateur y trouve un accès direct à la gestion des comptes et au journal d'audit. Les modules prévus mais pas encore livrés (agenda, soins et facturation) portent la mention « Prochaine version » et ne sont pas cliquables.
+L'accueil vous salue par votre nom et rappelle votre rôle. Il présente les modules sous forme de tuiles. Le dentiste, l'assistant et la secrétaire y trouvent un accès direct aux dossiers patients et à l'agenda. L'administrateur y trouve un accès direct à la gestion des comptes, aux praticiens et fauteuils et au journal d'audit. Les modules prévus mais pas encore livrés (soins et facturation) portent la mention « Prochaine version » et ne sont pas cliquables.
 
 ## Dossiers patients
 
@@ -94,6 +94,40 @@ Rien n'est supprimé du dossier. Une allergie ou un antécédent saisi par erreu
 ### Archiver un dossier (dentiste et secrétaire)
 
 « Archiver le dossier », sous l'identité, demande une confirmation. Un dossier archivé reste consultable, mais il passe définitivement en lecture seule : identité, coordonnées et dossier médical ne peuvent plus être modifiés. Il n'apparaît plus dans la liste, sauf si « Inclure les dossiers archivés » est coché.
+
+## Agenda
+
+Choisissez « Agenda » dans le menu. L'écran présente un jour du cabinet, une colonne par praticien sur grand écran, empilées sur petit écran. Chaque rendez-vous indique l'heure, le patient, le motif, la durée, le fauteuil et son état. « Veille », « Aujourd'hui », « Lendemain » et le champ de date changent de jour. La liste « Praticien » n'affiche que le praticien choisi. Chaque consultation de l'agenda est inscrite au journal d'audit, sans le nom des patients affichés.
+
+La démonstration contient un praticien, trois fauteuils et des rendez-vous fictifs sur deux semaines.
+
+### Prendre un rendez-vous
+
+« Nouveau rendez-vous » ouvre le formulaire au-dessus de la journée. Cherchez le patient par les premières lettres de son nom ou de son prénom, puis choisissez-le dans la liste. Choisissez ensuite le praticien, le fauteuil, la date, l'heure, la durée et le motif. Depuis la fiche d'un patient, « Nouveau rendez-vous » ouvre ce formulaire avec le patient déjà choisi.
+
+- Le cabinet est ouvert du lundi au vendredi de 8 h 30 à 19 h et le samedi de 9 h à 13 h. Le rendez-vous doit tenir entièrement dans ces horaires.
+- L'heure tombe sur un quart d'heure, la durée va de 15 minutes à 4 heures.
+- Un rendez-vous se prend à partir de maintenant et jusqu'à 12 mois à l'avance.
+- Le motif se choisit dans une liste : consultation, contrôle, détartrage, soin, urgence, chirurgie, autre. Aucun texte libre, car la secrétaire voit l'agenda.
+- Un praticien, un fauteuil ou un patient déjà occupé sur ce créneau est refusé, avec un message qui indique lequel. Le formulaire reste ouvert pour choisir un autre créneau. Deux rendez-vous qui se suivent, par exemple 9 h à 9 h 30 puis 9 h 30 à 10 h, sont acceptés.
+- Un patient dont le dossier est archivé ne peut plus recevoir de rendez-vous.
+
+### Suivre un rendez-vous
+
+Les boutons de chaque rendez-vous dépendent de son état et de votre rôle :
+
+| État | Actions | Rôles |
+| --- | --- | --- |
+| Planifié | « Arrivé », au plus tôt deux heures avant l'heure prévue | Dentiste, assistant, secrétaire |
+| Planifié | « Déplacer » : date, heure, durée, praticien ou fauteuil | Dentiste, assistant, secrétaire |
+| Planifié | « Annuler », en précisant s'il s'agit d'une demande du patient ou d'une décision du cabinet | Dentiste, assistant, secrétaire |
+| Planifié | « Absent », une fois l'heure passée | Dentiste, assistant, secrétaire |
+| Arrivé | « Commencer » | Dentiste, assistant |
+| En cours | « Terminer » | Dentiste |
+
+Un rendez-vous annulé ou manqué reste affiché, barré, et libère son créneau. Aucun rendez-vous n'est supprimé. Si un collègue a modifié le rendez-vous entre-temps, l'action est refusée avec le message « La donnée a été modifiée entre-temps » : la journée se recharge après chaque action réussie.
+
+La fiche d'un patient présente ses rendez-vous à venir et ses cinq derniers passages. Un clic sur la date ouvre l'agenda de ce jour.
 
 ## Choisir et changer son mot de passe
 
@@ -142,6 +176,17 @@ Choisissez « Comptes » dans le menu. Le tableau liste les comptes du cabinet, 
 La colonne « État » indique aussi « Double authentification » en vert quand elle est active, ou « Double authentification à activer » en orange pour un dentiste ou un administrateur qui ne l'a pas encore activée.
 
 Un administrateur ne peut ni changer son propre rôle, ni désactiver son propre compte, ni réinitialiser sa propre double authentification.
+
+## Gérer les praticiens et les fauteuils (administrateur)
+
+Choisissez « Praticiens et fauteuils » dans le menu.
+
+- **Ajouter un praticien** : choisissez un compte dentiste actif qui n'est pas encore praticien, puis sa spécialité. Le praticien prend le nom affiché du compte. Si la liste est vide, créez d'abord un compte avec le rôle Dentiste.
+- **Changer la spécialité** : choisissez-la dans la liste de la ligne.
+- **Ajouter ou renommer un fauteuil** : son libellé est unique, sans tenir compte des accents ni des majuscules.
+- **Désactiver ou réactiver** : un praticien ou un fauteuil désactivé ne reçoit plus de rendez-vous. La désactivation est refusée tant qu'il lui reste des rendez-vous planifiés à venir : déplacez-les ou annulez-les d'abord. Rien n'est supprimé.
+
+L'administrateur ne voit aucun rendez-vous.
 
 ## Consulter le journal d'audit (administrateur)
 

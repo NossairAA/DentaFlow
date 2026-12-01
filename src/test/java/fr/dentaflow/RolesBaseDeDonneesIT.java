@@ -70,6 +70,23 @@ class RolesBaseDeDonneesIT extends TestIntegration {
     }
 
     @Test
+    void leRoleApplicatifNePeutRienSupprimerDeLAgenda() {
+        for (String table : new String[] {"praticien", "fauteuil", "rendez_vous"}) {
+            assertThatThrownBy(() -> jdbc.update("delete from " + table))
+                    .rootCause()
+                    .hasMessageContaining("permission denied for table " + table);
+            assertThat(jdbc.queryForObject(
+                            "select has_table_privilege(current_user, 'dentaflow." + table + "', 'TRUNCATE')",
+                            Boolean.class))
+                    .isFalse();
+            assertThat(jdbc.queryForObject(
+                            "select has_table_privilege(current_user, 'dentaflow." + table + "', 'UPDATE')",
+                            Boolean.class))
+                    .isTrue();
+        }
+    }
+
+    @Test
     void lesMigrationsSontAppliqueesParLeRoleProprietaire() {
         assertThat(flyway.info().applied())
                 .isNotEmpty()

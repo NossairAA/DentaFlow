@@ -1,6 +1,8 @@
 package fr.dentaflow.identite.domaine;
 
+import fr.dentaflow.identite.Role;
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -21,6 +23,8 @@ public interface UtilisateurRepository extends Repository<Utilisateur, UUID> {
     boolean existsByIdentifiant(String identifiant);
 
     Page<Utilisateur> findAllByOrderByIdentifiantAsc(Pageable page);
+
+    List<Utilisateur> findByRoleAndActifTrueOrderByNomAfficheAsc(Role role);
 
     /** Lit le compte en le verrouillant jusqu'à la fin de la transaction, pour sérialiser les échecs. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

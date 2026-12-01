@@ -13,6 +13,16 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
+import {
+  AgendaService,
+  LIBELLES_MOTIFS,
+  LIBELLES_STATUTS,
+  RendezVous,
+  heure,
+  jourCourt,
+  jourDe,
+  jourDuCabinet,
+} from '../agenda/agenda.service';
 import { champEnErreur, dateDuJour, focaliserPremierChampInvalide } from '../commun/formulaires';
 import { SessionService, messageErreur } from '../identite/session';
 import { ChampsIdentite, formulaireIdentite, saisieIdentite } from './champs-identite';
@@ -56,6 +66,7 @@ type FormulaireMedical = 'allergie' | 'antecedent' | 'consentement';
 })
 export class FichePatientPage implements OnInit {
   private readonly patients = inject(PatientsService);
+  private readonly agenda = inject(AgendaService);
   private readonly session = inject(SessionService);
   private readonly injector = inject(Injector);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -89,7 +100,12 @@ export class FichePatientPage implements OnInit {
     'Pénicilline',
   ];
 
+  protected readonly heure = heure;
+  protected readonly jourCourt = jourCourt;
+  protected readonly jourDe = jourDe;
+
   protected readonly fiche = signal<FichePatient | null>(null);
+  protected readonly rendezVous = signal<readonly RendezVous[] | null>(null);
   protected readonly dossier = signal<DossierMedical | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly erreur = signal<string | null>(null);
@@ -123,6 +139,22 @@ export class FichePatientPage implements OnInit {
       )
       .join(', '),
   );
+
+  /** Rendez-vous d'aujourd'hui ou à venir, du plus proche au plus lointain. */
+  protected readonly rendezVousAVenir = computed(() => {
+    const aujourdhui = jourDuCabinet();
+    return (this.rendezVous() ?? [])
+      .filter((rdv) => jourDe(rdv.debutLocal) >= aujourdhui)
+      .slice()
+      .reverse();
+  });
+  /** Cinq derniers rendez-vous passés, du plus récent au plus ancien. */
+  protected readonly rendezVousPasses = computed(() => {
+    const aujourdhui = jourDuCabinet();
+    return (this.rendezVous() ?? [])
+      .filter((rdv) => jourDe(rdv.debutLocal) < aujourdhui)
+      .slice(0, 5);
+  });
 
   protected readonly identite = formulaireIdentite();
 
@@ -167,11 +199,28 @@ export class FichePatientPage implements OnInit {
     try {
       const fiche = await firstValueFrom(this.patients.consulter(this.id()));
       this.afficherFiche(fiche);
+      void this.chargerRendezVous();
       if (this.lectureMedicale()) {
         this.dossier.set(await firstValueFrom(this.patients.dossierMedical(this.id())));
       }
     } catch (erreur) {
       this.erreur.set(messageErreur(erreur, 'Le dossier n’a pas pu être chargé.'));
+    }
+  }
+
+  protected libelleStatut(rdv: RendezVous): string {
+    return LIBELLES_STATUTS[rdv.statut];
+  }
+
+  protected libelleMotif(rdv: RendezVous): string {
+    return LIBELLES_MOTIFS[rdv.motif];
+  }
+
+  private async chargerRendezVous(): Promise<void> {
+    try {
+      this.rendezVous.set(await firstValueFrom(this.agenda.duPatient(this.id())));
+    } catch {
+      this.rendezVous.set(null);
     }
   }
 

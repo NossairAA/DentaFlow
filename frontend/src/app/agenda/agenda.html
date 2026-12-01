@@ -1,0 +1,416 @@
+<div class="entete-page entete-avec-actions">
+  <div>
+    <h2 id="titre-agenda">Agenda</h2>
+    <p>Rendez-vous du cabinet par praticien. Chaque consultation est journalisée.</p>
+  </div>
+  @if (!creationOuverte()) {
+    <button type="button" class="bouton bouton-principal" (click)="ouvrirCreation()">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+      Nouveau rendez-vous
+    </button>
+  }
+</div>
+
+@if (message(); as texte) {
+  <p class="message message-succes" role="status">{{ texte }}</p>
+}
+@if (erreur(); as texte) {
+  <p class="message message-erreur" role="alert">{{ texte }}</p>
+}
+
+@if (creationOuverte()) {
+  <section class="carte carte-accent" aria-labelledby="titre-nouveau-rendez-vous">
+    <div class="entete-carte">
+      <h2 id="titre-nouveau-rendez-vous">Nouveau rendez-vous</h2>
+      <p class="conseil">
+        Le cabinet est ouvert du lundi au vendredi de 8 h 30 à 19 h et le samedi de 9 h à 13 h.
+      </p>
+    </div>
+    @if (erreurCreation(); as texte) {
+      <p class="message message-erreur" role="alert">{{ texte }}</p>
+    }
+    <form
+      id="formulaire-rendez-vous"
+      class="grille-champs"
+      [formGroup]="creation"
+      (ngSubmit)="planifier()"
+      novalidate
+    >
+      <div class="champ champ-plein">
+        @if (patientChoisi(); as choisi) {
+          <span class="libelle-champ" id="libelle-patient-choisi">Patient</span>
+          <p class="patient-choisi" aria-labelledby="libelle-patient-choisi">
+            <span class="cellule-principale"
+              ><span class="nom-famille">{{ choisi.nom }}</span> {{ choisi.prenom }}</span
+            >
+            <button type="button" class="bouton bouton-petit" (click)="changerPatient()">
+              Changer de patient
+            </button>
+          </p>
+        } @else {
+          <label for="creation-patient">Patient</label>
+          <input
+            id="creation-patient"
+            type="search"
+            [formControl]="recherchePatient"
+            autocomplete="off"
+            spellcheck="false"
+            maxlength="100"
+            placeholder="Nom ou prénom"
+            aria-describedby="etat-recherche-patient"
+          />
+          <p id="etat-recherche-patient" class="conseil" role="status">
+            @if (rechercheTropCourte()) {
+              Saisissez au moins {{ longueurMinimale }} lettres.
+            } @else if (resultats(); as liste) {
+              @if (liste.length === 0) {
+                Aucun dossier actif ne correspond.
+              } @else {
+                {{ liste.length }} dossier{{ liste.length > 1 ? 's' : '' }}, choisissez le patient.
+              }
+            }
+          </p>
+          @if (resultats(); as liste) {
+            <ul class="resultats-patients" aria-label="Patients trouvés">
+              @for (trouve of liste; track trouve.id) {
+                <li>
+                  <button type="button" class="bouton-resultat" (click)="choisirPatient(trouve)">
+                    <span class="nom-famille">{{ trouve.nom }}</span> {{ trouve.prenom }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        }
+      </div>
+
+      <div class="champ">
+        <label for="creation-praticien">Praticien</label>
+        <select id="creation-praticien" formControlName="praticienId" required>
+          @for (praticien of praticiensActifs(); track praticien.id) {
+            <option [value]="praticien.id">{{ praticien.nom }}</option>
+          }
+        </select>
+      </div>
+      <div class="champ">
+        <label for="creation-fauteuil">Fauteuil</label>
+        <select id="creation-fauteuil" formControlName="fauteuilId" required>
+          @for (fauteuil of fauteuilsActifs(); track fauteuil.id) {
+            <option [value]="fauteuil.id">{{ fauteuil.libelle }}</option>
+          }
+        </select>
+      </div>
+      <div class="champ champ-tiers">
+        <label for="creation-date">Date</label>
+        <input id="creation-date" type="date" formControlName="date" required />
+      </div>
+      <div class="champ champ-tiers">
+        <label for="creation-heure">Heure</label>
+        <select
+          id="creation-heure"
+          formControlName="heure"
+          required
+          [attr.aria-invalid]="enErreur(creation.controls.heure) || null"
+          [attr.aria-describedby]="
+            enErreur(creation.controls.heure) ? 'creation-heure-erreur' : null
+          "
+        >
+          <option value="" disabled>Choisir</option>
+          @for (horaire of heures; track horaire) {
+            <option [value]="horaire">{{ horaire }}</option>
+          }
+        </select>
+        @if (enErreur(creation.controls.heure)) {
+          <p class="erreur-champ" id="creation-heure-erreur">Choisissez l’heure.</p>
+        }
+      </div>
+      <div class="champ champ-tiers">
+        <label for="creation-duree">Durée</label>
+        <select id="creation-duree" formControlName="dureeMinutes">
+          @for (duree of durees; track duree) {
+            <option [ngValue]="duree">{{ dureeLisible(duree) }}</option>
+          }
+        </select>
+      </div>
+      <div class="champ champ-plein">
+        <label for="creation-motif">Motif</label>
+        <select id="creation-motif" formControlName="motif">
+          @for (motif of motifs; track motif) {
+            <option [value]="motif">{{ libellesMotifs[motif] }}</option>
+          }
+        </select>
+      </div>
+      <div class="actions actions-formulaire champ-plein">
+        <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+          {{ enCours() ? 'Enregistrement…' : 'Prendre le rendez-vous' }}
+        </button>
+        <button type="button" class="bouton" (click)="fermerCreation()">Annuler</button>
+      </div>
+    </form>
+  </section>
+}
+
+<section class="carte" aria-labelledby="titre-journee">
+  <div class="barre-agenda">
+    <h2 id="titre-journee" class="titre-journee">{{ jourLisible(jourAffiche()) }}</h2>
+    <nav class="navigation-jours" aria-label="Changer de jour">
+      <button type="button" class="bouton bouton-petit" (click)="allerA(-1)">
+        <span aria-hidden="true">‹</span> Veille
+      </button>
+      <button
+        type="button"
+        class="bouton bouton-petit"
+        [disabled]="jourAffiche() === aujourdhui()"
+        (click)="aller(aujourdhui())"
+      >
+        Aujourd’hui
+      </button>
+      <button type="button" class="bouton bouton-petit" (click)="allerA(1)">
+        Lendemain <span aria-hidden="true">›</span>
+      </button>
+      <label class="visuellement-cache" for="choix-jour">Aller au jour</label>
+      <input id="choix-jour" type="date" [value]="jourAffiche()" (change)="choisirJour($event)" />
+    </nav>
+    <div class="champ champ-filtre">
+      <label for="filtre-praticien">Praticien</label>
+      <select id="filtre-praticien" [formControl]="filtre">
+        <option value="">Tous les praticiens</option>
+        @for (praticien of praticiens(); track praticien.id) {
+          <option [value]="praticien.id">{{ praticien.nom }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <p class="etat-recherche" role="status">
+    @if (chargement()) {
+      Chargement de la journée…
+    } @else if (journee()) {
+      {{ nombreActifs() }} rendez-vous
+    }
+  </p>
+
+  @if (colonnes().length === 0 && !chargement()) {
+    <p class="etat-vide-court">
+      Aucun praticien n’est encore déclaré. L’administrateur les ajoute.
+    </p>
+  }
+
+  <div class="colonnes-agenda" [attr.aria-busy]="chargement()">
+    @for (colonne of colonnes(); track colonne.praticien.id) {
+      <section class="colonne-agenda" [attr.aria-labelledby]="'praticien-' + colonne.praticien.id">
+        <h3 class="colonne-titre" [id]="'praticien-' + colonne.praticien.id">
+          {{ colonne.praticien.nom }}
+          <span class="cellule-secondaire">{{
+            libellesSpecialites[colonne.praticien.specialite]
+          }}</span>
+        </h3>
+        @if (colonne.rendezVous.length === 0) {
+          <p class="etat-vide-court">Aucun rendez-vous.</p>
+        } @else {
+          <ol class="liste-rendez-vous">
+            @for (rdv of colonne.rendezVous; track rdv.id) {
+              <li
+                class="rendez-vous"
+                [class.rendez-vous-libere]="libereLeCreneau(rdv.statut)"
+                [class.rendez-vous-termine]="rdv.statut === 'TERMINE'"
+              >
+                <p class="rendez-vous-horaire">
+                  <span class="cellule-principale"
+                    >{{ heure(rdv.debutLocal) }} à {{ heure(rdv.finLocal) }}</span
+                  >
+                  <span
+                    class="etiquette"
+                    [class.etiquette-neutre]="
+                      libereLeCreneau(rdv.statut) || rdv.statut === 'PLANIFIE'
+                    "
+                    [class.etiquette-avertissement]="rdv.statut === 'ARRIVE'"
+                    [class.etiquette-alerte]="rdv.statut === 'EN_COURS'"
+                    [class.etiquette-succes]="rdv.statut === 'TERMINE'"
+                    >{{ libellesStatuts[rdv.statut] }}</span
+                  >
+                </p>
+                @if (rdv.patient; as patient) {
+                  <p>
+                    <a [routerLink]="['/patients', patient.id]"
+                      ><span class="nom-famille">{{ patient.nom }}</span> {{ patient.prenom }}</a
+                    >
+                  </p>
+                }
+                <p class="cellule-secondaire">
+                  {{ libellesMotifs[rdv.motif] }}, {{ dureeLisible(rdv.dureeMinutes) }},
+                  {{ libelleFauteuil(rdv.fauteuilId) }}
+                </p>
+                @if (rdv.statut === 'ANNULE' && rdv.causeAnnulation) {
+                  <p class="cellule-secondaire">
+                    {{ libellesCauses[rdv.causeAnnulation] }}, annulé par {{ rdv.annuleParNom }}
+                  </p>
+                }
+
+                @if (actionSur(rdv, 'deplacement')) {
+                  <form
+                    class="sous-formulaire"
+                    [formGroup]="deplacement"
+                    (ngSubmit)="deplacer(rdv)"
+                    novalidate
+                    [attr.aria-label]="'Déplacer le rendez-vous de ' + heure(rdv.debutLocal)"
+                  >
+                    @if (erreurAction(); as texte) {
+                      <p class="message message-erreur" role="alert">{{ texte }}</p>
+                    }
+                    <div class="champ">
+                      <label [for]="'deplacement-date-' + rdv.id">Date</label>
+                      <input
+                        [id]="'deplacement-date-' + rdv.id"
+                        type="date"
+                        formControlName="date"
+                        required
+                      />
+                    </div>
+                    <div class="champ">
+                      <label [for]="'deplacement-heure-' + rdv.id">Heure</label>
+                      <select [id]="'deplacement-heure-' + rdv.id" formControlName="heure" required>
+                        @for (horaire of heures; track horaire) {
+                          <option [value]="horaire">{{ horaire }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="champ">
+                      <label [for]="'deplacement-duree-' + rdv.id">Durée</label>
+                      <select [id]="'deplacement-duree-' + rdv.id" formControlName="dureeMinutes">
+                        @for (duree of durees; track duree) {
+                          <option [ngValue]="duree">{{ dureeLisible(duree) }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="champ">
+                      <label [for]="'deplacement-praticien-' + rdv.id">Praticien</label>
+                      <select
+                        [id]="'deplacement-praticien-' + rdv.id"
+                        formControlName="praticienId"
+                      >
+                        @for (praticien of praticiensActifs(); track praticien.id) {
+                          <option [value]="praticien.id">{{ praticien.nom }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="champ">
+                      <label [for]="'deplacement-fauteuil-' + rdv.id">Fauteuil</label>
+                      <select [id]="'deplacement-fauteuil-' + rdv.id" formControlName="fauteuilId">
+                        @for (fauteuil of fauteuilsActifs(); track fauteuil.id) {
+                          <option [value]="fauteuil.id">{{ fauteuil.libelle }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="actions">
+                      <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+                        Déplacer
+                      </button>
+                      <button type="button" class="bouton" (click)="fermerAction()">Fermer</button>
+                    </div>
+                  </form>
+                } @else if (actionSur(rdv, 'annulation')) {
+                  <div class="confirmation" [id]="'annulation-' + rdv.id">
+                    @if (erreurAction(); as texte) {
+                      <p class="message message-erreur" role="alert">{{ texte }}</p>
+                    }
+                    <fieldset class="champ choix-segmentes">
+                      <legend>Annuler ce rendez-vous ?</legend>
+                      <div class="segments">
+                        @for (option of causes; track option) {
+                          <label class="segment">
+                            <input
+                              type="radio"
+                              [name]="'cause-' + rdv.id"
+                              [formControl]="cause"
+                              [value]="option"
+                            />
+                            <span>{{ libellesCauses[option] }}</span>
+                          </label>
+                        }
+                      </div>
+                    </fieldset>
+                    <div class="actions">
+                      <button
+                        type="button"
+                        class="bouton bouton-principal"
+                        [disabled]="enCours()"
+                        (click)="annuler(rdv)"
+                      >
+                        Confirmer l’annulation
+                      </button>
+                      <button type="button" class="bouton" (click)="fermerAction()">Garder</button>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="actions actions-rendez-vous">
+                    @switch (rdv.statut) {
+                      @case ('PLANIFIE') {
+                        <button
+                          type="button"
+                          class="bouton bouton-petit"
+                          [disabled]="enCours()"
+                          (click)="changerStatut(rdv, 'arrivee')"
+                        >
+                          Arrivé
+                        </button>
+                        <button
+                          type="button"
+                          class="bouton bouton-petit"
+                          (click)="ouvrirDeplacement(rdv)"
+                        >
+                          Déplacer
+                        </button>
+                        <button
+                          type="button"
+                          class="bouton bouton-petit"
+                          (click)="ouvrirAnnulation(rdv)"
+                        >
+                          Annuler
+                        </button>
+                        <button
+                          type="button"
+                          class="bouton bouton-petit"
+                          [disabled]="enCours()"
+                          (click)="changerStatut(rdv, 'absence')"
+                        >
+                          Absent
+                        </button>
+                      }
+                      @case ('ARRIVE') {
+                        @if (peutCommencer()) {
+                          <button
+                            type="button"
+                            class="bouton bouton-petit bouton-principal"
+                            [disabled]="enCours()"
+                            (click)="changerStatut(rdv, 'debut')"
+                          >
+                            Commencer
+                          </button>
+                        }
+                      }
+                      @case ('EN_COURS') {
+                        @if (peutTerminer()) {
+                          <button
+                            type="button"
+                            class="bouton bouton-petit bouton-principal"
+                            [disabled]="enCours()"
+                            (click)="changerStatut(rdv, 'fin')"
+                          >
+                            Terminer
+                          </button>
+                        }
+                      }
+                    }
+                  </div>
+                }
+              </li>
+            }
+          </ol>
+        }
+      </section>
+    }
+  </div>
+</section>

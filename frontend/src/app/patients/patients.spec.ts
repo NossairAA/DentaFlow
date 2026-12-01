@@ -102,6 +102,8 @@ describe('Patients', () => {
     fixture.detectChanges();
     http.expectOne(`/api/v1/patients/${ID}`).flush(FICHE);
     await stabiliser(fixture);
+    http.expectOne(`/api/v1/agenda/patients/${ID}/rendez-vous`).flush([]);
+    await stabiliser(fixture);
     return { fixture, element: fixture.nativeElement as HTMLElement };
   }
 
@@ -287,11 +289,14 @@ describe('Patients', () => {
       .expectOne(`/api/v1/patients/${ID}`)
       .flush({ ...FICHE, statut: 'ARCHIVE', archiveLe: '2026-12-01T10:00:00Z' });
     await stabiliser(fixture);
+    http.expectOne(`/api/v1/agenda/patients/${ID}/rendez-vous`).flush([]);
+    await stabiliser(fixture);
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.textContent).toContain('lecture seule');
     expect(element.textContent).not.toContain('Modifier');
     expect(element.textContent).not.toContain('Archiver le dossier');
+    expect(element.textContent).not.toContain('Nouveau rendez-vous');
   });
 });
 

@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
+import { Agenda } from './agenda/agenda';
 import { Comptes } from './administration/comptes';
 import { Journal } from './administration/journal';
+import { RessourcesCabinet } from './administration/ressources-cabinet';
 import { Accueil } from './accueil/accueil';
 import { Connexion } from './identite/connexion';
 import { exigeAnonyme, exigeRole, exigeSession } from './identite/gardes';
@@ -43,6 +45,18 @@ export const routes: Routes = [
     component: FichePatientPage,
     canActivate: [exigeSession, exigeRole('DENTISTE', 'ASSISTANT', 'SECRETAIRE')],
     title: 'Dossier patient | DentaFlow',
+  },
+  {
+    path: 'agenda',
+    component: Agenda,
+    canActivate: [exigeSession, exigeRole('DENTISTE', 'ASSISTANT', 'SECRETAIRE')],
+    title: 'Agenda | DentaFlow',
+  },
+  {
+    path: 'administration/agenda',
+    component: RessourcesCabinet,
+    canActivate: [exigeSession, exigeRole('ADMIN')],
+    title: 'Praticiens et fauteuils | DentaFlow',
   },
   {
     path: 'administration/comptes',

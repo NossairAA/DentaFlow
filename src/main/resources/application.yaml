@@ -99,6 +99,16 @@ dentaflow:
     mfa-cle: ${DENTAFLOW_MFA_CLE:}
     # Délai pour saisir le code TOTP après le mot de passe.
     duree-etape-mfa: 5m
+  agenda:
+    # Plages d'ouverture du cabinet, en heure de Paris, écrites HH:mm-HH:mm. Un jour absent est fermé.
+    # Un rendez-vous tient entièrement dans une plage. Plusieurs plages par jour permettent une pause.
+    horaires:
+      MONDAY: ["08:30-19:00"]
+      TUESDAY: ["08:30-19:00"]
+      WEDNESDAY: ["08:30-19:00"]
+      THURSDAY: ["08:30-19:00"]
+      FRIDAY: ["08:30-19:00"]
+      SATURDAY: ["09:00-13:00"]
   demo:
     # Comptes fictifs, un par rôle, avec le mot de passe de DENTAFLOW_DEMO_MOT_DE_PASSE.
     actif: ${DENTAFLOW_DEMO_ACTIF:false}
