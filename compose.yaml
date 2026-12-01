@@ -4,7 +4,7 @@ name: dentaflow
 
 services:
   postgres:
-    image: postgres:19-alpine
+    image: postgres:18-alpine
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?à définir dans .env}
