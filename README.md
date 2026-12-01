@@ -33,6 +33,8 @@ Un cabinet dentaire relie en permanence le dossier du patient, l'agenda des prat
 
 DentaFlow est un projet de démonstration. Il ne doit contenir aucune donnée de santé réelle. Il n'est ni conforme au RGPD pour des données de santé, ni hébergé chez un hébergeur certifié HDS (Hébergeur de Données de Santé).
 
+En mode démonstration, l'application crée au premier démarrage 80 patients fictifs mais réalistes, générés de façon reproductible par [`GenerateurPatientsDemonstration`](src/main/java/fr/dentaflow/patients/infrastructure/GenerateurPatientsDemonstration.java). Les noms associent au hasard des noms et prénoms courants. Les courriels utilisent le domaine réservé `example.test` et les téléphones la tranche `01 99 00`, réservée à la fiction. Le dossier médical suit l'âge du patient.
+
 ## Démarrage local
 
 Prérequis : JDK 25 et Docker. Node est téléchargé par le build.

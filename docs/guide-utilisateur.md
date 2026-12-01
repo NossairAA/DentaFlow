@@ -55,7 +55,7 @@ L'accueil vous salue par votre nom et rappelle votre rôle. Il présente les mod
 
 ## Dossiers patients
 
-Choisissez « Patients » dans le menu. Toutes les données sont fictives. Chaque consultation, recherche ou modification d'un dossier est inscrite au journal d'audit, avec votre nom et votre rôle.
+Choisissez « Patients » dans le menu. Toutes les données sont fictives. La démonstration contient 80 patients de 3 à 92 ans, dont des enfants rattachés à un parent (même nom, même adresse), avec des allergies, des antécédents et des consentements cohérents avec leur âge. Chaque consultation, recherche ou modification d'un dossier est inscrite au journal d'audit, avec votre nom et votre rôle.
 
 ### Rechercher et créer un patient
 
