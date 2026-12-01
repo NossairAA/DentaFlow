@@ -1,6 +1,7 @@
 package fr.dentaflow.patients.domaine;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -16,6 +17,8 @@ public interface PatientRepository extends Repository<Patient, UUID> {
     Optional<Patient> findById(UUID id);
 
     long count();
+
+    List<Patient> findByIdIn(Collection<UUID> ids);
 
     /**
      * Dossiers dont le nom ou le prénom normalisé commence par le préfixe, triés par nom et prénom.

@@ -19,6 +19,17 @@
           <p>Rechercher un patient, tenir son identité et ses coordonnées à jour.</p>
           <a class="tuile-lien" routerLink="/patients">Ouvrir les dossiers patients</a>
         </li>
+        <li class="tuile">
+          <span class="tuile-icone" aria-hidden="true">
+            <svg class="icone" viewBox="0 0 24 24" focusable="false">
+              <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+              <path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2" />
+            </svg>
+          </span>
+          <h3>Agenda</h3>
+          <p>Prendre, déplacer et suivre les rendez-vous du cabinet, sans double réservation.</p>
+          <a class="tuile-lien" routerLink="/agenda">Ouvrir l’agenda du jour</a>
+        </li>
       }
       @if (moi.role === 'ADMIN') {
         <li class="tuile">
@@ -45,6 +56,17 @@
           <h3>Journal d’audit</h3>
           <p>Consulter les connexions et les actions sensibles, vérifier leur intégrité.</p>
           <a class="tuile-lien" routerLink="/administration/journal">Consulter le journal</a>
+        </li>
+        <li class="tuile">
+          <span class="tuile-icone" aria-hidden="true">
+            <svg class="icone" viewBox="0 0 24 24" focusable="false">
+              <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+              <path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2" />
+            </svg>
+          </span>
+          <h3>Praticiens et fauteuils</h3>
+          <p>Déclarer les praticiens et les fauteuils qui composent l’agenda.</p>
+          <a class="tuile-lien" routerLink="/administration/agenda">Gérer les ressources</a>
         </li>
       }
       @for (module of modulesAVenir; track module.titre) {

@@ -202,6 +202,62 @@
     }
   </section>
 
+  <section class="carte" aria-labelledby="titre-rendez-vous-patient">
+    <div class="entete-carte entete-avec-actions">
+      <h2 id="titre-rendez-vous-patient">Rendez-vous</h2>
+      @if (!archive()) {
+        <a class="bouton bouton-petit" routerLink="/agenda" [queryParams]="{ patient: patient.id }"
+          >Nouveau rendez-vous</a
+        >
+      }
+    </div>
+    @if (rendezVous() === null) {
+      <p class="etat-vide-court">Rendez-vous indisponibles.</p>
+    } @else {
+      <h3 class="sous-titre">À venir</h3>
+      @if (rendezVousAVenir().length === 0) {
+        <p class="etat-vide-court">Aucun rendez-vous à venir.</p>
+      } @else {
+        <ul class="liste-dossier">
+          @for (rdv of rendezVousAVenir(); track rdv.id) {
+            <ng-container
+              [ngTemplateOutlet]="ligneRendezVous"
+              [ngTemplateOutletContext]="{ $implicit: rdv }"
+            />
+          }
+        </ul>
+      }
+      @if (rendezVousPasses().length > 0) {
+        <h3 class="sous-titre">Derniers passages</h3>
+        <ul class="liste-dossier">
+          @for (rdv of rendezVousPasses(); track rdv.id) {
+            <ng-container
+              [ngTemplateOutlet]="ligneRendezVous"
+              [ngTemplateOutletContext]="{ $implicit: rdv }"
+            />
+          }
+        </ul>
+      }
+    }
+  </section>
+
+  <ng-template #ligneRendezVous let-rdv>
+    <li class="entree" [class.entree-retiree]="rdv.statut === 'ANNULE' || rdv.statut === 'ABSENT'">
+      <div class="entree-corps">
+        <p class="entree-titre">
+          <a
+            class="cellule-principale"
+            routerLink="/agenda"
+            [queryParams]="{ jour: jourDe(rdv.debutLocal) }"
+            >{{ jourCourt(jourDe(rdv.debutLocal)) }} à {{ heure(rdv.debutLocal) }}</a
+          >
+          <span class="etiquette etiquette-neutre">{{ libelleStatut(rdv) }}</span>
+        </p>
+        <p class="cellule-secondaire">{{ libelleMotif(rdv) }}</p>
+      </div>
+    </li>
+  </ng-template>
+
   @if (dossier(); as medical) {
     <div class="grille-dossier">
       <section class="carte" aria-labelledby="titre-allergies">

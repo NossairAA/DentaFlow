@@ -6,7 +6,7 @@
 
 DentaFlow est un monolithe modulaire : une application Spring Boot, une base PostgreSQL, un JAR qui sert aussi le front Angular. Chaque domaine métier est un module Spring Modulith, c'est-à-dire un package de premier niveau sous `fr.dentaflow`. Le package racine d'un module est son API publique, ses sous-packages sont internes.
 
-Chaque module déclare la liste des modules dont il peut dépendre. Le test `ArchitectureModulesTest` échoue si un module accède aux classes internes d'un autre ou dépend d'un module non autorisé. Le module `audit` ne dépend que du module partagé `commun`. Le module `patients` dépend d'`audit` et de l'API publique d'`identite`, pour connaître l'utilisateur connecté. `identite` ne dépend d'aucun module métier. La documentation des modules est générée à chaque build par Spring Modulith.
+Chaque module déclare la liste des modules dont il peut dépendre. Le test `ArchitectureModulesTest` échoue si un module accède aux classes internes d'un autre ou dépend d'un module non autorisé. Le module `audit` ne dépend que du module partagé `commun`. Le module `patients` dépend d'`audit` et de l'API publique d'`identite`, pour connaître l'utilisateur connecté. Le module `agenda` dépend de l'API publique de `patients`, d'`audit` et d'`identite`, qui lui fournit aussi un annuaire des comptes en lecture seule. `identite` ne dépend d'aucun module métier. La documentation des modules est générée à chaque build par Spring Modulith.
 
 ## Conventions vérifiées par test
 
@@ -59,9 +59,23 @@ Le module `patients` porte l'identité, les coordonnées et le dossier médical 
 
 Le module expose aux autres modules l'interface `RepertoirePatients`, qui ne renvoie qu'une identité courte. Les tests `PatientsIT` et `AuditPatientsIndisponibleIT` vérifient la matrice des rôles, l'absence de donnée médicale pour le secrétariat, l'audit de chaque accès et le refus d'une lecture quand le journal est indisponible.
 
+## Agenda
+
+Le module `agenda` porte les praticiens, les fauteuils et les rendez-vous.
+
+- **Anti double-réservation en base.** Trois contraintes d'exclusion PostgreSQL (`btree_gist`) interdisent deux rendez-vous actifs qui se chevauchent pour un même praticien, un même fauteuil ou un même patient, sur l'intervalle semi-ouvert `[début, fin)`. Un rendez-vous annulé ou manqué libère son créneau. Le service force l'écriture dans la transaction et traduit la contrainte violée en erreur `AGENDA_CRENEAU_INDISPONIBLE` qui nomme la ressource occupée. Aucune vérification préalable en Java : seule la base tient face à deux réservations concurrentes, ce que vérifie `ConcurrenceReservationIT` avec deux transactions parallèles.
+- **Verrou optimiste.** Chaque modification porte la version lue. Une version périmée est refusée avec `MODIFICATION_CONCURRENTE`.
+- **Cycle de vie.** PLANIFIE vers ARRIVE, ANNULE ou ABSENT, ARRIVE vers EN_COURS, EN_COURS vers TERMINE. Toute autre transition est refusée. Commencer est réservé au dentiste et à l'assistant, terminer au dentiste. L'administrateur n'a accès à aucun rendez-vous.
+- **Règles de créneau.** Début au quart d'heure, durée de 15 minutes à 4 heures, dans les horaires d'ouverture du cabinet lus en configuration (`dentaflow.agenda.horaires`), en heure de Paris, ni dans le passé ni au-delà de 12 mois.
+- **Audit.** Un rendez-vous révèle qu'une personne est patiente du cabinet : chaque lecture et chaque modification est journalisée, et une lecture est refusée si le journal est indisponible. La consultation d'une journée est journalisée sans nom de patient.
+- **Événements.** `RendezVousPlanifie`, `RendezVousDeplace`, `RendezVousAnnule` et `RendezVousTermine` sont publiés dans la transaction de la commande, pour les rappels et la facturation à venir.
+- **Praticien rattaché à un compte.** Un praticien est lié à un compte dentiste actif, vérifié par l'interface `AnnuaireComptes` d'`identite`. Le motif d'un rendez-vous est choisi dans une liste fermée, sans texte libre.
+
+Les tests `AgendaIT`, `ConcurrenceReservationIT` et `AuditAgendaIndisponibleIT` vérifient ces garanties sur PostgreSQL.
+
 ## Base de données
 
-Deux rôles PostgreSQL : un propriétaire qui exécute les migrations Flyway, un rôle applicatif sans droit de modifier le schéma. Un test d'intégration vérifie que l'application ne peut ni créer ni modifier une table, ni supprimer un compte ou une ligne du dossier patient : un compte se désactive, un dossier s'archive.
+Deux rôles PostgreSQL : un propriétaire qui exécute les migrations Flyway, un rôle applicatif sans droit de modifier le schéma. Un test d'intégration vérifie que l'application ne peut ni créer ni modifier une table, ni supprimer un compte, une ligne du dossier patient ou de l'agenda : un compte se désactive, un dossier s'archive, un rendez-vous s'annule.
 
 <!--
 Brouillon à publier quand les modules contiennent leur code métier.

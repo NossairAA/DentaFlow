@@ -1,0 +1,120 @@
+import AxeBuilder from '@axe-core/playwright';
+import { Page, expect, test } from '@playwright/test';
+import { motDePasseDemo, seConnecter, suffixe } from './outils';
+
+/**
+ * Jour ouvré tiré au hasard entre trois semaines et neuf mois, avec une heure au quart d'heure : au
+ * delà des deux semaines de l'agenda de démonstration, et sans collision probable d'une exécution à
+ * l'autre sur le même praticien.
+ */
+function creneauLibre(): { jour: string; heure: string } {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + 21 + Math.floor(Math.random() * 250));
+  while (date.getUTCDay() === 0 || date.getUTCDay() === 6) {
+    date.setUTCDate(date.getUTCDate() + 1);
+  }
+  const quart = Math.floor(Math.random() * 38);
+  const minutes = 9 * 60 + quart * 15;
+  const heure = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  return { jour: date.toISOString().substring(0, 10), heure };
+}
+
+async function creerPatient(page: Page, nom: string, prenom: string) {
+  await page.goto('/patients');
+  await page.getByRole('button', { name: 'Nouveau dossier' }).click();
+  await page.getByLabel('Nom', { exact: true }).fill(nom);
+  await page.getByLabel('Prénom', { exact: true }).fill(prenom);
+  await page.getByLabel('Date de naissance').fill('1990-06-15');
+  await page.getByRole('button', { name: 'Créer le dossier' }).click();
+  await expect(page.getByRole('heading', { name: `${prenom} ${nom}` })).toBeVisible();
+}
+
+/** Depuis la fiche ouverte, prend un rendez-vous au créneau donné. */
+async function prendreRendezVous(page: Page, jour: string, heure: string) {
+  await page.getByRole('link', { name: 'Nouveau rendez-vous' }).click();
+  await expect(page.getByRole('heading', { name: 'Nouveau rendez-vous' })).toBeVisible();
+  await expect(page.locator('.patient-choisi')).toBeVisible();
+  await page.getByLabel('Date', { exact: true }).fill(jour);
+  await page.getByLabel('Heure', { exact: true }).selectOption(heure);
+  await page.getByRole('button', { name: 'Prendre le rendez-vous' }).click();
+}
+
+async function auditer(page: Page) {
+  const resultat = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(resultat.violations).toEqual([]);
+}
+
+test.describe('Agenda', () => {
+  test('la secrétaire prend un rendez-vous, un doublon est refusé, l’annulation libère le créneau', async ({
+    page,
+  }) => {
+    // Parcours long : deux dossiers créés, trois prises de rendez-vous et une annulation.
+    test.setTimeout(90_000);
+    const nom = `Agenda${suffixe()}`;
+    const { jour, heure } = creneauLibre();
+    await seConnecter(page, 'secretaire.demo', motDePasseDemo());
+    await expect(page.getByRole('heading', { name: /^Bonjour/ })).toBeVisible();
+
+    await creerPatient(page, nom, 'Alice');
+    await prendreRendezVous(page, jour, heure);
+    await expect(page.getByRole('status').filter({ hasText: 'Rendez-vous pris' })).toContainText(
+      `à ${heure}`,
+    );
+    const premier = page.locator('.rendez-vous').filter({ hasText: `${nom} Alice` });
+    await expect(premier).toContainText('Planifié');
+
+    // Même praticien, même heure : la base refuse, le formulaire reste ouvert avec la cause.
+    await creerPatient(page, nom, 'Bruno');
+    await prendreRendezVous(page, jour, heure);
+    await expect(page.getByRole('alert')).toContainText('déjà un rendez-vous sur ce créneau');
+
+    // L'annulation libère le créneau.
+    await page.goto(`/agenda?jour=${jour}`);
+    await page
+      .locator('.rendez-vous')
+      .filter({ hasText: `${nom} Alice` })
+      .getByRole('button', { name: 'Annuler' })
+      .click();
+    await page.getByLabel('Décision du cabinet').check();
+    await page.getByRole('button', { name: 'Confirmer l’annulation' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Rendez-vous annulé' })).toBeVisible();
+    await expect(page.locator('.rendez-vous').filter({ hasText: `${nom} Alice` })).toContainText(
+      'Annulé',
+    );
+
+    await page.getByRole('link', { name: 'Patients', exact: true }).click();
+    await page.getByLabel('Nom ou prénom').fill(nom);
+    await page.getByRole('link', { name: `${nom} Bruno` }).click();
+    await prendreRendezVous(page, jour, heure);
+    await expect(page.getByRole('status').filter({ hasText: 'Rendez-vous pris' })).toBeVisible();
+    await expect(page.locator('.rendez-vous').filter({ hasText: `${nom} Bruno` })).toContainText(
+      'Planifié',
+    );
+
+    await auditer(page);
+  });
+
+  test('l’administrateur gère les fauteuils sans accéder aux rendez-vous', async ({ page }) => {
+    await seConnecter(page, 'admin.demo', motDePasseDemo());
+    await expect(page.getByRole('heading', { name: /^Bonjour/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Agenda', exact: true })).toHaveCount(0);
+    expect((await page.request.get('/api/v1/agenda/rendez-vous?jour=2027-03-02')).status()).toBe(
+      403,
+    );
+
+    await page.getByRole('link', { name: 'Praticiens et fauteuils' }).first().click();
+    // Attend les données : une saisie faite avant l'initialisation du formulaire serait effacée.
+    await expect(page.getByRole('table', { name: 'Praticiens du cabinet' })).toBeVisible();
+    const libelle = `Essai ${suffixe()}`;
+    await page.getByLabel('Libellé').fill(libelle);
+    await page.getByRole('button', { name: 'Ajouter le fauteuil' }).click();
+    await expect(page.getByRole('status')).toContainText('Fauteuil ajouté.');
+    const ligne = page.locator('.entree').filter({ hasText: libelle });
+    await ligne.getByRole('button', { name: /Désactiver/ }).click();
+    await expect(ligne).toContainText('Désactivé');
+
+    await auditer(page);
+  });
+});

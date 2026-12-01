@@ -1,0 +1,223 @@
+<div class="entete-page">
+  <h2>Praticiens et fauteuils</h2>
+  <p>
+    Ressources de l’agenda. Un praticien est rattaché à un compte dentiste. Rien ne se supprime :
+    une ressource se désactive une fois ses rendez-vous à venir déplacés ou annulés.
+  </p>
+</div>
+
+@if (message(); as texte) {
+  <p class="message message-succes" role="status">{{ texte }}</p>
+}
+@if (erreur(); as texte) {
+  <p class="message message-erreur" role="alert">{{ texte }}</p>
+}
+
+<section class="carte" aria-labelledby="titre-praticiens">
+  <div class="entete-carte">
+    <h2 id="titre-praticiens">Praticiens</h2>
+  </div>
+  @if (praticiens().length === 0) {
+    <p class="etat-vide-court">Aucun praticien déclaré.</p>
+  } @else {
+    <div class="tableau-defilant" tabindex="0" role="region" aria-labelledby="titre-praticiens">
+      <table class="tableau tableau-cartes">
+        <caption class="visuellement-cache">
+          Praticiens du cabinet
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Praticien</th>
+            <th scope="col">Spécialité</th>
+            <th scope="col">État</th>
+            <th scope="col"><span class="visuellement-cache">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (praticien of praticiens(); track praticien.id) {
+            <tr>
+              <td class="cellule-principale">{{ praticien.nom }}</td>
+              <td data-libelle="Spécialité">
+                <label class="visuellement-cache" [for]="'specialite-' + praticien.id"
+                  >Spécialité de {{ praticien.nom }}</label
+                >
+                <select
+                  [id]="'specialite-' + praticien.id"
+                  [value]="praticien.specialite"
+                  [disabled]="enCours()"
+                  (change)="changerSpecialite(praticien, $event)"
+                >
+                  @for (specialite of specialites; track specialite) {
+                    <option [value]="specialite" [selected]="specialite === praticien.specialite">
+                      {{ libellesSpecialites[specialite] }}
+                    </option>
+                  }
+                </select>
+              </td>
+              <td data-libelle="État">
+                @if (praticien.actif) {
+                  <span class="etiquette etiquette-succes">Actif</span>
+                } @else {
+                  <span class="etiquette etiquette-neutre">Désactivé</span>
+                }
+              </td>
+              <td class="cellule-actions">
+                <button
+                  type="button"
+                  class="bouton bouton-petit"
+                  [disabled]="enCours()"
+                  (click)="basculerPraticien(praticien)"
+                >
+                  {{ praticien.actif ? 'Désactiver' : 'Réactiver' }}
+                  <span class="visuellement-cache">{{ praticien.nom }}</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <form
+    class="sous-formulaire formulaire-en-ligne"
+    [formGroup]="nouveauPraticien"
+    (ngSubmit)="creerPraticien()"
+    novalidate
+    aria-label="Ajouter un praticien"
+  >
+    @if (aucunCompte()) {
+      <p class="conseil">
+        Tous les comptes dentistes actifs sont déjà rattachés. Créez d’abord un compte avec le rôle
+        Dentiste.
+      </p>
+    } @else {
+      <div class="champ">
+        <label for="praticien-compte">Compte dentiste</label>
+        <select id="praticien-compte" formControlName="utilisateurId" required>
+          @for (compte of comptes(); track compte.id) {
+            <option [value]="compte.id">{{ compte.nomAffiche }}</option>
+          }
+        </select>
+      </div>
+      <div class="champ">
+        <label for="praticien-specialite">Spécialité</label>
+        <select id="praticien-specialite" formControlName="specialite">
+          @for (specialite of specialites; track specialite) {
+            <option [value]="specialite">{{ libellesSpecialites[specialite] }}</option>
+          }
+        </select>
+      </div>
+      <div class="actions">
+        <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+          Ajouter le praticien
+        </button>
+      </div>
+    }
+  </form>
+</section>
+
+<section class="carte" aria-labelledby="titre-fauteuils">
+  <div class="entete-carte">
+    <h2 id="titre-fauteuils">Fauteuils</h2>
+  </div>
+  @if (fauteuils().length === 0) {
+    <p class="etat-vide-court">Aucun fauteuil déclaré.</p>
+  } @else {
+    <ul class="liste-dossier">
+      @for (fauteuil of fauteuils(); track fauteuil.id) {
+        <li class="entree" [class.entree-retiree]="!fauteuil.actif">
+          @if (fauteuilEnEdition() === fauteuil.id) {
+            <form
+              class="formulaire-en-ligne"
+              [formGroup]="renommage"
+              (ngSubmit)="renommerFauteuil(fauteuil)"
+              novalidate
+            >
+              <div class="champ">
+                <label [for]="'libelle-' + fauteuil.id">Nouveau libellé</label>
+                <input
+                  [id]="'libelle-' + fauteuil.id"
+                  type="text"
+                  formControlName="libelle"
+                  maxlength="40"
+                  required
+                  [attr.aria-invalid]="enErreur(renommage.controls.libelle) || null"
+                />
+                @if (enErreur(renommage.controls.libelle)) {
+                  <p class="erreur-champ">Indiquez un libellé de 40 caractères au plus.</p>
+                }
+              </div>
+              <div class="actions">
+                <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+                  Enregistrer
+                </button>
+                <button type="button" class="bouton" (click)="fauteuilEnEdition.set(null)">
+                  Annuler
+                </button>
+              </div>
+            </form>
+          } @else {
+            <div class="entree-corps">
+              <p class="entree-titre">
+                <span class="cellule-principale">{{ fauteuil.libelle }}</span>
+                @if (fauteuil.actif) {
+                  <span class="etiquette etiquette-succes">Actif</span>
+                } @else {
+                  <span class="etiquette etiquette-neutre">Désactivé</span>
+                }
+              </p>
+            </div>
+            <div class="actions">
+              <button type="button" class="bouton bouton-petit" (click)="editerFauteuil(fauteuil)">
+                Renommer <span class="visuellement-cache">{{ fauteuil.libelle }}</span>
+              </button>
+              <button
+                type="button"
+                class="bouton bouton-petit"
+                [disabled]="enCours()"
+                (click)="basculerFauteuil(fauteuil)"
+              >
+                {{ fauteuil.actif ? 'Désactiver' : 'Réactiver' }}
+                <span class="visuellement-cache">{{ fauteuil.libelle }}</span>
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <form
+    id="formulaire-fauteuil"
+    class="sous-formulaire formulaire-en-ligne"
+    [formGroup]="nouveauFauteuil"
+    (ngSubmit)="creerFauteuil()"
+    novalidate
+    aria-label="Ajouter un fauteuil"
+  >
+    <div class="champ">
+      <label for="fauteuil-libelle">Libellé</label>
+      <input
+        id="fauteuil-libelle"
+        type="text"
+        formControlName="libelle"
+        maxlength="40"
+        required
+        autocomplete="off"
+        [attr.aria-invalid]="enErreur(nouveauFauteuil.controls.libelle) || null"
+        [attr.aria-describedby]="
+          enErreur(nouveauFauteuil.controls.libelle) ? 'fauteuil-libelle-erreur' : null
+        "
+      />
+      @if (enErreur(nouveauFauteuil.controls.libelle)) {
+        <p class="erreur-champ" id="fauteuil-libelle-erreur">Indiquez le libellé du fauteuil.</p>
+      }
+    </div>
+    <div class="actions">
+      <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+        Ajouter le fauteuil
+      </button>
+    </div>
+  </form>
+</section>
