@@ -11,6 +11,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 class Base32Test {
 
+    private static final SecureRandom ALEATOIRE = new SecureRandom();
+
     /** Vecteurs de la RFC 4648, sans remplissage. */
     @ParameterizedTest
     @CsvSource({"'', ''", "f, MY", "fo, MZXQ", "foo, MZXW6", "foob, MZXW6YQ", "fooba, MZXW6YTB", "foobar, MZXW6YTBOI"})
@@ -38,7 +40,7 @@ class Base32Test {
     @RepeatedTest(20)
     void retrouveLesOctetsApresUnAllerRetour() {
         byte[] secret = new byte[20];
-        new SecureRandom().nextBytes(secret);
+        ALEATOIRE.nextBytes(secret);
 
         assertThat(Base32.decoder(Base32.encoder(secret)))
                 .hasValueSatisfying(decode -> assertThat(decode).isEqualTo(secret));

@@ -28,6 +28,8 @@ public final class ConteneurPostgres {
                     MountableFile.forHostPath("docker/postgres/initialisation/01-roles-et-base.sh", 0755),
                     "/docker-entrypoint-initdb.d/01-roles-et-base.sh");
 
+    private static final java.security.SecureRandom ALEATOIRE = new java.security.SecureRandom();
+
     /** Clé de double authentification tirée au hasard pour chaque exécution des tests. */
     private static final String CLE_MFA = cleMfaAleatoire();
 
@@ -50,7 +52,7 @@ public final class ConteneurPostgres {
 
     private static String cleMfaAleatoire() {
         byte[] cle = new byte[32];
-        new java.security.SecureRandom().nextBytes(cle);
+        ALEATOIRE.nextBytes(cle);
         return java.util.Base64.getEncoder().encodeToString(cle);
     }
 
