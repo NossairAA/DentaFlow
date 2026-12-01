@@ -57,6 +57,19 @@ class RolesBaseDeDonneesIT extends TestIntegration {
     }
 
     @Test
+    void leRoleApplicatifNePeutRienSupprimerDuDossierPatient() {
+        for (String table : new String[] {"patient", "antecedent", "allergie", "consentement"}) {
+            assertThatThrownBy(() -> jdbc.update("delete from " + table))
+                    .rootCause()
+                    .hasMessageContaining("permission denied for table " + table);
+            assertThat(jdbc.queryForObject(
+                            "select has_table_privilege(current_user, 'dentaflow." + table + "', 'TRUNCATE')",
+                            Boolean.class))
+                    .isFalse();
+        }
+    }
+
+    @Test
     void lesMigrationsSontAppliqueesParLeRoleProprietaire() {
         assertThat(flyway.info().applied())
                 .isNotEmpty()

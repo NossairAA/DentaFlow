@@ -1,0 +1,335 @@
+<p class="liens-secondaires"><a routerLink="/patients">Retour à la liste des patients</a></p>
+
+<div aria-live="polite">
+  @if (message(); as texte) {
+    <p class="message message-succes" role="status">{{ texte }}</p>
+  }
+</div>
+@if (erreur(); as texte) {
+  <p class="message message-erreur" role="alert">{{ texte }}</p>
+}
+
+@if (fiche(); as patient) {
+  <div class="entete-page">
+    <h2 id="titre-fiche">{{ patient.prenom }} {{ patient.nom }}</h2>
+    <p>Né le {{ dateLisible(patient.dateNaissance) }}. Données fictives.</p>
+  </div>
+
+  @if (archive()) {
+    <p class="message message-info" role="note">
+      Dossier archivé le {{ instantLisible(patient.archiveLe) }}. Il est en lecture seule.
+    </p>
+  }
+
+  <section class="carte" aria-labelledby="titre-identite">
+    <h2 id="titre-identite">Identité et coordonnées</h2>
+    <form [formGroup]="identite" (ngSubmit)="enregistrerIdentite()" novalidate>
+      <div class="grille-champs">
+        <div class="champ">
+          <label for="fiche-nom">Nom</label>
+          <input id="fiche-nom" type="text" formControlName="nom" required />
+        </div>
+        <div class="champ">
+          <label for="fiche-prenom">Prénom</label>
+          <input id="fiche-prenom" type="text" formControlName="prenom" required />
+        </div>
+        <div class="champ">
+          <label for="fiche-naissance">Date de naissance</label>
+          <input id="fiche-naissance" type="date" formControlName="dateNaissance" required />
+        </div>
+        <div class="champ">
+          <label for="fiche-telephone">Téléphone</label>
+          <input id="fiche-telephone" type="tel" formControlName="telephone" />
+        </div>
+        <div class="champ">
+          <label for="fiche-courriel">Courriel</label>
+          <input id="fiche-courriel" type="email" formControlName="courriel" />
+        </div>
+        <div class="champ">
+          <label for="fiche-adresse">Adresse</label>
+          <input id="fiche-adresse" type="text" formControlName="adresse" />
+        </div>
+      </div>
+      @if (!archive()) {
+        <div class="actions">
+          <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+            Enregistrer
+          </button>
+          @if (peutArchiver() && !confirmationArchivage()) {
+            <button type="button" class="bouton" (click)="confirmationArchivage.set(true)">
+              Archiver le dossier
+            </button>
+          }
+        </div>
+      }
+    </form>
+
+    @if (confirmationArchivage()) {
+      <div class="sous-formulaire" role="group" aria-labelledby="titre-archivage">
+        <h3 id="titre-archivage">Archiver ce dossier ?</h3>
+        <p>
+          Le dossier passera définitivement en lecture seule. Il restera consultable, rien n’est
+          supprimé.
+        </p>
+        <div class="actions">
+          <button
+            type="button"
+            class="bouton bouton-principal"
+            [disabled]="enCours()"
+            (click)="archiver()"
+          >
+            Confirmer l’archivage
+          </button>
+          <button type="button" class="bouton" (click)="confirmationArchivage.set(false)">
+            Annuler
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+
+  @if (dossier(); as medical) {
+    <section class="carte" aria-labelledby="titre-allergies">
+      <h2 id="titre-allergies">Allergies</h2>
+      @if (medical.allergies.length === 0) {
+        <p class="conseil">Aucune allergie renseignée.</p>
+      } @else {
+        <ul class="liste-dossier">
+          @for (allergie of medical.allergies; track allergie.id) {
+            <li [class.entree-retiree]="allergie.retrait">
+              <span class="cellule-principale">{{ allergie.substance }}</span>
+              <span
+                [class]="
+                  allergie.severite === 'SEVERE'
+                    ? 'etiquette etiquette-alerte'
+                    : 'etiquette etiquette-avertissement'
+                "
+                >{{ libellesSeverites[allergie.severite] }}</span
+              >
+              <span class="cellule-secondaire"
+                >Saisie par {{ allergie.saisiPar }} le {{ instantLisible(allergie.saisiLe) }}</span
+              >
+              @if (allergie.retrait; as retrait) {
+                <span class="cellule-secondaire"
+                  >Retirée par {{ retrait.par }} le {{ instantLisible(retrait.le) }} :
+                  {{ retrait.motif }}</span
+                >
+              } @else if (ecritureMedicale()) {
+                <button
+                  type="button"
+                  class="bouton bouton-petit"
+                  [disabled]="enCours()"
+                  (click)="
+                    preparerRetrait({
+                      nature: 'allergie',
+                      id: allergie.id,
+                      libelle: 'Allergie ' + allergie.substance,
+                    })
+                  "
+                >
+                  Retirer
+                  <span class="visuellement-cache">l’allergie {{ allergie.substance }}</span>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+      @if (ecritureMedicale()) {
+        <form
+          class="sous-formulaire"
+          [formGroup]="allergie"
+          (ngSubmit)="ajouterAllergie()"
+          novalidate
+          aria-label="Ajouter une allergie"
+        >
+          <div class="grille-champs">
+            <div class="champ">
+              <label for="allergie-substance">Substance</label>
+              <input id="allergie-substance" type="text" formControlName="substance" required />
+            </div>
+            <div class="champ">
+              <label for="allergie-severite">Sévérité</label>
+              <select id="allergie-severite" formControlName="severite">
+                @for (severite of severites; track severite) {
+                  <option [value]="severite">{{ libellesSeverites[severite] }}</option>
+                }
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+            Ajouter l’allergie
+          </button>
+        </form>
+      }
+    </section>
+
+    <section class="carte" aria-labelledby="titre-antecedents">
+      <h2 id="titre-antecedents">Antécédents</h2>
+      @if (medical.antecedents.length === 0) {
+        <p class="conseil">Aucun antécédent renseigné.</p>
+      } @else {
+        <ul class="liste-dossier">
+          @for (antecedent of medical.antecedents; track antecedent.id) {
+            <li [class.entree-retiree]="antecedent.retrait">
+              <span class="etiquette etiquette-neutre">{{ libellesTypes[antecedent.type] }}</span>
+              <span class="cellule-principale">{{ antecedent.description }}</span>
+              @if (antecedent.dateSurvenue) {
+                <span class="cellule-secondaire">{{ dateLisible(antecedent.dateSurvenue) }}</span>
+              }
+              <span class="cellule-secondaire"
+                >Saisi par {{ antecedent.saisiPar }} le
+                {{ instantLisible(antecedent.saisiLe) }}</span
+              >
+              @if (antecedent.retrait; as retrait) {
+                <span class="cellule-secondaire"
+                  >Retiré par {{ retrait.par }} le {{ instantLisible(retrait.le) }} :
+                  {{ retrait.motif }}</span
+                >
+              } @else if (ecritureMedicale()) {
+                <button
+                  type="button"
+                  class="bouton bouton-petit"
+                  [disabled]="enCours()"
+                  (click)="
+                    preparerRetrait({
+                      nature: 'antecedent',
+                      id: antecedent.id,
+                      libelle: 'Antécédent',
+                    })
+                  "
+                >
+                  Retirer
+                  <span class="visuellement-cache">l’antécédent {{ antecedent.description }}</span>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+      @if (ecritureMedicale()) {
+        <form
+          class="sous-formulaire"
+          [formGroup]="antecedent"
+          (ngSubmit)="ajouterAntecedent()"
+          novalidate
+          aria-label="Ajouter un antécédent"
+        >
+          <div class="grille-champs">
+            <div class="champ">
+              <label for="antecedent-type">Type</label>
+              <select id="antecedent-type" formControlName="type">
+                @for (type of types; track type) {
+                  <option [value]="type">{{ libellesTypes[type] }}</option>
+                }
+              </select>
+            </div>
+            <div class="champ">
+              <label for="antecedent-description">Description</label>
+              <input
+                id="antecedent-description"
+                type="text"
+                formControlName="description"
+                required
+              />
+            </div>
+            <div class="champ">
+              <label for="antecedent-date">Date (facultative)</label>
+              <input id="antecedent-date" type="date" formControlName="dateSurvenue" />
+            </div>
+          </div>
+          <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+            Ajouter l’antécédent
+          </button>
+        </form>
+      }
+    </section>
+
+    <section class="carte" aria-labelledby="titre-consentements">
+      <h2 id="titre-consentements">Consentements</h2>
+      @if (medical.consentements.length === 0) {
+        <p class="conseil">Aucun consentement enregistré.</p>
+      } @else {
+        <ul class="liste-dossier">
+          @for (consentement of medical.consentements; track consentement.id) {
+            <li [class.entree-retiree]="consentement.revoqueLe">
+              <span class="cellule-principale">{{ libellesObjets[consentement.objet] }}</span>
+              <span class="cellule-secondaire"
+                >Signé le {{ dateLisible(consentement.dateSignature) }}, recueilli par
+                {{ consentement.recueilliPar }}</span
+              >
+              @if (consentement.revoqueLe) {
+                <span class="etiquette etiquette-neutre">Révoqué</span>
+                <span class="cellule-secondaire"
+                  >Le {{ instantLisible(consentement.revoqueLe) }} par
+                  {{ consentement.revoquePar }}</span
+                >
+              } @else {
+                <span class="etiquette etiquette-succes">En vigueur</span>
+                @if (ecritureMedicale()) {
+                  <button
+                    type="button"
+                    class="bouton bouton-petit"
+                    [disabled]="enCours()"
+                    (click)="revoquerConsentement(consentement.id)"
+                  >
+                    Révoquer
+                    <span class="visuellement-cache"
+                      >le consentement {{ libellesObjets[consentement.objet] }}</span
+                    >
+                  </button>
+                }
+              }
+            </li>
+          }
+        </ul>
+      }
+      @if (ecritureMedicale()) {
+        <form
+          class="sous-formulaire"
+          [formGroup]="consentement"
+          (ngSubmit)="enregistrerConsentement()"
+          novalidate
+          aria-label="Enregistrer un consentement"
+        >
+          <div class="grille-champs">
+            <div class="champ">
+              <label for="consentement-objet">Objet</label>
+              <select id="consentement-objet" formControlName="objet">
+                @for (objet of objets; track objet) {
+                  <option [value]="objet">{{ libellesObjets[objet] }}</option>
+                }
+              </select>
+            </div>
+            <div class="champ">
+              <label for="consentement-date">Date de signature</label>
+              <input id="consentement-date" type="date" formControlName="dateSignature" required />
+            </div>
+          </div>
+          <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+            Enregistrer le consentement
+          </button>
+        </form>
+      }
+    </section>
+
+    @if (entreeARetirer(); as entree) {
+      <section class="carte" aria-labelledby="titre-retrait">
+        <form [formGroup]="retrait" (ngSubmit)="retirer()" novalidate>
+          <h2 id="titre-retrait">Retirer : {{ entree.libelle }}</h2>
+          <p class="conseil">L’entrée reste visible dans le dossier, avec le motif et votre nom.</p>
+          <div class="champ">
+            <label for="motif-retrait">Motif du retrait</label>
+            <input id="motif-retrait" type="text" formControlName="motif" required />
+          </div>
+          <div class="actions">
+            <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+              Confirmer le retrait
+            </button>
+            <button type="button" class="bouton" (click)="annulerRetrait()">Annuler</button>
+          </div>
+        </form>
+      </section>
+    }
+  }
+}

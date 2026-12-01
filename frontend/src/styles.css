@@ -562,6 +562,45 @@ input.ng-touched.ng-invalid {
   color: var(--couleur-discret);
 }
 
+.champ-case {
+  flex-direction: row;
+  align-items: center;
+  align-self: end;
+  gap: 0.5rem;
+}
+
+.champ-case input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+}
+
+/* Dossier patient */
+
+.liste-dossier {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.liste-dossier li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--couleur-bordure);
+}
+
+.liste-dossier li:last-child {
+  border-bottom: none;
+}
+
+.entree-retiree .cellule-principale {
+  text-decoration: line-through;
+  color: var(--couleur-discret);
+}
+
 .sous-formulaire {
   margin-top: 1.5rem;
   padding: 1.25rem;

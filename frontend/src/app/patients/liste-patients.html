@@ -1,0 +1,138 @@
+<div class="entete-page">
+  <h2 id="titre-patients">Patients</h2>
+  <p>
+    Recherche par nom ou prénom, sans tenir compte des accents. Chaque consultation est journalisée.
+  </p>
+</div>
+
+<section class="carte carte-tableau" aria-labelledby="titre-patients">
+  <form
+    class="sous-formulaire"
+    [formGroup]="recherche"
+    (ngSubmit)="rechercher()"
+    role="search"
+    novalidate
+  >
+    <div class="grille-champs">
+      <div class="champ">
+        <label for="recherche-patient">Nom ou prénom</label>
+        <input
+          id="recherche-patient"
+          type="search"
+          formControlName="texte"
+          autocomplete="off"
+          aria-describedby="conseil-recherche"
+        />
+      </div>
+      <div class="champ champ-case">
+        <input id="inclure-archives" type="checkbox" formControlName="inclureArchives" />
+        <label for="inclure-archives">Inclure les dossiers archivés</label>
+      </div>
+    </div>
+    <p id="conseil-recherche" class="conseil">Au moins 2 lettres. Vide : tous les dossiers.</p>
+    <button type="submit" class="bouton bouton-principal">Rechercher</button>
+  </form>
+
+  @if (erreur(); as texte) {
+    <p class="message message-erreur" role="alert">{{ texte }}</p>
+  }
+
+  @if (page(); as resultat) {
+    @if (resultat.total === 0) {
+      <p class="message message-info" role="status">Aucun dossier ne correspond.</p>
+    } @else {
+      <div class="tableau-defilant" tabindex="0" role="region" aria-labelledby="titre-patients">
+        <table class="tableau">
+          <caption class="visuellement-cache">
+            Patients, triés par nom puis prénom
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Nom</th>
+              <th scope="col">Prénom</th>
+              <th scope="col">Date de naissance</th>
+              <th scope="col">Dossier</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (patient of resultat.elements; track patient.id) {
+              <tr>
+                <td>
+                  <a [routerLink]="['/patients', patient.id]">{{ patient.nom }}</a>
+                </td>
+                <td>{{ patient.prenom }}</td>
+                <td class="sans-retour">{{ dateLisible(patient.dateNaissance) }}</td>
+                <td>
+                  @if (patient.statut === 'ARCHIVE') {
+                    <span class="etiquette etiquette-neutre">Archivé</span>
+                  } @else {
+                    <span class="etiquette etiquette-succes">Actif</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <nav class="pagination" aria-label="Pages de patients">
+        <button
+          type="button"
+          class="bouton"
+          [disabled]="numeroPage() === 0"
+          (click)="charger(numeroPage() - 1)"
+        >
+          Page précédente
+        </button>
+        <span>Page {{ numeroPage() + 1 }} sur {{ pages() }}, {{ resultat.total }} dossiers</span>
+        <button
+          type="button"
+          class="bouton"
+          [disabled]="numeroPage() + 1 >= pages()"
+          (click)="charger(numeroPage() + 1)"
+        >
+          Page suivante
+        </button>
+      </nav>
+    }
+  }
+</section>
+
+<section class="carte" aria-labelledby="titre-creation-patient">
+  <h2 id="titre-creation-patient">Créer un dossier</h2>
+  @if (erreurCreation(); as texte) {
+    <p class="message message-erreur" role="alert">{{ texte }}</p>
+  }
+  <form [formGroup]="creation" (ngSubmit)="creer()" novalidate>
+    <div class="grille-champs">
+      <div class="champ">
+        <label for="nouveau-nom-patient">Nom</label>
+        <input id="nouveau-nom-patient" type="text" formControlName="nom" required />
+      </div>
+      <div class="champ">
+        <label for="nouveau-prenom-patient">Prénom</label>
+        <input id="nouveau-prenom-patient" type="text" formControlName="prenom" required />
+      </div>
+      <div class="champ">
+        <label for="nouvelle-naissance">Date de naissance</label>
+        <input id="nouvelle-naissance" type="date" formControlName="dateNaissance" required />
+      </div>
+      <div class="champ">
+        <label for="nouveau-telephone">Téléphone (facultatif)</label>
+        <input id="nouveau-telephone" type="tel" formControlName="telephone" />
+      </div>
+      <div class="champ">
+        <label for="nouveau-courriel">Courriel (facultatif)</label>
+        <input id="nouveau-courriel" type="email" formControlName="courriel" />
+      </div>
+      <div class="champ">
+        <label for="nouvelle-adresse">Adresse (facultative)</label>
+        <input id="nouvelle-adresse" type="text" formControlName="adresse" />
+      </div>
+    </div>
+    <p class="conseil">Données fictives uniquement.</p>
+    <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+      Créer le dossier
+    </button>
+  </form>
+</section>

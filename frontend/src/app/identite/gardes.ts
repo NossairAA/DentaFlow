@@ -43,12 +43,12 @@ export const exigeSession: CanActivateFn = (_route, etat) => {
   return true;
 };
 
-/** Exige un rôle. Le serveur refuse de toute façon : la garde évite seulement un écran vide. */
-export function exigeRole(role: Role): CanActivateFn {
-  return () =>
-    inject(SessionService).utilisateur()?.role === role
-      ? true
-      : inject(Router).createUrlTree(['/']);
+/** Exige l'un des rôles. Le serveur refuse de toute façon : la garde évite seulement un écran vide. */
+export function exigeRole(...roles: Role[]): CanActivateFn {
+  return () => {
+    const role = inject(SessionService).utilisateur()?.role;
+    return role && roles.includes(role) ? true : inject(Router).createUrlTree(['/']);
+  };
 }
 
 /** La page de connexion n'a pas de sens pour un utilisateur déjà connecté. */

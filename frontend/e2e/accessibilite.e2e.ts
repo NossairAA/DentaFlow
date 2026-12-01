@@ -44,4 +44,17 @@ test.describe('Accessibilité', () => {
 
     await auditer(page);
   });
+
+  test('la liste et la fiche patient ne présentent aucune violation WCAG 2.1 AA détectable', async ({
+    page,
+  }) => {
+    await seConnecter(page, 'dentiste.demo', motDePasseDemo());
+    await page.goto('/patients');
+    await expect(page.locator('tbody tr').first()).toBeVisible();
+    await auditer(page);
+
+    await page.locator('tbody a').first().click();
+    await expect(page.getByRole('heading', { name: 'Allergies' })).toBeVisible();
+    await auditer(page);
+  });
 });
