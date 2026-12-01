@@ -12,6 +12,7 @@ export interface Compte {
   readonly actif: boolean;
   readonly verrouille: boolean;
   readonly motDePasseProvisoire: boolean;
+  readonly mfaActive: boolean;
   readonly creeLe: string;
 }
 
@@ -58,6 +59,11 @@ export class ComptesService {
 
   deverrouiller(id: string): Observable<Compte> {
     return this.http.post<Compte>(`${URL_COMPTES}/${id}/deverrouillage`, null);
+  }
+
+  /** Retire la double authentification, par exemple après la perte du téléphone. */
+  reinitialiserDoubleAuthentification(id: string): Observable<Compte> {
+    return this.http.post<Compte>(`${URL_COMPTES}/${id}/reinitialisation-mfa`, null);
   }
 
   reinitialiserMotDePasse(id: string, motDePasseProvisoire: string): Observable<Compte> {

@@ -23,6 +23,11 @@ import java.util.UUID;
  * le compte est verrouillé pendant {@link #DUREE_VERROUILLAGE}. Toute modification qui touche à la
  * sécurité (mot de passe, rôle, activation) incrémente la version de sécurité, ce qui révoque les
  * sessions ouvertes. Un compte n'est jamais supprimé, il est désactivé.
+ *
+ * <p>La double authentification (ADR-0014) est active quand le compte porte un secret TOTP chiffré.
+ * L'activer, la désactiver ou la réinitialiser révoque aussi les sessions. Un code faux saisi au
+ * second facteur compte comme un échec de connexion, et le verrouillage qu'il provoque ferme les
+ * sessions du compte, dont la session intermédiaire de l'attaquant.
  */
 @Entity
 @Table(name = "utilisateur")
@@ -54,6 +59,12 @@ public class Utilisateur {
     private Instant verrouilleJusqua;
 
     private int versionSecurite;
+
+    private byte[] secretTotpChiffre;
+
+    private Instant mfaActiveeLe;
+
+    private Long totpDernierPas;
 
     private Instant creeLe;
 
@@ -121,6 +132,20 @@ public class Utilisateur {
         verrouilleJusqua = maintenant.plus(DUREE_VERROUILLAGE);
         modifieLe = maintenant;
         return true;
+    }
+
+    /**
+     * Enregistre un code faux au second facteur. Comme {@link #enregistrerEchec(Instant)}, mais un
+     * verrouillage révoque aussi les sessions, intermédiaire comprise.
+     *
+     * @return vrai si cet échec verrouille le compte
+     */
+    public boolean enregistrerEchecSecondFacteur(Instant maintenant) {
+        boolean verrouillage = enregistrerEchec(maintenant);
+        if (verrouillage) {
+            versionSecurite++;
+        }
+        return verrouillage;
     }
 
     /** Enregistre une connexion réussie : remet à zéro le compteur d'échecs. */
@@ -193,9 +218,70 @@ public class Utilisateur {
         modifieLe = maintenant;
     }
 
+    public boolean mfaActive() {
+        return secretTotpChiffre != null;
+    }
+
+    /**
+     * Mémorise le pas TOTP accepté, contre le rejeu.
+     *
+     * @return faux si ce pas ou un pas postérieur a déjà été accepté
+     */
+    public boolean accepterPasTotp(long pas) {
+        if (totpDernierPas != null && pas <= totpDernierPas) {
+            return false;
+        }
+        totpDernierPas = pas;
+        return true;
+    }
+
+    /**
+     * Active la double authentification avec un secret déjà confirmé par un code valide.
+     *
+     * @param pasConfirme pas du code de confirmation, qui ne pourra pas être rejoué
+     */
+    public void activerMfa(byte[] secretChiffre, long pasConfirme, Instant maintenant) {
+        if (mfaActive()) {
+            throw new RegleMetierException(
+                    "IDENTITE_MFA_DEJA_ACTIVE", "La double authentification est déjà active sur ce compte.");
+        }
+        secretTotpChiffre = Objects.requireNonNull(secretChiffre, "Le secret est obligatoire")
+                .clone();
+        mfaActiveeLe = maintenant;
+        totpDernierPas = pasConfirme;
+        versionSecurite++;
+        modifieLe = maintenant;
+    }
+
+    /** Désactivation par le titulaire, refusée si son rôle impose la double authentification. */
+    public void desactiverMfa(Instant maintenant) {
+        if (role.doubleAuthentificationObligatoire()) {
+            throw new RegleMetierException("IDENTITE_MFA_OBLIGATOIRE", "Votre rôle impose la double authentification.");
+        }
+        retirerMfa(maintenant);
+    }
+
+    /** Réinitialisation par un administrateur, par exemple après la perte du téléphone. */
+    public void reinitialiserMfa(UUID auteur, Instant maintenant) {
+        refuserSurSoiMeme(auteur, "réinitialiser sa propre double authentification");
+        retirerMfa(maintenant);
+    }
+
+    private void retirerMfa(Instant maintenant) {
+        if (!mfaActive()) {
+            return;
+        }
+        secretTotpChiffre = null;
+        mfaActiveeLe = null;
+        totpDernierPas = null;
+        versionSecurite++;
+        modifieLe = maintenant;
+    }
+
     /** Vue de session du compte, sans aucune donnée d'authentification. */
     public UtilisateurConnecte versConnecte() {
-        return new UtilisateurConnecte(id, identifiant, nomAffiche, role, motDePasseProvisoire, versionSecurite);
+        return new UtilisateurConnecte(
+                id, identifiant, nomAffiche, role, motDePasseProvisoire, mfaActive(), versionSecurite);
     }
 
     private void refuserSurSoiMeme(UUID auteur, String action) {
@@ -255,6 +341,15 @@ public class Utilisateur {
 
     public int versionSecurite() {
         return versionSecurite;
+    }
+
+    /** Secret TOTP chiffré, ou {@code null} sans double authentification. */
+    public byte[] secretTotpChiffre() {
+        return secretTotpChiffre == null ? null : secretTotpChiffre.clone();
+    }
+
+    public Long totpDernierPas() {
+        return totpDernierPas;
     }
 
     public Instant creeLe() {

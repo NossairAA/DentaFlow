@@ -7,6 +7,7 @@ import fr.dentaflow.commun.RegleMetierException;
 import fr.dentaflow.commun.RessourceIntrouvableException;
 import fr.dentaflow.identite.Role;
 import fr.dentaflow.identite.UtilisateurConnecte;
+import fr.dentaflow.identite.domaine.CodeSecoursRepository;
 import fr.dentaflow.identite.domaine.IdentifiantConnexion;
 import fr.dentaflow.identite.domaine.PolitiqueMotDePasse;
 import fr.dentaflow.identite.domaine.Utilisateur;
@@ -36,6 +37,7 @@ public class ServiceComptes {
     private static final Logger LOG = LoggerFactory.getLogger(ServiceComptes.class);
 
     private final UtilisateurRepository utilisateurs;
+    private final CodeSecoursRepository codesSecours;
     private final PolitiqueMotDePasse politique;
     private final PasswordEncoder encodeur;
     private final Clock horloge;
@@ -43,11 +45,13 @@ public class ServiceComptes {
 
     ServiceComptes(
             UtilisateurRepository utilisateurs,
+            CodeSecoursRepository codesSecours,
             PolitiqueMotDePasse politique,
             PasswordEncoder encodeur,
             Clock horloge,
             JournalAudit journal) {
         this.utilisateurs = utilisateurs;
+        this.codesSecours = codesSecours;
         this.politique = politique;
         this.encodeur = encodeur;
         this.horloge = horloge;
@@ -90,6 +94,17 @@ public class ServiceComptes {
 
     public Utilisateur deverrouiller(UUID id, UtilisateurConnecte auteur) {
         return modifier(id, "COMPTE_DEVERROUILLE", auteur, compte -> compte.deverrouiller(horloge.instant()));
+    }
+
+    /**
+     * Retire la double authentification d'un compte, par exemple après la perte du téléphone. Le
+     * compte se réenrôle à sa prochaine connexion si son rôle l'impose. Révoque les sessions.
+     */
+    public Utilisateur reinitialiserDoubleAuthentification(UUID id, UtilisateurConnecte auteur) {
+        return modifier(id, "MFA_REINITIALISEE", auteur, compte -> {
+            compte.reinitialiserMfa(auteur.id(), horloge.instant());
+            codesSecours.supprimerTous(compte.id());
+        });
     }
 
     /** Fixe un nouveau mot de passe provisoire, par exemple après un oubli. Révoque les sessions. */

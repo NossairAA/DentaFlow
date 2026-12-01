@@ -76,6 +76,12 @@ class ComptesController {
         return resume(comptes.deverrouiller(id, auteur));
     }
 
+    @PostMapping("/{id}/reinitialisation-mfa")
+    CompteResume reinitialiserDoubleAuthentification(
+            @PathVariable UUID id, @AuthenticationPrincipal UtilisateurConnecte auteur) {
+        return resume(comptes.reinitialiserDoubleAuthentification(id, auteur));
+    }
+
     @PutMapping("/{id}/mot-de-passe-provisoire")
     CompteResume reinitialiserMotDePasse(
             @PathVariable UUID id,

@@ -5,6 +5,7 @@ import { Accueil } from './accueil/accueil';
 import { Connexion } from './identite/connexion';
 import { exigeAnonyme, exigeRole, exigeSession } from './identite/gardes';
 import { MotDePasse } from './identite/mot-de-passe';
+import { Securite } from './identite/securite';
 
 /**
  * Toute page exige une session, sauf la connexion. Les gardes ne font qu'éviter un écran vide :
@@ -22,6 +23,12 @@ export const routes: Routes = [
     component: MotDePasse,
     canActivate: [exigeSession],
     title: 'Mot de passe | DentaFlow',
+  },
+  {
+    path: 'securite',
+    component: Securite,
+    canActivate: [exigeSession],
+    title: 'Double authentification | DentaFlow',
   },
   {
     path: 'administration/comptes',

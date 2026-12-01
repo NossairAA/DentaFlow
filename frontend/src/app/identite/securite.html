@@ -1,0 +1,131 @@
+<div class="entete-page">
+  <h2 id="titre-securite">Double authentification</h2>
+  <p>
+    Un code temporaire de votre téléphone protège votre compte, même si votre mot de passe fuit.
+  </p>
+</div>
+
+<section class="carte carte-etroite" aria-labelledby="titre-securite">
+  <div aria-live="polite">
+    @if (message(); as texte) {
+      <p class="message message-succes" role="status">{{ texte }}</p>
+    }
+  </div>
+  @if (erreur(); as texte) {
+    <p class="message message-erreur" role="alert">{{ texte }}</p>
+  }
+
+  @if (codesSecours(); as codes) {
+    <h3>Vos codes de secours</h3>
+    <p class="message message-info" role="status">
+      Conservez ces codes en lieu sûr, hors de votre téléphone. Chacun permet une seule connexion
+      sans votre application. Ils ne seront plus affichés.
+    </p>
+    <ol class="codes-secours" aria-label="Codes de secours">
+      @for (code of codes; track code) {
+        <li>{{ code }}</li>
+      }
+    </ol>
+    <button type="button" class="bouton bouton-principal bouton-large" (click)="terminer()">
+      J’ai conservé mes codes
+    </button>
+  } @else if (etat(); as mfa) {
+    @if (mfa.active) {
+      <ul class="etiquettes">
+        <li class="etiquette etiquette-succes">Active</li>
+      </ul>
+      <p>
+        Codes de secours restants : <strong>{{ mfa.codesSecoursRestants }}</strong>
+      </p>
+      <p id="conseil-gestion" class="conseil">
+        Saisissez un code de votre application pour régénérer vos codes de secours
+        @if (!mfa.obligatoire) {
+          ou désactiver la double authentification
+        }
+        .
+      </p>
+      <form [formGroup]="formulaireGestion" (ngSubmit)="regenerer()" novalidate>
+        <div class="champ">
+          <label for="code-gestion">Code de vérification</label>
+          <input
+            id="code-gestion"
+            type="text"
+            class="champ-code"
+            formControlName="code"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            aria-describedby="conseil-gestion"
+            required
+          />
+        </div>
+        <div class="actions">
+          <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+            Régénérer les codes de secours
+          </button>
+          @if (!mfa.obligatoire) {
+            <button type="button" class="bouton" [disabled]="enCours()" (click)="desactiver()">
+              Désactiver
+            </button>
+          }
+        </div>
+      </form>
+      @if (mfa.obligatoire) {
+        <p class="conseil">Votre rôle impose la double authentification : elle reste active.</p>
+      }
+    } @else {
+      @if (mfa.obligatoire) {
+        <p class="message message-info" role="status">
+          Votre rôle impose la double authentification. Activez-la pour accéder à l’application.
+        </p>
+      }
+      @if (proposition(); as qr) {
+        <ol class="etapes">
+          <li>
+            Scannez ce QR code avec une application d’authentification (Google Authenticator,
+            Microsoft Authenticator, FreeOTP…).
+            <img
+              class="qr-code"
+              [src]="qr.qrCode"
+              width="200"
+              height="200"
+              alt="QR code à scanner avec votre application d’authentification"
+            />
+          </li>
+          <li>
+            Ou saisissez cette clé à la main :
+            <code class="secret-totp">{{ qr.secret }}</code>
+          </li>
+          <li>Saisissez le code à six chiffres affiché par l’application.</li>
+        </ol>
+        <form [formGroup]="formulaireActivation" (ngSubmit)="activer()" novalidate>
+          <div class="champ">
+            <label for="code-activation">Code de vérification</label>
+            <input
+              id="code-activation"
+              type="text"
+              class="champ-code"
+              formControlName="code"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              required
+            />
+          </div>
+          <button type="submit" class="bouton bouton-principal bouton-large" [disabled]="enCours()">
+            Confirmer l’activation
+          </button>
+        </form>
+      } @else {
+        <button
+          type="button"
+          class="bouton bouton-principal bouton-large"
+          [disabled]="enCours()"
+          (click)="commencer()"
+        >
+          Activer la double authentification
+        </button>
+      }
+    }
+  }
+</section>

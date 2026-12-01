@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import fr.dentaflow.ConteneurPostgres;
 import fr.dentaflow.TestIntegration;
+import fr.dentaflow.identite.MfaDeTest;
 import fr.dentaflow.identite.Role;
+import fr.dentaflow.identite.domaine.ChiffrementMfa;
 import fr.dentaflow.identite.domaine.IdentifiantConnexion;
 import fr.dentaflow.identite.domaine.Utilisateur;
 import fr.dentaflow.identite.domaine.UtilisateurRepository;
@@ -58,6 +60,9 @@ class JournalAuditIT extends TestIntegration {
     PasswordEncoder encodeur;
 
     @Autowired
+    ChiffrementMfa chiffrement;
+
+    @Autowired
     Clock horloge;
 
     @Autowired
@@ -108,10 +113,31 @@ class JournalAuditIT extends TestIntegration {
                 .exchange();
     }
 
+    /**
+     * Session complète. Un administrateur ou un dentiste active d'abord la double authentification,
+     * imposée par son rôle, puis donne son code après le mot de passe.
+     */
     private MockHttpSession session(Utilisateur compte) {
+        boolean mfa = compte.role().doubleAuthentificationObligatoire() && !compte.motDePasseProvisoire();
+        if (mfa) {
+            MfaDeTest.activer(compte.id(), utilisateurs, chiffrement, horloge);
+        }
         MvcTestResult resultat = connexion(compte.identifiant().valeur(), MOT_DE_PASSE);
         assertThat(resultat).hasStatusOk();
-        return (MockHttpSession) resultat.getRequest().getSession(false);
+        MockHttpSession session = (MockHttpSession) resultat.getRequest().getSession(false);
+        if (!mfa) {
+            return session;
+        }
+        MvcTestResult second = mvc.post()
+                .uri("/api/v1/session/verification-mfa")
+                .session(session)
+                .with(avecCsrf())
+                .with(depuisMonIp())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\": \"%s\"}".formatted(MfaDeTest.codeFrais(compte.id(), jdbc, horloge)))
+                .exchange();
+        assertThat(second).hasStatusOk();
+        return (MockHttpSession) second.getRequest().getSession(false);
     }
 
     /** Entrées visant une ressource, dans l'ordre de la chaîne. */
@@ -147,7 +173,8 @@ class JournalAuditIT extends TestIntegration {
                 .extracting(e -> e.get("action"), e -> e.get("resultat"), e -> e.get("motif"))
                 .containsExactly(
                         org.assertj.core.groups.Tuple.tuple("CONNEXION_ECHOUEE", "ECHEC", "MOT_DE_PASSE_INCORRECT"),
-                        org.assertj.core.groups.Tuple.tuple("CONNEXION_REUSSIE", "SUCCES", null),
+                        org.assertj.core.groups.Tuple.tuple("PREMIER_FACTEUR_VALIDE", "SUCCES", null),
+                        org.assertj.core.groups.Tuple.tuple("CONNEXION_REUSSIE", "SUCCES", "TOTP"),
                         org.assertj.core.groups.Tuple.tuple("DECONNEXION", "SUCCES", null));
         assertThat(entrees).allSatisfy(e -> {
             assertThat(e).containsEntry("adresse_ip", ip).containsEntry("type_ressource", "COMPTE");
@@ -278,7 +305,9 @@ class JournalAuditIT extends TestIntegration {
                         .exchange())
                 .hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
 
-        assertThat(entreesSur(admin.id())).extracting(e -> e.get("action")).containsExactly("CONNEXION_REUSSIE");
+        assertThat(entreesSur(admin.id()))
+                .extracting(e -> e.get("action"))
+                .containsExactly("PREMIER_FACTEUR_VALIDE", "CONNEXION_REUSSIE");
     }
 
     // Consultation et vérification

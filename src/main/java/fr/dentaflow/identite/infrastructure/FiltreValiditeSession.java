@@ -25,7 +25,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
  *
  * <ul>
  *   <li>Durée maximale dépassée depuis la connexion, même si l'utilisateur est resté actif.
- *   <li>Compte désactivé, ou version de sécurité changée : nouveau mot de passe, nouveau rôle.
+ *   <li>Compte désactivé, ou version de sécurité changée : nouveau mot de passe, nouveau rôle,
+ *       double authentification modifiée, verrouillage par des codes faux.
+ *   <li>Session intermédiaire qui attend le second facteur depuis plus que la durée de l'étape.
  * </ul>
  *
  * <p>La requête continue alors comme anonyme et reçoit un 401 si elle demande une ressource
@@ -40,14 +42,20 @@ final class FiltreValiditeSession extends OncePerRequestFilter {
     private final UtilisateurRepository utilisateurs;
     private final Clock horloge;
     private final Duration dureeMaximale;
+    private final Duration dureeEtapeMfa;
     private final JournalAudit journal;
     private final SecurityContextHolderStrategy contexte = SecurityContextHolder.getContextHolderStrategy();
 
     FiltreValiditeSession(
-            UtilisateurRepository utilisateurs, Clock horloge, Duration dureeMaximale, JournalAudit journal) {
+            UtilisateurRepository utilisateurs,
+            Clock horloge,
+            Duration dureeMaximale,
+            Duration dureeEtapeMfa,
+            JournalAudit journal) {
         this.utilisateurs = utilisateurs;
         this.horloge = horloge;
         this.dureeMaximale = dureeMaximale;
+        this.dureeEtapeMfa = dureeEtapeMfa;
         this.journal = journal;
     }
 
@@ -87,6 +95,11 @@ final class FiltreValiditeSession extends OncePerRequestFilter {
         Object debut = session == null ? null : session.getAttribute(OuvreurSession.ATTRIBUT_DEBUT_SESSION);
         if (!(debut instanceof Instant instantDebut) || !horloge.instant().isBefore(instantDebut.plus(dureeMaximale))) {
             return "DUREE_MAXIMALE";
+        }
+        Object debutEtapeMfa = session.getAttribute(OuvreurSession.ATTRIBUT_DEBUT_ETAPE_MFA);
+        if (debutEtapeMfa instanceof Instant instantEtape
+                && !horloge.instant().isBefore(instantEtape.plus(dureeEtapeMfa))) {
+            return "ETAPE_MFA_EXPIREE";
         }
         boolean valide = utilisateurs
                 .etatSecurite(utilisateur.id())

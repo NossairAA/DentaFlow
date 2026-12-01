@@ -1,44 +1,112 @@
 <section class="carte carte-etroite carte-connexion" aria-labelledby="titre-connexion">
-  <h2 id="titre-connexion">Connexion</h2>
-  <p class="sous-titre">Accédez à l’espace de travail du cabinet.</p>
+  @if (!codeAttendu()) {
+    <h2 id="titre-connexion">Connexion</h2>
+    <p class="sous-titre">Accédez à l’espace de travail du cabinet.</p>
 
-  @if (sessionExpiree) {
-    <p class="message message-info" role="status">
-      Votre session a été fermée. Reconnectez-vous pour continuer.
-    </p>
-  }
-
-  <form [formGroup]="formulaire" (ngSubmit)="envoyer()" novalidate>
-    <div class="champ">
-      <label for="identifiant">Identifiant</label>
-      <input
-        id="identifiant"
-        type="text"
-        formControlName="identifiant"
-        autocomplete="username"
-        autocapitalize="none"
-        spellcheck="false"
-        required
-      />
-    </div>
-
-    <div class="champ">
-      <label for="mot-de-passe">Mot de passe</label>
-      <input
-        id="mot-de-passe"
-        type="password"
-        formControlName="motDePasse"
-        autocomplete="current-password"
-        required
-      />
-    </div>
-
-    @if (erreur(); as message) {
-      <p class="message message-erreur" role="alert">{{ message }}</p>
+    @if (sessionExpiree) {
+      <p class="message message-info" role="status">
+        Votre session a été fermée. Reconnectez-vous pour continuer.
+      </p>
     }
 
-    <button type="submit" class="bouton bouton-principal bouton-large" [disabled]="envoiEnCours()">
-      Se connecter
-    </button>
-  </form>
+    <form [formGroup]="formulaire" (ngSubmit)="envoyer()" novalidate>
+      <div class="champ">
+        <label for="identifiant">Identifiant</label>
+        <input
+          id="identifiant"
+          type="text"
+          formControlName="identifiant"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+        />
+      </div>
+
+      <div class="champ">
+        <label for="mot-de-passe">Mot de passe</label>
+        <input
+          id="mot-de-passe"
+          type="password"
+          formControlName="motDePasse"
+          autocomplete="current-password"
+          required
+        />
+      </div>
+
+      @if (erreur(); as message) {
+        <p class="message message-erreur" role="alert">{{ message }}</p>
+      }
+
+      <button
+        type="submit"
+        class="bouton bouton-principal bouton-large"
+        [disabled]="envoiEnCours()"
+      >
+        Se connecter
+      </button>
+    </form>
+  } @else {
+    <h2 id="titre-connexion">Vérification en deux étapes</h2>
+    <p class="sous-titre">
+      @if (codeDeSecours()) {
+        Saisissez l’un de vos codes de secours. Chaque code ne sert qu’une fois.
+      } @else {
+        Saisissez le code à six chiffres affiché par votre application d’authentification.
+      }
+    </p>
+
+    <form [formGroup]="formulaireCode" (ngSubmit)="verifier()" novalidate>
+      <div class="champ">
+        @if (codeDeSecours()) {
+          <label for="code">Code de secours</label>
+          <input
+            id="code"
+            type="text"
+            formControlName="code"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            maxlength="32"
+            required
+          />
+        } @else {
+          <label for="code">Code de vérification</label>
+          <input
+            id="code"
+            type="text"
+            class="champ-code"
+            formControlName="code"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            required
+          />
+        }
+      </div>
+
+      @if (erreur(); as message) {
+        <p class="message message-erreur" role="alert">{{ message }}</p>
+      }
+
+      <button
+        type="submit"
+        class="bouton bouton-principal bouton-large"
+        [disabled]="envoiEnCours()"
+      >
+        Vérifier
+      </button>
+    </form>
+
+    <div class="liens-secondaires">
+      <button type="button" class="bouton-lien" (click)="basculerCodeDeSecours()">
+        {{
+          codeDeSecours()
+            ? 'Utiliser l’application d’authentification'
+            : 'Utiliser un code de secours'
+        }}
+      </button>
+      <button type="button" class="bouton-lien" (click)="recommencer()">Changer de compte</button>
+    </div>
+  }
 </section>

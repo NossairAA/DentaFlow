@@ -24,13 +24,14 @@ Les erreurs de l'API suivent le format `ProblemDetail` (RFC 9457) avec un champ 
 Le module `identite` porte les comptes et la configuration Spring Security de toute l'application.
 
 - **Session côté serveur.** Connexion par `POST /api/v1/session`. Le cookie de session est `HttpOnly`, `Secure` et `SameSite=Lax`. Son identifiant change à chaque connexion. La session expire après 30 minutes d'inactivité et au plus tard 10 heures après la connexion.
-- **Révocation.** Chaque compte porte une version de sécurité, incrémentée à chaque changement de mot de passe, de rôle ou d'activation. Un filtre la compare à celle de la session pour chaque requête d'API, et ferme la session si elle a changé.
+- **Double authentification.** TOTP (RFC 6238) obligatoire pour le dentiste et l'administrateur, facultatif pour les autres rôles. Sur un compte qui l'a activée, le mot de passe n'ouvre qu'une session intermédiaire sans rôle, valable 5 minutes, et `POST /api/v1/session/verification-mfa` ouvre la session complète avec un nouvel identifiant. Le secret est chiffré en AES-256-GCM avec une clé fournie par `DENTAFLOW_MFA_CLE`, lié au compte par donnée associée. Un pas déjà accepté est refusé. Les codes faux comptent dans le verrouillage, et le compteur n'est remis à zéro qu'après le second facteur. Dix codes de secours à usage unique, stockés en HMAC-SHA256. Le QR code d'enrôlement est un SVG produit côté serveur, compatible avec la CSP.
+- **Révocation.** Chaque compte porte une version de sécurité, incrémentée à chaque changement de mot de passe, de rôle, d'activation ou de double authentification, et au verrouillage par des codes faux. Un filtre la compare à celle de la session pour chaque requête d'API, et ferme la session si elle a changé.
 - **CSRF.** Toute requête qui modifie un état porte l'en-tête `X-XSRF-TOKEN`, égal au cookie `XSRF-TOKEN` lu par Angular.
 - **Mots de passe.** Argon2id (19 Mio, 2 itérations), politique de 12 caractères minimum avec refus des mots de passe courants. Verrouillage de 15 minutes après 5 échecs, limitation des échecs par adresse IP, message d'échec unique et durée de réponse égalisée.
-- **Autorisations.** Refus par défaut : toute route `/api/**` exige un rôle, sauf l'état de la session, la connexion et les informations publiques. Un mot de passe provisoire ne donne aucun rôle tant qu'il n'est pas changé. Les refus sont des `ProblemDetail` avec un code stable, jamais des redirections.
+- **Autorisations.** Refus par défaut : toute route `/api/**` exige un rôle, sauf l'état de la session, la connexion et les informations publiques. Une connexion incomplète ne donne aucun rôle : second facteur attendu, mot de passe provisoire à changer ou double authentification imposée à activer. Chaque étape n'ouvre que ses propres routes. Les refus sont des `ProblemDetail` avec un code stable, jamais des redirections.
 - **En-têtes.** CSP stricte sans script ni style en ligne, `frame-ancestors 'none'`, HSTS sur HTTPS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`.
 
-Le test `IdentiteIT` vérifie ces comportements sur l'application complète et PostgreSQL, et `IdentiteModuleIT` démarre le module avec sa seule dépendance métier, `audit`, grâce à `@ApplicationModuleTest`.
+Les tests `IdentiteIT` et `MfaIT` vérifient ces comportements sur l'application complète et PostgreSQL, et `IdentiteModuleIT` démarre le module avec sa seule dépendance métier, `audit`, grâce à `@ApplicationModuleTest`.
 
 ## Journal d'audit
 

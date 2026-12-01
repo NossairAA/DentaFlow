@@ -12,6 +12,14 @@ public enum Role {
     SECRETAIRE,
     ADMIN;
 
+    /**
+     * Vrai si le rôle impose la double authentification (ADR-0009) : l'administrateur et le dentiste.
+     * Les autres rôles peuvent l'activer.
+     */
+    public boolean doubleAuthentificationObligatoire() {
+        return this == DENTISTE || this == ADMIN;
+    }
+
     /** Autorité Spring Security correspondante, utilisée par {@code hasRole}. */
     public String autorite() {
         return "ROLE_" + name();

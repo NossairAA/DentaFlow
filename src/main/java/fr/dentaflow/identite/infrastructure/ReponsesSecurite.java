@@ -21,12 +21,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Réponses {@code ProblemDetail} des refus de sécurité, au même format que les autres erreurs de
- * l'API : 401 sans session valide, 403 pour un rôle insuffisant, un jeton CSRF absent ou un mot de
- * passe provisoire à changer. Jamais de redirection ni de page HTML.
+ * l'API : 401 sans session valide, 403 pour un rôle insuffisant, un jeton CSRF absent, ou une
+ * connexion pas encore complète (second facteur, mot de passe provisoire, enrôlement imposé). Jamais de redirection ni de page HTML.
  */
 public final class ReponsesSecurite implements AuthenticationEntryPoint, AccessDeniedHandler {
-
-    public static final String AUTORITE_MOT_DE_PASSE_A_CHANGER = "MOT_DE_PASSE_A_CHANGER";
 
     private final JsonMapper json;
 
@@ -45,16 +43,28 @@ public final class ReponsesSecurite implements AuthenticationEntryPoint, AccessD
         if (authentification == null || authentification instanceof AnonymousAuthenticationToken) {
             return nonAuthentifie();
         }
-        boolean motDePasseAChanger = authentification.getAuthorities().stream()
-                .anyMatch(autorite -> AUTORITE_MOT_DE_PASSE_A_CHANGER.equals(autorite.getAuthority()));
-        if (motDePasseAChanger) {
-            return probleme(
-                    HttpStatus.FORBIDDEN,
-                    "IDENTITE_MOT_DE_PASSE_A_CHANGER",
-                    "Choisissez un nouveau mot de passe avant de continuer.");
-        }
-        return probleme(
-                HttpStatus.FORBIDDEN, "IDENTITE_ACCES_REFUSE", "Votre rôle ne permet pas d'effectuer cette action.");
+        return switch (EtapeConnexion.de(authentification).orElse(EtapeConnexion.COMPLETE)) {
+            case MFA_A_VERIFIER ->
+                probleme(
+                        HttpStatus.FORBIDDEN,
+                        "IDENTITE_MFA_A_VERIFIER",
+                        "Saisissez le code de votre application d'authentification avant de continuer.");
+            case MOT_DE_PASSE_A_CHANGER ->
+                probleme(
+                        HttpStatus.FORBIDDEN,
+                        "IDENTITE_MOT_DE_PASSE_A_CHANGER",
+                        "Choisissez un nouveau mot de passe avant de continuer.");
+            case MFA_A_CONFIGURER ->
+                probleme(
+                        HttpStatus.FORBIDDEN,
+                        "IDENTITE_MFA_A_CONFIGURER",
+                        "Activez la double authentification, imposée par votre rôle, avant de continuer.");
+            case COMPLETE ->
+                probleme(
+                        HttpStatus.FORBIDDEN,
+                        "IDENTITE_ACCES_REFUSE",
+                        "Votre rôle ne permet pas d'effectuer cette action.");
+        };
     }
 
     public static ProblemDetail nonAuthentifie() {

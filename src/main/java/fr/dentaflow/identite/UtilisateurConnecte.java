@@ -16,10 +16,17 @@ import java.util.UUID;
  * @param nomAffiche nom affiché, figé dans les entrées d'audit
  * @param role rôle unique du compte
  * @param motDePasseProvisoire vrai tant que l'utilisateur n'a pas choisi son mot de passe
+ * @param mfaActive vrai si le compte a activé la double authentification
  * @param versionSecurite version de sécurité du compte au moment de la connexion
  */
 public record UtilisateurConnecte(
-        UUID id, String identifiant, String nomAffiche, Role role, boolean motDePasseProvisoire, int versionSecurite)
+        UUID id,
+        String identifiant,
+        String nomAffiche,
+        Role role,
+        boolean motDePasseProvisoire,
+        boolean mfaActive,
+        int versionSecurite)
         implements Serializable {
 
     public UtilisateurConnecte {
@@ -27,6 +34,11 @@ public record UtilisateurConnecte(
         Objects.requireNonNull(identifiant, "L'identifiant de connexion est obligatoire");
         Objects.requireNonNull(nomAffiche, "Le nom affiché est obligatoire");
         Objects.requireNonNull(role, "Le rôle est obligatoire");
+    }
+
+    /** Vrai si le rôle impose la double authentification et qu'elle n'est pas encore active. */
+    public boolean mfaAConfigurer() {
+        return role.doubleAuthentificationObligatoire() && !mfaActive;
     }
 
     /** Auteur d'une action, tel qu'il est figé dans le journal d'audit. */

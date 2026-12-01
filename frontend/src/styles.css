@@ -645,6 +645,81 @@ input.ng-touched.ng-invalid {
   gap: 0.5rem;
 }
 
+/* Bouton en forme de lien, pour une action secondaire */
+
+.bouton-lien {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--couleur-primaire-texte);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.bouton-lien:hover {
+  color: var(--couleur-primaire-fonce);
+}
+
+.liens-secondaires {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+/* Double authentification */
+
+.champ-code {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 1.25rem;
+  letter-spacing: 0.3em;
+}
+
+.etapes {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding-left: 1.25rem;
+}
+
+.qr-code {
+  display: block;
+  width: 200px;
+  height: 200px;
+  margin-top: 0.75rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-petit);
+  background: #fff;
+}
+
+.secret-totp {
+  display: block;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--rayon-petit);
+  background: var(--couleur-fond);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.9375rem;
+  letter-spacing: 0.05em;
+  overflow-wrap: anywhere;
+}
+
+.codes-secours {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1.5rem;
+  margin: 1.25rem 0 1.5rem;
+  padding: 1rem 1rem 1rem 2.5rem;
+  border-radius: var(--rayon-petit);
+  background: var(--couleur-fond);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 1rem;
+}
+
 /* Messages */
 
 .message {

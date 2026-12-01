@@ -14,6 +14,7 @@ record CompteResume(
         boolean actif,
         boolean verrouille,
         boolean motDePasseProvisoire,
+        boolean mfaActive,
         Instant creeLe) {
 
     static CompteResume de(Utilisateur compte, Instant maintenant) {
@@ -25,6 +26,7 @@ record CompteResume(
                 compte.actif(),
                 compte.estVerrouille(maintenant),
                 compte.motDePasseProvisoire(),
+                compte.mfaActive(),
                 compte.creeLe());
     }
 }

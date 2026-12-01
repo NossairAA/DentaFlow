@@ -8,7 +8,13 @@ import {
   UrlTree,
   provideRouter,
 } from '@angular/router';
-import { exigeAnonyme, exigeRole, exigeSession, retourSur } from './gardes';
+import {
+  destinationApresConnexion,
+  exigeAnonyme,
+  exigeRole,
+  exigeSession,
+  retourSur,
+} from './gardes';
 import { SessionService, Utilisateur } from './session';
 
 const DENTISTE: Utilisateur = {
@@ -17,6 +23,7 @@ const DENTISTE: Utilisateur = {
   nomAffiche: 'Dr Claire Fictive',
   role: 'DENTISTE',
   motDePasseProvisoire: false,
+  mfaActive: true,
 };
 
 describe('Gardes de session', () => {
@@ -31,9 +38,9 @@ describe('Gardes de session', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  async function connecter(utilisateur: Utilisateur): Promise<void> {
+  async function connecter(utilisateur: Utilisateur, etape = 'COMPLETE'): Promise<void> {
     const chargement = session.charger();
-    http.expectOne('/api/v1/session').flush({ authentifie: true, utilisateur });
+    http.expectOne('/api/v1/session').flush({ authentifie: true, etape, utilisateur });
     await chargement;
   }
 
@@ -63,6 +70,29 @@ describe('Gardes de session', () => {
     await connecter({ ...DENTISTE, motDePasseProvisoire: true });
     expect(versChemin(verifier(exigeSession, '/'))).toBe('/mot-de-passe');
     expect(verifier(exigeSession, '/mot-de-passe')).toBe(true);
+  });
+
+  it('impose l’activation de la double authentification quand le rôle l’exige', async () => {
+    await connecter({ ...DENTISTE, mfaActive: false }, 'MFA_A_CONFIGURER');
+    expect(versChemin(verifier(exigeSession, '/'))).toBe('/securite');
+    expect(verifier(exigeSession, '/securite')).toBe(true);
+    expect(verifier(exigeSession, '/mot-de-passe')).toBe(true);
+  });
+
+  it('choisit la page qui suit la connexion selon l’étape', () => {
+    const etat = { authentifie: true, utilisateur: DENTISTE } as const;
+    expect(
+      destinationApresConnexion({ ...etat, etape: 'COMPLETE' }, '/administration/journal'),
+    ).toBe('/administration/journal');
+    expect(destinationApresConnexion({ ...etat, etape: 'MFA_A_CONFIGURER' }, '/')).toBe(
+      '/securite',
+    );
+    expect(destinationApresConnexion({ ...etat, etape: 'MOT_DE_PASSE_A_CHANGER' }, '/')).toBe(
+      '/mot-de-passe',
+    );
+    expect(destinationApresConnexion({ ...etat, etape: 'COMPLETE' }, '//ailleurs.example')).toBe(
+      '/',
+    );
   });
 
   it('réserve une page à un rôle', async () => {

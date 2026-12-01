@@ -2,12 +2,14 @@ package fr.dentaflow.identite.infrastructure;
 
 import fr.dentaflow.audit.JournalAudit;
 import fr.dentaflow.identite.Role;
+import fr.dentaflow.identite.domaine.ChiffrementMfa;
 import fr.dentaflow.identite.domaine.LimiteurTentatives;
 import fr.dentaflow.identite.domaine.PolitiqueMotDePasse;
 import fr.dentaflow.identite.domaine.UtilisateurRepository;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.Arrays;
 import java.util.List;
@@ -79,6 +81,16 @@ class ConfigurationSecurite {
     private static final String[] ROLES =
             Arrays.stream(Role.values()).map(Role::name).toArray(String[]::new);
 
+    private static final String[] AUTORITES_DES_ROLES =
+            Arrays.stream(Role.values()).map(Role::autorite).toArray(String[]::new);
+
+    /** Rôles, ou enrôlement imposé : seule l'étape de l'enrôlement y donne accès en plus des rôles. */
+    private static final String[] ROLES_OU_ENROLEMENT = ajouter(AUTORITES_DES_ROLES, EtapeConnexion.MFA_A_CONFIGURER);
+
+    /** Rôles, enrôlement imposé ou mot de passe provisoire : tout sauf le second facteur en attente. */
+    private static final String[] PREMIER_FACTEUR_COMPLET =
+            ajouter(ROLES_OU_ENROLEMENT, EtapeConnexion.MOT_DE_PASSE_A_CHANGER);
+
     @Bean
     SecurityFilterChain chaineSecurite(
             HttpSecurity http,
@@ -105,7 +117,12 @@ class ConfigurationSecurite {
                 .exceptionHandling(
                         erreurs -> erreurs.authenticationEntryPoint(reponses).accessDeniedHandler(reponses))
                 .addFilterAfter(
-                        new FiltreValiditeSession(utilisateurs, horloge, proprietes.dureeMaximaleSession(), journal),
+                        new FiltreValiditeSession(
+                                utilisateurs,
+                                horloge,
+                                proprietes.dureeMaximaleSession(),
+                                proprietes.dureeEtapeMfa(),
+                                journal),
                         SecurityContextHolderFilter.class)
                 .headers(entetes -> entetes.contentSecurityPolicy(csp -> csp.policyDirectives(POLITIQUE_CONTENU))
                         .frameOptions(cadres -> cadres.deny())
@@ -115,15 +132,24 @@ class ConfigurationSecurite {
                         .httpStrictTransportSecurity(
                                 hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31_536_000)))
                 .authorizeHttpRequests(acces -> acces
-                        // Session : état, connexion et déconnexion ouverts, changement de mot de passe authentifié.
+                        // Session : état, connexion et déconnexion ouverts.
                         .requestMatchers(HttpMethod.GET, "/api/v1/session", "/api/v1/application")
                         .permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/session")
                         .permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/api/v1/session")
                         .permitAll()
+                        // Second facteur : seulement depuis la session intermédiaire (ADR-0014).
+                        .requestMatchers(HttpMethod.POST, "/api/v1/session/verification-mfa")
+                        .hasAuthority(EtapeConnexion.MFA_A_VERIFIER.autorite())
+                        // Changement de mot de passe : toute session dont le premier facteur est complet.
                         .requestMatchers(HttpMethod.PUT, "/api/v1/session/mot-de-passe")
-                        .authenticated()
+                        .hasAnyAuthority(PREMIER_FACTEUR_COMPLET)
+                        // Enrôlement : aussi pour un rôle qui l'impose et ne l'a pas encore fait.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/mfa")
+                        .hasAnyAuthority(ROLES_OU_ENROLEMENT)
+                        .requestMatchers(HttpMethod.POST, "/api/v1/mfa/enrolement", "/api/v1/mfa/activation")
+                        .hasAnyAuthority(ROLES_OU_ENROLEMENT)
                         // Toute autre route d'API exige un rôle. Un mot de passe provisoire n'en donne aucun.
                         .requestMatchers("/api/**")
                         .hasAnyRole(ROLES)
@@ -143,6 +169,23 @@ class ConfigurationSecurite {
                         .anyRequest()
                         .denyAll());
         return http.build();
+    }
+
+    private static String[] ajouter(String[] autorites, EtapeConnexion etape) {
+        String[] resultat = Arrays.copyOf(autorites, autorites.length + 1);
+        resultat[autorites.length] = etape.autorite();
+        return resultat;
+    }
+
+    @Bean
+    SecureRandom aleatoire() {
+        return new SecureRandom();
+    }
+
+    /** Clé maîtresse lue au démarrage : l'application refuse de démarrer sans clé valide. */
+    @Bean
+    ChiffrementMfa chiffrementMfa(ProprietesSecurite proprietes, SecureRandom aleatoire) {
+        return new ChiffrementMfaAes(proprietes.mfaCle(), aleatoire);
     }
 
     @Bean
