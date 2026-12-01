@@ -246,7 +246,14 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Navigateur Playwright
-        run: npx playwright install --with-deps chromium
+        # Les miroirs apt d'Ubuntu échouent parfois : trois tentatives avant d'abandonner.
+        run: |
+          for tentative in 1 2 3; do
+            npx playwright install --with-deps chromium && exit 0
+            echo "Installation échouée, tentative $tentative sur 3"
+            sleep $((tentative * 15))
+          done
+          exit 1
 
       - name: Playwright
         run: npm run e2e
