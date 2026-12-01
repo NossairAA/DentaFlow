@@ -15,10 +15,11 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
 /**
- * Le module {@code identite} démarre seul, avec le module partagé {@code commun} : il ne dépend
- * d'aucun module métier. Sa configuration de sécurité protège l'API dès ce démarrage isolé.
+ * Le module {@code identite} démarre avec ses seules dépendances directes, {@code audit} et le module
+ * partagé {@code commun} : il ne dépend d'aucun module métier. Sa configuration de sécurité protège
+ * l'API dès ce démarrage isolé.
  */
-@ApplicationModuleTest
+@ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.DIRECT_DEPENDENCIES)
 @TestPropertySource(properties = "logging.structured.format.console=")
 @AutoConfigureMockMvc
 class IdentiteModuleIT {

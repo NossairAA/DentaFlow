@@ -30,7 +30,7 @@ Chaque compte a un seul rôle.
 | Dentiste | Accueil, changement de son mot de passe |
 | Assistant dentaire | Accueil, changement de son mot de passe |
 | Secrétaire | Accueil, changement de son mot de passe |
-| Administrateur | Gestion des comptes du cabinet, changement de son mot de passe. Aucun accès aux données de santé |
+| Administrateur | Gestion des comptes du cabinet, journal d'audit, changement de son mot de passe. Aucun accès aux données de santé |
 
 Les écrans métier (patients, agenda, soins, facturation) seront ajoutés au fil des versions.
 
@@ -48,7 +48,7 @@ Pour quitter, choisissez « Se déconnecter » sous votre nom, dans la barre lat
 
 ## Accueil
 
-L'accueil vous salue par votre nom et rappelle votre rôle. Il présente les modules sous forme de tuiles. L'administrateur y trouve un accès direct à la gestion des comptes. Les modules prévus mais pas encore livrés (patients, agenda, soins et facturation) portent la mention « Prochaine version » et ne sont pas cliquables.
+L'accueil vous salue par votre nom et rappelle votre rôle. Il présente les modules sous forme de tuiles. L'administrateur y trouve un accès direct à la gestion des comptes et au journal d'audit. Les modules prévus mais pas encore livrés (patients, agenda, soins et facturation) portent la mention « Prochaine version » et ne sont pas cliquables.
 
 ## Choisir et changer son mot de passe
 
@@ -76,3 +76,18 @@ Choisissez « Comptes » dans le menu. Le tableau liste les comptes du cabinet, 
 - **Réinitialiser le mot de passe** : fixe un nouveau mot de passe provisoire, par exemple après un oubli.
 
 Un administrateur ne peut ni changer son propre rôle, ni désactiver son propre compte.
+
+## Consulter le journal d'audit (administrateur)
+
+Choisissez « Journal d'audit » dans le menu. Le journal trace les connexions et les actions sensibles : connexions réussies ou refusées, verrouillages, déconnexions, changements de mot de passe et toutes les actions sur les comptes. Il ne contient jamais de mot de passe.
+
+Le tableau présente les entrées de la plus récente à la plus ancienne, par pages de 50 :
+
+- le numéro de l'entrée et la date, à l'heure de Paris,
+- l'utilisateur et son rôle au moment de l'action, ou « Anonyme » pour une tentative de connexion,
+- l'action et le compte concerné, désigné par la fin de son identifiant technique,
+- le résultat, « Succès » en vert ou « Échec » en rouge, avec sa cause : compte inconnu, mot de passe incorrect, compte verrouillé ou désactivé,
+- l'adresse IP du poste.
+
+Personne ne peut modifier ni effacer une entrée depuis l'application. Le bouton « Vérifier l'intégrité » recalcule l'empreinte de chaque entrée et contrôle qu'elle est bien reliée à la précédente. Le bilan indique soit un journal intègre et le nombre d'entrées vérifiées, soit le numéro de la première entrée altérée.
+

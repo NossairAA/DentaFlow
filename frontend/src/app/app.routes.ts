@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { Comptes } from './administration/comptes';
+import { Journal } from './administration/journal';
 import { Accueil } from './accueil/accueil';
 import { Connexion } from './identite/connexion';
 import { exigeAnonyme, exigeRole, exigeSession } from './identite/gardes';
@@ -27,6 +28,12 @@ export const routes: Routes = [
     component: Comptes,
     canActivate: [exigeSession, exigeRole('ADMIN')],
     title: 'Comptes | DentaFlow',
+  },
+  {
+    path: 'administration/journal',
+    component: Journal,
+    canActivate: [exigeSession, exigeRole('ADMIN')],
+    title: 'Journal d’audit | DentaFlow',
   },
   {
     path: '',

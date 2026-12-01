@@ -1,5 +1,7 @@
 package fr.dentaflow.identite.infrastructure;
 
+import fr.dentaflow.audit.EvenementAudit;
+import fr.dentaflow.audit.JournalAudit;
 import fr.dentaflow.identite.UtilisateurConnecte;
 import fr.dentaflow.identite.domaine.UtilisateurRepository;
 import jakarta.servlet.FilterChain;
@@ -27,7 +29,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * </ul>
  *
  * <p>La requête continue alors comme anonyme et reçoit un 401 si elle demande une ressource
- * protégée. L'expiration après inactivité est gérée par le conteneur de servlets.
+ * protégée. L'expiration après inactivité est gérée par le conteneur de servlets, sans entrée
+ * d'audit. Une fermeture par ce filtre est écrite dans le journal d'audit avant la fermeture : si
+ * l'écriture échoue, la requête échoue et la session n'est pas utilisée.
  */
 final class FiltreValiditeSession extends OncePerRequestFilter {
 
@@ -36,12 +40,15 @@ final class FiltreValiditeSession extends OncePerRequestFilter {
     private final UtilisateurRepository utilisateurs;
     private final Clock horloge;
     private final Duration dureeMaximale;
+    private final JournalAudit journal;
     private final SecurityContextHolderStrategy contexte = SecurityContextHolder.getContextHolderStrategy();
 
-    FiltreValiditeSession(UtilisateurRepository utilisateurs, Clock horloge, Duration dureeMaximale) {
+    FiltreValiditeSession(
+            UtilisateurRepository utilisateurs, Clock horloge, Duration dureeMaximale, JournalAudit journal) {
         this.utilisateurs = utilisateurs;
         this.horloge = horloge;
         this.dureeMaximale = dureeMaximale;
+        this.journal = journal;
     }
 
     @Override
@@ -62,6 +69,11 @@ final class FiltreValiditeSession extends OncePerRequestFilter {
                         .addKeyValue("utilisateurId", utilisateur.id())
                         .addKeyValue("motif", motif)
                         .log("Session fermée par le serveur");
+                journal.enregistrer(EvenementAudit.succes("SESSION_FERMEE")
+                        .avecMotif(motif)
+                        .par(utilisateur.commeActeur())
+                        .sur("COMPTE", utilisateur.id())
+                        .depuis(requete.getRemoteAddr()));
                 if (session != null) {
                     session.invalidate();
                 }
