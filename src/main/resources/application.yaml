@@ -59,6 +59,11 @@ server:
     include-message: never
 
 management:
+  tracing:
+    # Chaque requête reçoit un identifiant de trace, écrit dans tous ses logs (champs traceId et spanId).
+    # Aucune trace n'est exportée : pas de collecteur dans le périmètre (ADR-0015).
+    sampling:
+      probability: 1.0
   endpoints:
     web:
       exposure:

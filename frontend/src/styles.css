@@ -751,6 +751,12 @@ input.ng-touched.ng-invalid {
   overflow-x: auto;
 }
 
+/* Zone défilante focalisable : le clavier la fait défiler avec les flèches (WCAG 2.1.1). */
+.tableau-defilant:focus-visible {
+  outline: 3px solid var(--couleur-primaire);
+  outline-offset: -3px;
+}
+
 .tableau {
   width: 100%;
   border-collapse: collapse;

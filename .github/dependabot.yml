@@ -36,3 +36,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+
+  # Image de base du Dockerfile, épinglée par empreinte.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly

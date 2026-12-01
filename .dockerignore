@@ -1,0 +1,3 @@
+# Contexte de construction minimal : seul le JAR construit par Maven entre dans l'image.
+*
+!target/dentaflow-*.jar

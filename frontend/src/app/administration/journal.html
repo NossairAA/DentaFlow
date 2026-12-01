@@ -41,7 +41,7 @@
     @if (resultat.elements.length === 0) {
       <p class="message message-info">Le journal ne contient encore aucune entrée.</p>
     } @else {
-      <div class="tableau-defilant">
+      <div class="tableau-defilant" tabindex="0" role="region" aria-labelledby="titre-entrees">
         <table class="tableau">
           <caption class="visuellement-cache">
             Entrées du journal, de la plus récente à la plus ancienne

@@ -65,7 +65,7 @@ final class ChiffrementMfaAes implements ChiffrementMfa {
 
     @Override
     public byte[] dechiffrer(byte[] chiffre, UUID compte) {
-        if (chiffre.length <= 1 + OCTETS_IV || chiffre[0] != VERSION_CLE) {
+        if (chiffre == null || chiffre.length <= 1 + OCTETS_IV || chiffre[0] != VERSION_CLE) {
             throw new IllegalStateException("Secret TOTP chiffré illisible ou de version inconnue");
         }
         try {

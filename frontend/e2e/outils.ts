@@ -1,8 +1,7 @@
 import { Page, expect, test } from '@playwright/test';
 import { createHmac } from 'node:crypto';
 import { closeSync, mkdirSync, openSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { resolve } from 'node:path';
 
 /**
  * Mot de passe des comptes de démonstration, lu dans DENTAFLOW_DEMO_MOT_DE_PASSE. Jamais écrit dans
@@ -60,14 +59,17 @@ export function codeTotp(secretBase32: string, pas: number): string {
  * Réserve un pas TOTP encore jamais utilisé pour ce compte, entre tous les workers Playwright, et
  * renvoie son code. Le serveur refuse un pas déjà accepté : si le pas courant est déjà pris, le
  * test attend le suivant.
+ *
+ * Les réservations sont des fichiers vides créés en exclusif dans `test-results`, propre au projet
+ * et ignoré par Git, plutôt que dans le dossier temporaire partagé du système.
  */
 export async function codeTotpLibre(compte: string, secretBase32: string): Promise<string> {
-  const dossier = join(tmpdir(), 'dentaflow-e2e-totp');
-  mkdirSync(dossier, { recursive: true });
+  const dossier = resolve('test-results', 'reservations-totp');
+  mkdirSync(dossier, { recursive: true, mode: 0o700 });
   for (;;) {
     const pas = Math.floor(Date.now() / DUREE_PAS_MS);
     try {
-      closeSync(openSync(join(dossier, `${compte}-${pas}`), 'wx'));
+      closeSync(openSync(resolve(dossier, `${compte}-${pas}`), 'wx', 0o600));
       return codeTotp(secretBase32, pas);
     } catch (erreur) {
       if ((erreur as NodeJS.ErrnoException).code !== 'EEXIST') {

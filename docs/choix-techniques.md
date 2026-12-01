@@ -13,6 +13,9 @@ Chaque décision importante du projet est écrite avec son contexte. Cette page 
 | Mots de passe | Argon2id, paramètres OWASP, préfixe d'algorithme | bcrypt | Résistant aux attaques par GPU, algorithme remplaçable sans migration | Environ 19 Mio de mémoire par vérification |
 | Double authentification | TOTP RFC 6238 implémenté dans le projet, secret chiffré en AES-256-GCM, codes de secours en HMAC-SHA256 | Bibliothèque TOTP tierce, support MFA de Spring Security 7 | Spring Security 7 ne fournit pas TOTP. Une centaine de lignes testées sur les vecteurs de la RFC, sans dépendance peu maintenue | Une clé maîtresse à fournir et à conserver |
 | Révocation des sessions | Version de sécurité du compte vérifiée à chaque requête d'API | Attendre l'expiration | Un compte désactivé ou modifié perd l'accès immédiatement | Une lecture en base par requête |
+| Image de conteneur | Dockerfile multi-étapes, couches Spring Boot, JRE Temurin Alpine épinglé par empreinte, utilisateur non root `10001` | Buildpacks, Jib | Lisible et standard, application en lecture seule, artefact testé de bout en bout | Correctifs Alpine appliqués à la construction, image non reproductible au bit près |
+| Chaîne d'approvisionnement | Trivy bloquant sur les vulnérabilités hautes ou critiques corrigeables, SBOM CycloneDX du back, du front et de l'image | Analyse informative seule | Une dépendance vulnérable ne passe pas en silence | Une CI rouge en attendant une mise à jour |
+| Traçabilité des requêtes | Micrometer Tracing et pont OpenTelemetry, sans export | Identifiant maison dans le MDC | Identifiants W3C, export activable par configuration | Pas de collecteur ni de visualisation |
 | Rôles | Un seul rôle par compte | Rôles cumulables | L'administrateur ne peut pas cumuler un accès aux données de santé | Deux comptes pour une personne à deux fonctions |
 
 <!--

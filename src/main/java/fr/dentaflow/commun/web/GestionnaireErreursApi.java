@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -25,13 +26,18 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
  * Traduit toutes les erreurs en {@code ProblemDetail} (RFC 9457) avec un champ {@code code} stable.
  *
  * <p>Aucune trace de pile ni message technique n'est renvoyé au client. Une erreur inattendue est
- * journalisée côté serveur et renvoyée comme une erreur interne générique.
+ * journalisée côté serveur et renvoyée comme une erreur interne générique, avec l'identifiant de
+ * trace de la requête : il permet de retrouver la trace de pile dans les logs, sans la divulguer.
  */
 @RestControllerAdvice
 class GestionnaireErreursApi extends ResponseEntityExceptionHandler {
 
     static final String PROPRIETE_CODE = "code";
     static final String PROPRIETE_CHAMPS = "champs";
+    static final String PROPRIETE_TRACE = "traceId";
+
+    /** Clé du MDC alimentée par Micrometer Tracing pour la requête en cours. */
+    static final String CLE_MDC_TRACE = "traceId";
 
     private static final Logger LOG = LoggerFactory.getLogger(GestionnaireErreursApi.class);
 
@@ -68,6 +74,10 @@ class GestionnaireErreursApi extends ResponseEntityExceptionHandler {
         ProblemDetail probleme =
                 ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Une erreur interne est survenue.");
         probleme.setProperty(PROPRIETE_CODE, "ERREUR_INTERNE");
+        String trace = MDC.get(CLE_MDC_TRACE);
+        if (trace != null && !trace.isBlank()) {
+            probleme.setProperty(PROPRIETE_TRACE, trace);
+        }
         return probleme;
     }
 

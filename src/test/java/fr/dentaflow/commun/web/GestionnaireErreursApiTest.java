@@ -7,7 +7,9 @@ import fr.dentaflow.commun.RegleMetierException;
 import fr.dentaflow.commun.RessourceIntrouvableException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -83,7 +85,25 @@ class GestionnaireErreursApiTest {
                 .bodyJson()
                 .extractingPath("$.code")
                 .isEqualTo("ERREUR_INTERNE");
-        reponse.bodyText().doesNotContain("secret technique").doesNotContain("IllegalStateException");
+        reponse.bodyText()
+                .doesNotContain("secret technique")
+                .doesNotContain("IllegalStateException")
+                .doesNotContain("traceId");
+    }
+
+    /** MockMvc exécute la requête dans le fil du test : le MDC ne doit pas fuir d'un test à l'autre. */
+    @AfterEach
+    void viderLeMdc() {
+        MDC.clear();
+    }
+
+    @Test
+    void renvoieLIdentifiantDeTraceDUneErreurInattendue() {
+        assertThat(mvc.get().uri("/api/v1/test/panne-tracee"))
+                .hasStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+                .bodyJson()
+                .extractingPath("$.traceId")
+                .isEqualTo(TRACE);
     }
 
     @Test
@@ -110,9 +130,18 @@ class GestionnaireErreursApiTest {
 
     record Demande(@NotBlank String nom) {}
 
+    private static final String TRACE = "4bf92f3577b34da6a3ce929d0e0e4736";
+
     @RestController
     @RequestMapping("/api/v1/test")
     static class ControleurDeTest {
+
+        /** Comme Micrometer Tracing, qui place l'identifiant de trace dans le MDC de la requête. */
+        @GetMapping("/panne-tracee")
+        void panneTracee() {
+            MDC.put(GestionnaireErreursApi.CLE_MDC_TRACE, TRACE);
+            throw new IllegalStateException("secret technique");
+        }
 
         @GetMapping("/introuvable")
         void introuvable() {
