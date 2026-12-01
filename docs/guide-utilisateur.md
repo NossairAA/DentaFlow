@@ -27,12 +27,12 @@ Chaque compte a un seul rôle.
 
 | Rôle | Accès actuel |
 | --- | --- |
-| Dentiste | Accueil, mot de passe, double authentification obligatoire |
-| Assistant dentaire | Accueil, mot de passe, double authentification facultative |
-| Secrétaire | Accueil, mot de passe, double authentification facultative |
-| Administrateur | Gestion des comptes du cabinet, journal d'audit, mot de passe, double authentification obligatoire. Aucun accès aux données de santé |
+| Dentiste | Patients : identité, archivage, lecture et saisie du dossier médical. Mot de passe, double authentification obligatoire |
+| Assistant dentaire | Patients : identité et lecture du dossier médical. Mot de passe, double authentification facultative |
+| Secrétaire | Patients : identité, coordonnées et archivage, sans aucune donnée médicale. Mot de passe, double authentification facultative |
+| Administrateur | Gestion des comptes du cabinet, journal d'audit, mot de passe, double authentification obligatoire. Aucun accès aux patients ni aux données de santé |
 
-Les écrans métier (patients, agenda, soins, facturation) seront ajoutés au fil des versions.
+Les autres écrans métier (agenda, soins, facturation) seront ajoutés au fil des versions.
 
 ## Se connecter
 
@@ -51,7 +51,37 @@ Pour quitter, choisissez « Se déconnecter » sous votre nom, dans la barre lat
 
 ## Accueil
 
-L'accueil vous salue par votre nom et rappelle votre rôle. Il présente les modules sous forme de tuiles. L'administrateur y trouve un accès direct à la gestion des comptes et au journal d'audit. Les modules prévus mais pas encore livrés (patients, agenda, soins et facturation) portent la mention « Prochaine version » et ne sont pas cliquables.
+L'accueil vous salue par votre nom et rappelle votre rôle. Il présente les modules sous forme de tuiles. Le dentiste, l'assistant et la secrétaire y trouvent un accès direct aux dossiers patients. L'administrateur y trouve un accès direct à la gestion des comptes et au journal d'audit. Les modules prévus mais pas encore livrés (agenda, soins et facturation) portent la mention « Prochaine version » et ne sont pas cliquables.
+
+## Dossiers patients
+
+Choisissez « Patients » dans le menu. Toutes les données sont fictives. Chaque consultation, recherche ou modification d'un dossier est inscrite au journal d'audit, avec votre nom et votre rôle.
+
+### Rechercher et créer un patient
+
+La liste présente les dossiers actifs par ordre alphabétique, par pages de 20. Saisissez au moins 2 lettres du nom ou du prénom puis choisissez « Rechercher ». La recherche porte sur le début du nom ou du prénom et ne tient compte ni des accents ni des majuscules : « elo » trouve « Élodie ». Cochez « Inclure les dossiers archivés » pour les voir aussi.
+
+Le formulaire « Créer un dossier » demande le nom, le prénom et la date de naissance. Le téléphone, le courriel et l'adresse sont facultatifs. Le dossier s'ouvre une fois créé.
+
+### Identité et coordonnées
+
+La fiche reprend l'identité et les coordonnées, modifiables par le dentiste, l'assistant et la secrétaire. Choisissez « Enregistrer » pour valider. Si un collègue a modifié le dossier entre-temps, l'enregistrement est refusé avec le message « La donnée a été modifiée entre-temps » : rechargez la page, puis refaites votre saisie.
+
+### Dossier médical (dentiste et assistant)
+
+Sous l'identité, le dentiste et l'assistant voient trois blocs : allergies, antécédents et consentements. La secrétaire ne les voit pas, et le serveur refuse de les lui transmettre.
+
+Seul le dentiste ajoute une entrée :
+
+- une allergie : substance et sévérité, légère, modérée ou sévère. Une substance déjà présente est refusée,
+- un antécédent : type (médical, chirurgical, traitement en cours, autre), description et date facultative,
+- un consentement signé par le patient : objet (soins conservateurs, chirurgie, implantologie, orthodontie, anesthésie) et date de signature.
+
+Rien n'est supprimé du dossier. Une allergie ou un antécédent saisi par erreur se retire avec « Retirer » : le motif est obligatoire, et l'entrée reste visible, barrée, avec la date, le motif et le nom de son auteur. Un consentement se révoque avec « Révoquer » et reste affiché comme « Révoqué ».
+
+### Archiver un dossier (dentiste et secrétaire)
+
+« Archiver le dossier » demande une confirmation. Un dossier archivé reste consultable, mais il passe définitivement en lecture seule : identité, coordonnées et dossier médical ne peuvent plus être modifiés. Il n'apparaît plus dans la liste, sauf si « Inclure les dossiers archivés » est coché.
 
 ## Choisir et changer son mot de passe
 

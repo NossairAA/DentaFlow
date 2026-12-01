@@ -5,6 +5,8 @@ import { Accueil } from './accueil/accueil';
 import { Connexion } from './identite/connexion';
 import { exigeAnonyme, exigeRole, exigeSession } from './identite/gardes';
 import { MotDePasse } from './identite/mot-de-passe';
+import { FichePatientPage } from './patients/fiche-patient';
+import { ListePatients } from './patients/liste-patients';
 import { Securite } from './identite/securite';
 
 /**
@@ -29,6 +31,18 @@ export const routes: Routes = [
     component: Securite,
     canActivate: [exigeSession],
     title: 'Double authentification | DentaFlow',
+  },
+  {
+    path: 'patients',
+    component: ListePatients,
+    canActivate: [exigeSession, exigeRole('DENTISTE', 'ASSISTANT', 'SECRETAIRE')],
+    title: 'Patients | DentaFlow',
+  },
+  {
+    path: 'patients/:id',
+    component: FichePatientPage,
+    canActivate: [exigeSession, exigeRole('DENTISTE', 'ASSISTANT', 'SECRETAIRE')],
+    title: 'Dossier patient | DentaFlow',
   },
   {
     path: 'administration/comptes',

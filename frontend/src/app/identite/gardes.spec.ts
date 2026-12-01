@@ -99,6 +99,8 @@ describe('Gardes de session', () => {
     await connecter(DENTISTE);
     expect(versChemin(verifier(exigeRole('ADMIN'), '/administration/comptes'))).toBe('/');
     expect(verifier(exigeRole('DENTISTE'), '/')).toBe(true);
+    expect(verifier(exigeRole('SECRETAIRE', 'DENTISTE'), '/patients')).toBe(true);
+    expect(versChemin(verifier(exigeRole('SECRETAIRE', 'ASSISTANT'), '/patients'))).toBe('/');
   });
 
   it('écarte un utilisateur connecté de la page de connexion', async () => {

@@ -6,7 +6,7 @@
 
 DentaFlow est un monolithe modulaire : une application Spring Boot, une base PostgreSQL, un JAR qui sert aussi le front Angular. Chaque domaine métier est un module Spring Modulith, c'est-à-dire un package de premier niveau sous `fr.dentaflow`. Le package racine d'un module est son API publique, ses sous-packages sont internes.
 
-Chaque module déclare la liste des modules dont il peut dépendre. Le test `ArchitectureModulesTest` échoue si un module accède aux classes internes d'un autre ou dépend d'un module non autorisé. Le module `audit` ne dépend que du module partagé `commun`. La documentation des modules est générée à chaque build par Spring Modulith.
+Chaque module déclare la liste des modules dont il peut dépendre. Le test `ArchitectureModulesTest` échoue si un module accède aux classes internes d'un autre ou dépend d'un module non autorisé. Le module `audit` ne dépend que du module partagé `commun`. Le module `patients` dépend d'`audit` et de l'API publique d'`identite`, pour connaître l'utilisateur connecté. `identite` ne dépend d'aucun module métier. La documentation des modules est générée à chaque build par Spring Modulith.
 
 ## Conventions vérifiées par test
 
@@ -46,9 +46,22 @@ Le test `JournalAuditIT` vérifie ces garanties sur PostgreSQL, y compris la dé
 
 Limite : le chaînage détecte une altération mais ne l'empêche pas. Un administrateur de la base peut réécrire toute la chaîne, ce qu'un ancrage externe des empreintes empêcherait.
 
+## Dossier patient
+
+Le module `patients` porte l'identité, les coordonnées et le dossier médical : antécédents, allergies et consentements.
+
+- **Deux ressources pour deux publics.** `GET /api/v1/patients/{id}` renvoie l'identité et les coordonnées au dentiste, à l'assistant et à la secrétaire. `GET /api/v1/patients/{id}/dossier-medical` renvoie le dossier médical au dentiste et à l'assistant seulement. La réponse destinée au secrétariat ne contient aucun champ médical : elle n'est pas filtrée, elle n'en a pas. L'administrateur reçoit 403 sur toutes les routes du module.
+- **Écriture médicale.** Seul le dentiste ajoute un antécédent, une allergie ou un consentement, contrôlé par `@PreAuthorize` sur chaque route.
+- **Audit de chaque accès.** Chaque lecture, recherche ou modification écrit une entrée dans le journal avec l'identifiant du patient. Une lecture est refusée si son entrée ne peut pas être écrite. Une modification est annulée avec elle. La recherche est journalisée sans le texte saisi.
+- **Rien n'est supprimé.** Un dossier s'archive et passe en lecture seule. Une allergie ou un antécédent se retire avec un motif, un consentement se révoque. L'entrée reste en base avec son auteur.
+- **Concurrence.** La modification de l'identité porte la version lue. Une version périmée est refusée avec le code `MODIFICATION_CONCURRENTE`. Un index unique partiel interdit deux allergies actives à la même substance.
+- **Recherche.** Par préfixe du nom ou du prénom, sur des colonnes normalisées par l'application, en minuscules et sans accents.
+
+Le module expose aux autres modules l'interface `RepertoirePatients`, qui ne renvoie qu'une identité courte. Les tests `PatientsIT` et `AuditPatientsIndisponibleIT` vérifient la matrice des rôles, l'absence de donnée médicale pour le secrétariat, l'audit de chaque accès et le refus d'une lecture quand le journal est indisponible.
+
 ## Base de données
 
-Deux rôles PostgreSQL : un propriétaire qui exécute les migrations Flyway, un rôle applicatif sans droit de modifier le schéma. Un test d'intégration vérifie que l'application ne peut ni créer ni modifier une table, ni supprimer un compte : un compte se désactive.
+Deux rôles PostgreSQL : un propriétaire qui exécute les migrations Flyway, un rôle applicatif sans droit de modifier le schéma. Un test d'intégration vérifie que l'application ne peut ni créer ni modifier une table, ni supprimer un compte ou une ligne du dossier patient : un compte se désactive, un dossier s'archive.
 
 <!--
 Brouillon à publier quand les modules contiennent leur code métier.
