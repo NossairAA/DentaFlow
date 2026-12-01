@@ -259,7 +259,7 @@
                         </goals>
                         <phase>generate-resources</phase>
                         <configuration>
-                            <arguments>ci --no-audit --no-fund</arguments>
+                            <arguments>ci --ignore-scripts --no-audit --no-fund</arguments>
                         </configuration>
                     </execution>
                     <execution>

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import fr.dentaflow.TestIntegration;
-import fr.dentaflow.identite.MfaDeTest;
+import fr.dentaflow.identite.MfaFictive;
 import fr.dentaflow.identite.Role;
 import fr.dentaflow.identite.domaine.Base32;
 import fr.dentaflow.identite.domaine.ChiffrementMfa;
@@ -77,7 +77,7 @@ class MfaIT extends TestIntegration {
     }
 
     private Utilisateur compteAvecMfa(Role role) {
-        return MfaDeTest.activer(compte(role).id(), utilisateurs, chiffrement, horloge);
+        return MfaFictive.activer(compte(role).id(), utilisateurs, chiffrement, horloge);
     }
 
     private static RequestPostProcessor avecCsrf() {
@@ -129,7 +129,8 @@ class MfaIT extends TestIntegration {
     }
 
     private MockHttpSession sessionComplete(Utilisateur compte) {
-        MvcTestResult resultat = secondFacteur(premierFacteur(compte), MfaDeTest.codeFrais(compte.id(), jdbc, horloge));
+        MvcTestResult resultat =
+                secondFacteur(premierFacteur(compte), MfaFictive.codeFrais(compte.id(), jdbc, horloge));
         assertThat(resultat).hasStatusOk();
         return (MockHttpSession) resultat.getRequest().getSession(false);
     }
@@ -328,7 +329,7 @@ class MfaIT extends TestIntegration {
                 .with(avecCsrf())
                 .with(depuisMonIp())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"code\": \"%s\"}".formatted(MfaDeTest.codeFrais(dentiste.id(), jdbc, horloge)))
+                .content("{\"code\": \"%s\"}".formatted(MfaFictive.codeFrais(dentiste.id(), jdbc, horloge)))
                 .exchange();
 
         assertThat(resultat).hasStatusOk();
@@ -354,7 +355,7 @@ class MfaIT extends TestIntegration {
     @Test
     void unCodeDejaAccepteNEstJamaisRejoue() {
         Utilisateur dentiste = compteAvecMfa(Role.DENTISTE);
-        String code = MfaDeTest.codeFrais(dentiste.id(), jdbc, horloge);
+        String code = MfaFictive.codeFrais(dentiste.id(), jdbc, horloge);
         assertThat(secondFacteur(premierFacteur(dentiste), code)).hasStatusOk();
 
         problemeAvecCode(
@@ -370,7 +371,7 @@ class MfaIT extends TestIntegration {
                 horloge.instant().minus(Duration.ofMinutes(5)).minusSeconds(1));
 
         problemeAvecCode(
-                secondFacteur(session, MfaDeTest.codeFrais(dentiste.id(), jdbc, horloge)),
+                secondFacteur(session, MfaFictive.codeFrais(dentiste.id(), jdbc, horloge)),
                 HttpStatus.UNAUTHORIZED,
                 "IDENTITE_NON_AUTHENTIFIE");
         assertThat(session.isInvalid()).isTrue();
@@ -415,7 +416,7 @@ class MfaIT extends TestIntegration {
             secondFacteur(session, "000000");
         }
 
-        assertThat(secondFacteur(session, MfaDeTest.codeFrais(dentiste.id(), jdbc, horloge)))
+        assertThat(secondFacteur(session, MfaFictive.codeFrais(dentiste.id(), jdbc, horloge)))
                 .hasStatusOk();
 
         assertThat(utilisateurs.findById(dentiste.id()).orElseThrow().echecsConsecutifs())
@@ -517,7 +518,7 @@ class MfaIT extends TestIntegration {
                 poster(
                         "/api/v1/mfa/desactivation",
                         session,
-                        "{\"code\": \"%s\"}".formatted(MfaDeTest.codeFrais(dentiste.id(), jdbc, horloge))),
+                        "{\"code\": \"%s\"}".formatted(MfaFictive.codeFrais(dentiste.id(), jdbc, horloge))),
                 HttpStatus.UNPROCESSABLE_CONTENT,
                 "IDENTITE_MFA_OBLIGATOIRE");
         assertThat(utilisateurs.findById(dentiste.id()).orElseThrow().mfaActive())

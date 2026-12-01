@@ -1,6 +1,6 @@
 package fr.dentaflow.agenda.web;
 
-import static fr.dentaflow.identite.SessionsDeTest.avecCsrf;
+import static fr.dentaflow.identite.SessionsFictives.avecCsrf;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -10,8 +10,8 @@ import com.jayway.jsonpath.JsonPath;
 import fr.dentaflow.TestIntegration;
 import fr.dentaflow.audit.JournalAudit;
 import fr.dentaflow.identite.Role;
-import fr.dentaflow.identite.SessionsDeTest;
-import fr.dentaflow.identite.SessionsDeTest.Connecte;
+import fr.dentaflow.identite.SessionsFictives;
+import fr.dentaflow.identite.SessionsFictives.Connecte;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import org.junit.jupiter.api.AfterEach;
@@ -53,7 +53,7 @@ class AuditAgendaIndisponibleIT extends TestIntegration {
 
     @Test
     void refuseLaLectureDeLAgendaEtDesRendezVousDUnPatientSiLAuditEchoue() throws Exception {
-        Connecte secretaire = new SessionsDeTest(mvc, contexte).ouvrir(Role.SECRETAIRE);
+        Connecte secretaire = new SessionsFictives(mvc, contexte).ouvrir(Role.SECRETAIRE);
         MvcTestResult cree = mvc.post()
                 .uri("/api/v1/patients")
                 .session(secretaire.session())

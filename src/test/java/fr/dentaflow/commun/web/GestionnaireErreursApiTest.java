@@ -114,9 +114,10 @@ class GestionnaireErreursApiTest {
                         .content("{\"nom\": \"\"}"))
                 .hasStatus(HttpStatus.BAD_REQUEST)
                 .bodyJson()
-                .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("REQUETE_INVALIDE"))
+                .hasPathSatisfying("$.code", code -> assertThat(code).asString().isEqualTo("REQUETE_INVALIDE"))
                 .hasPathSatisfying(
-                        "$.champs[0].champ", champ -> assertThat(champ).isEqualTo("nom"));
+                        "$.champs[0].champ",
+                        champ -> assertThat(champ).asString().isEqualTo("nom"));
     }
 
     @Test

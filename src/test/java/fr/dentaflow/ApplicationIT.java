@@ -24,7 +24,8 @@ class ApplicationIT extends TestIntegration {
                 .bodyJson()
                 .hasPathSatisfying("$.nom", nom -> assertThat(nom).asString().isEqualTo("DentaFlow"))
                 .hasPathSatisfying(
-                        "$.donneesFictives", fictif -> assertThat(fictif).isEqualTo(true));
+                        "$.donneesFictives",
+                        fictif -> assertThat(fictif).asBoolean().isTrue());
     }
 
     @Test
@@ -35,9 +36,10 @@ class ApplicationIT extends TestIntegration {
                 .hasStatus(HttpStatus.NOT_FOUND)
                 .hasContentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .bodyJson()
-                .hasPathSatisfying("$.code", code -> assertThat(code).isEqualTo("RESSOURCE_INTROUVABLE"))
+                .hasPathSatisfying("$.code", code -> assertThat(code).asString().isEqualTo("RESSOURCE_INTROUVABLE"))
                 .hasPathSatisfying(
-                        "$.detail", detail -> assertThat(detail).isEqualTo("La ressource demandée n'existe pas."));
+                        "$.detail",
+                        detail -> assertThat(detail).asString().isEqualTo("La ressource demandée n'existe pas."));
     }
 
     @Test
