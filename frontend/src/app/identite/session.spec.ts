@@ -1,7 +1,7 @@
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { SessionService, Utilisateur, messageErreur } from './session';
+import { SessionService, Utilisateur, codeErreur, messageErreur } from './session';
 
 const DENTISTE: Utilisateur = {
   id: '0192-dentiste',
@@ -9,6 +9,7 @@ const DENTISTE: Utilisateur = {
   nomAffiche: 'Dr Claire Fictive',
   role: 'DENTISTE',
   motDePasseProvisoire: false,
+  mfaActive: true,
 };
 
 describe('SessionService', () => {
@@ -50,10 +51,45 @@ describe('SessionService', () => {
       identifiant: 'dentiste.demo',
       motDePasse: 'phrase fictive',
     });
-    requete.flush({ authentifie: true, utilisateur: DENTISTE });
+    const etat = { authentifie: true, etape: 'COMPLETE', utilisateur: DENTISTE };
+    requete.flush(etat);
 
-    await expect(connexion).resolves.toEqual(DENTISTE);
+    await expect(connexion).resolves.toEqual(etat);
     expect(session.utilisateur()).toEqual(DENTISTE);
+    expect(session.etape()).toBe('COMPLETE');
+  });
+
+  it('attend le second facteur sans aucune donnée du compte, puis ouvre la session', async () => {
+    const connexion = session.connecter('dentiste.demo', 'phrase fictive');
+    http
+      .expectOne('/api/v1/session')
+      .flush({ authentifie: false, etape: 'MFA_A_VERIFIER', utilisateur: null });
+    await connexion;
+
+    expect(session.connecte()).toBe(false);
+    expect(session.etape()).toBe('MFA_A_VERIFIER');
+
+    const verification = session.verifierCode('123456');
+    const requete = http.expectOne('/api/v1/session/verification-mfa');
+    expect(requete.request.method).toBe('POST');
+    expect(requete.request.body).toEqual({ code: '123456' });
+    requete.flush({ authentifie: true, etape: 'COMPLETE', utilisateur: DENTISTE });
+    await verification;
+
+    expect(session.utilisateur()).toEqual(DENTISTE);
+    expect(session.mfaAConfigurer()).toBe(false);
+  });
+
+  it('signale une double authentification imposée et pas encore active', async () => {
+    const chargement = session.charger();
+    http.expectOne('/api/v1/session').flush({
+      authentifie: true,
+      etape: 'MFA_A_CONFIGURER',
+      utilisateur: { ...DENTISTE, mfaActive: false },
+    });
+    await chargement;
+
+    expect(session.mfaAConfigurer()).toBe(true);
   });
 
   it('change le mot de passe et met à jour l’utilisateur', async () => {
@@ -77,6 +113,19 @@ describe('SessionService', () => {
     await deconnexion;
 
     expect(session.connecte()).toBe(false);
+    expect(session.etape()).toBeNull();
+  });
+});
+
+describe('codeErreur', () => {
+  it('lit le code stable d’un ProblemDetail', () => {
+    const erreur = new HttpErrorResponse({
+      status: 401,
+      error: { code: 'IDENTITE_CODE_MFA_INVALIDE' },
+    });
+    expect(codeErreur(erreur)).toBe('IDENTITE_CODE_MFA_INVALIDE');
+    expect(codeErreur(new HttpErrorResponse({ status: 0 }))).toBeNull();
+    expect(codeErreur(new Error('x'))).toBeNull();
   });
 });
 

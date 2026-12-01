@@ -112,6 +112,19 @@ export class Comptes {
     );
   }
 
+  protected reinitialiserDoubleAuthentification(compte: Compte): void {
+    void this.executer(
+      this.comptes.reinitialiserDoubleAuthentification(compte.id),
+      'La double authentification n’a pas pu être réinitialisée.',
+      `Double authentification de ${compte.identifiant} réinitialisée. Ses sessions ouvertes sont fermées.`,
+    );
+  }
+
+  /** Le dentiste et l'administrateur doivent activer la double authentification. */
+  protected mfaImposee(compte: Compte): boolean {
+    return compte.role === 'DENTISTE' || compte.role === 'ADMIN';
+  }
+
   protected preparerReinitialisation(compte: Compte): void {
     this.reinitialisation.reset();
     this.compteAReinitialiser.set(compte);

@@ -27,10 +27,10 @@ Chaque compte a un seul rôle.
 
 | Rôle | Accès actuel |
 | --- | --- |
-| Dentiste | Accueil, changement de son mot de passe |
-| Assistant dentaire | Accueil, changement de son mot de passe |
-| Secrétaire | Accueil, changement de son mot de passe |
-| Administrateur | Gestion des comptes du cabinet, journal d'audit, changement de son mot de passe. Aucun accès aux données de santé |
+| Dentiste | Accueil, mot de passe, double authentification obligatoire |
+| Assistant dentaire | Accueil, mot de passe, double authentification facultative |
+| Secrétaire | Accueil, mot de passe, double authentification facultative |
+| Administrateur | Gestion des comptes du cabinet, journal d'audit, mot de passe, double authentification obligatoire. Aucun accès aux données de santé |
 
 Les écrans métier (patients, agenda, soins, facturation) seront ajoutés au fil des versions.
 
@@ -38,11 +38,14 @@ Les écrans métier (patients, agenda, soins, facturation) seront ajoutés au fi
 
 Toutes les pages demandent une connexion. Saisissez votre identifiant et votre mot de passe, puis choisissez « Se connecter ». L'identifiant ne tient pas compte des majuscules.
 
+Si votre compte a activé la double authentification, l'écran « Vérification en deux étapes » demande ensuite le code à six chiffres affiché par votre application d'authentification. Sans votre téléphone, choisissez « Utiliser un code de secours » et saisissez l'un de vos codes de secours. Vous avez 5 minutes pour saisir le code. « Changer de compte » abandonne la connexion en cours.
+
 En cas d'erreur, le message est volontairement le même dans tous les cas : identifiant inconnu, mot de passe incorrect ou compte verrouillé. Il ne révèle rien sur l'existence d'un compte.
 
-- Après 5 mots de passe incorrects de suite, le compte est verrouillé pendant 15 minutes. Un administrateur peut le déverrouiller plus tôt.
+- Après 5 mots de passe ou codes incorrects de suite, le compte est verrouillé pendant 15 minutes. Se reconnecter avec le mot de passe ne remet pas ce compteur à zéro : seul un code correct le fait. Un administrateur peut déverrouiller le compte plus tôt.
+- Un code déjà utilisé n'est jamais accepté une seconde fois. Attendez le code suivant de l'application.
 - Après de nombreux échecs depuis le même poste, les connexions sont refusées pendant quelques minutes.
-- La session se ferme après 30 minutes sans activité, et au plus tard 10 heures après la connexion. Elle se ferme aussi si un administrateur désactive votre compte, change votre rôle ou réinitialise votre mot de passe. L'application vous ramène alors à la connexion avec un message.
+- La session se ferme après 30 minutes sans activité, et au plus tard 10 heures après la connexion. Elle se ferme aussi si un administrateur désactive votre compte, change votre rôle ou réinitialise votre mot de passe ou votre double authentification. L'application vous ramène alors à la connexion avec un message.
 
 Pour quitter, choisissez « Se déconnecter » sous votre nom, dans la barre latérale.
 
@@ -65,6 +68,24 @@ Règles d'un mot de passe :
 
 Changer de mot de passe ferme vos autres sessions ouvertes.
 
+## Double authentification
+
+Choisissez « Double authentification » dans le menu. Elle est obligatoire pour le dentiste et l'administrateur : à leur première connexion, l'application ouvre directement cette page et ne donne accès à rien d'autre avant l'activation. Elle est facultative pour l'assistant dentaire et la secrétaire.
+
+Pour l'activer :
+
+1. Choisissez « Activer la double authentification ».
+2. Scannez le QR code avec une application d'authentification, par exemple Google Authenticator, Microsoft Authenticator ou FreeOTP. Vous pouvez aussi saisir la clé affichée sous le QR code.
+3. Saisissez le code à six chiffres affiché par l'application, puis choisissez « Confirmer l'activation ».
+4. Notez les dix codes de secours affichés, hors de votre téléphone. Chacun permet une seule connexion sans l'application. Ils ne seront plus jamais affichés. Choisissez « J'ai conservé mes codes ».
+
+Une fois la double authentification active, la page indique le nombre de codes de secours restants. Avec un code de l'application, vous pouvez :
+
+- **Régénérer les codes de secours** : dix nouveaux codes remplacent les anciens, qui ne fonctionnent plus.
+- **Désactiver** la double authentification, seulement si votre rôle ne l'impose pas.
+
+Activer ou désactiver la double authentification ferme vos autres sessions ouvertes. Si vous perdez votre téléphone et vos codes de secours, demandez à un administrateur de réinitialiser votre double authentification.
+
 ## Gérer les comptes (administrateur)
 
 Choisissez « Comptes » dans le menu. Le tableau liste les comptes du cabinet, triés par identifiant, avec leur état sous forme de pastilles de couleur : actif en vert, désactivé en gris, verrouillé en rouge, mot de passe provisoire en orange.
@@ -74,19 +95,22 @@ Choisissez « Comptes » dans le menu. Le tableau liste les comptes du cabinet, 
 - **Désactiver ou réactiver** : un compte désactivé ne peut plus se connecter et ses sessions sont fermées. Aucun compte n'est supprimé.
 - **Déverrouiller** : lève un verrouillage après des échecs de connexion.
 - **Réinitialiser le mot de passe** : fixe un nouveau mot de passe provisoire, par exemple après un oubli.
+- **Réinitialiser la double authentification** : retire la double authentification d'un compte, par exemple après la perte d'un téléphone. Ses sessions sont fermées. Si son rôle l'impose, le titulaire l'active de nouveau à sa prochaine connexion.
 
-Un administrateur ne peut ni changer son propre rôle, ni désactiver son propre compte.
+La colonne « État » indique aussi « Double authentification » en vert quand elle est active, ou « Double authentification à activer » en orange pour un dentiste ou un administrateur qui ne l'a pas encore activée.
+
+Un administrateur ne peut ni changer son propre rôle, ni désactiver son propre compte, ni réinitialiser sa propre double authentification.
 
 ## Consulter le journal d'audit (administrateur)
 
-Choisissez « Journal d'audit » dans le menu. Le journal trace les connexions et les actions sensibles : connexions réussies ou refusées, verrouillages, déconnexions, changements de mot de passe et toutes les actions sur les comptes. Il ne contient jamais de mot de passe.
+Choisissez « Journal d'audit » dans le menu. Le journal trace les connexions et les actions sensibles : mots de passe vérifiés, connexions réussies ou refusées, verrouillages, déconnexions, changements de mot de passe, activation, désactivation et réinitialisation de la double authentification, régénération des codes de secours et toutes les actions sur les comptes. Une connexion réussie précise si le second facteur était un code de l'application ou un code de secours. Il ne contient jamais de mot de passe.
 
 Le tableau présente les entrées de la plus récente à la plus ancienne, par pages de 50 :
 
 - le numéro de l'entrée et la date, à l'heure de Paris,
 - l'utilisateur et son rôle au moment de l'action, ou « Anonyme » pour une tentative de connexion,
 - l'action et le compte concerné, désigné par la fin de son identifiant technique,
-- le résultat, « Succès » en vert ou « Échec » en rouge, avec sa cause : compte inconnu, mot de passe incorrect, compte verrouillé ou désactivé,
+- le résultat, « Succès » en vert ou « Échec » en rouge, avec sa cause : compte inconnu, mot de passe incorrect, code de vérification incorrect, compte verrouillé ou désactivé,
 - l'adresse IP du poste.
 
 Personne ne peut modifier ni effacer une entrée depuis l'application. Le bouton « Vérifier l'intégrité » recalcule l'empreinte de chaque entrée et contrôle qu'elle est bien reliée à la précédente. Le bilan indique soit un journal intègre et le nombre d'entrées vérifiées, soit le numéro de la première entrée altérée.

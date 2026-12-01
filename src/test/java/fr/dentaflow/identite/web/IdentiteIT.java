@@ -3,7 +3,9 @@ package fr.dentaflow.identite.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import fr.dentaflow.TestIntegration;
+import fr.dentaflow.identite.MfaDeTest;
 import fr.dentaflow.identite.Role;
+import fr.dentaflow.identite.domaine.ChiffrementMfa;
 import fr.dentaflow.identite.domaine.IdentifiantConnexion;
 import fr.dentaflow.identite.domaine.Utilisateur;
 import fr.dentaflow.identite.domaine.UtilisateurRepository;
@@ -47,6 +49,9 @@ class IdentiteIT extends TestIntegration {
 
     @Autowired
     PasswordEncoder encodeur;
+
+    @Autowired
+    ChiffrementMfa chiffrement;
 
     @Autowired
     Clock horloge;
@@ -103,10 +108,31 @@ class IdentiteIT extends TestIntegration {
                 .exchange();
     }
 
+    /**
+     * Session complète. Un administrateur ou un dentiste active d'abord la double authentification,
+     * imposée par son rôle, puis donne son code après le mot de passe.
+     */
     private MockHttpSession session(Utilisateur compte) {
+        boolean mfa = compte.role().doubleAuthentificationObligatoire() && !compte.motDePasseProvisoire();
+        if (mfa) {
+            MfaDeTest.activer(compte.id(), utilisateurs, chiffrement, horloge);
+        }
         MvcTestResult resultat = connexion(compte.identifiant().valeur(), MOT_DE_PASSE);
         assertThat(resultat).hasStatusOk();
-        return (MockHttpSession) resultat.getRequest().getSession(false);
+        MockHttpSession session = (MockHttpSession) resultat.getRequest().getSession(false);
+        if (!mfa) {
+            return session;
+        }
+        MvcTestResult second = mvc.post()
+                .uri("/api/v1/session/verification-mfa")
+                .session(session)
+                .with(avecCsrf())
+                .with(depuis(ip))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\": \"%s\"}".formatted(MfaDeTest.codeFrais(compte.id(), jdbc, horloge)))
+                .exchange();
+        assertThat(second).hasStatusOk();
+        return (MockHttpSession) second.getRequest().getSession(false);
     }
 
     private static void problemeAvecCode(MvcTestResult resultat, HttpStatus statut, String code) {

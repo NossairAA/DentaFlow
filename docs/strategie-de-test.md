@@ -14,9 +14,10 @@ DentaFlow teste chaque niveau avec l'outil adapté, et mesure la qualité des te
 | Inviolabilité | PostgreSQL, connexion directe du propriétaire | Le journal d'audit refuse toute modification, et une altération faite en contournant le déclencheur est détectée par la vérification de la chaîne | [`JournalAuditIT`](../src/test/java/fr/dentaflow/audit/JournalAuditIT.java) |
 | Intégration | Spring Boot Test, Testcontainers | Application complète sur un vrai PostgreSQL, avec les droits réels | [`RolesBaseDeDonneesIT`](../src/test/java/fr/dentaflow/RolesBaseDeDonneesIT.java) |
 | Sécurité | `MockMvcTester`, PostgreSQL | Chaque refus, pas seulement les accès permis : CSRF, session, verrouillage, rôles, révocation, en-têtes | [`IdentiteIT`](../src/test/java/fr/dentaflow/identite/web/IdentiteIT.java) |
+| Double authentification | `MockMvcTester`, PostgreSQL, vecteurs des RFC 6238 et 4648 | Connexion en deux étapes, anti-rejeu, verrouillage par codes faux, codes de secours, chiffrement du secret, réinitialisation | [`MfaIT`](../src/test/java/fr/dentaflow/identite/web/MfaIT.java), [`TotpTest`](../src/test/java/fr/dentaflow/identite/domaine/TotpTest.java) |
 | Mutation | PIT | Force des tests : chaque mutation du code doit faire échouer un test | configuration dans [`pom.xml`](../pom.xml) |
 | Front unitaire | Vitest | Composants Angular et appels HTTP simulés | [`app.spec.ts`](../frontend/src/app/app.spec.ts) |
-| Bout en bout | Playwright | Le JAR réel, son front et PostgreSQL, dans un navigateur | [`connexion.e2e.ts`](../frontend/e2e/connexion.e2e.ts) |
+| Bout en bout | Playwright | Le JAR réel, son front et PostgreSQL, dans un navigateur | [`connexion.e2e.ts`](../frontend/e2e/connexion.e2e.ts), [`double-authentification.e2e.ts`](../frontend/e2e/double-authentification.e2e.ts) |
 | Accessibilité | axe-core | Aucune violation WCAG 2.1 A et AA détectable automatiquement | [`accessibilite.e2e.ts`](../frontend/e2e/accessibilite.e2e.ts) |
 
 ## Seuils bloquants
@@ -44,7 +45,7 @@ Les tests d'intégration envoient le jeton CSRF comme Angular : un cookie `XSRF-
 | --- | --- |
 | Build et tests | Front (ESLint, Prettier, Vitest, build), tests unitaires et d'intégration, Modulith, ArchUnit, Spotless, JaCoCo. Rapport des tests publié sur la pull request |
 | Tests de mutation | PIT avec seuil, rapport HTML publié |
-| Tests de bout en bout | JAR et PostgreSQL démarrés avec des comptes de démonstration éphémères, Playwright et axe, rapport publié |
+| Tests de bout en bout | JAR et PostgreSQL démarrés avec des comptes de démonstration, une clé de double authentification et un secret TOTP éphémères, Playwright et axe, rapport publié. Les tests calculent les codes TOTP et ne réutilisent jamais un pas déjà accepté pour un compte |
 | SonarQube Cloud | Analyse statique et porte qualité, active dès que le jeton d'analyse est configuré |
 | Recherche de secrets | gitleaks sur tout l'historique |
 | CodeQL | Analyse de sécurité du Java, du TypeScript et des workflows |

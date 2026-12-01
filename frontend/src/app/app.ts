@@ -35,6 +35,7 @@ export class App {
   private readonly router = inject(Router);
 
   protected readonly utilisateur = this.session.utilisateur;
+  protected readonly mfaAConfigurer = this.session.mfaAConfigurer;
   protected readonly libelleRole = computed(() => {
     const utilisateur = this.utilisateur();
     return utilisateur ? LIBELLES_ROLES[utilisateur.role] : '';

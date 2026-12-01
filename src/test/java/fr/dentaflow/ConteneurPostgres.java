@@ -28,6 +28,9 @@ public final class ConteneurPostgres {
                     MountableFile.forHostPath("docker/postgres/initialisation/01-roles-et-base.sh", 0755),
                     "/docker-entrypoint-initdb.d/01-roles-et-base.sh");
 
+    /** Clé de double authentification tirée au hasard pour chaque exécution des tests. */
+    private static final String CLE_MFA = cleMfaAleatoire();
+
     static {
         POSTGRES.start();
     }
@@ -42,6 +45,13 @@ public final class ConteneurPostgres {
         registre.add("spring.flyway.user", () -> ROLE_PROPRIETAIRE);
         registre.add("spring.flyway.password", () -> MDP_PROPRIETAIRE);
         registre.add("spring.flyway.placeholders.roleApplicatif", () -> ROLE_APPLICATIF);
+        registre.add("dentaflow.securite.mfa-cle", () -> CLE_MFA);
+    }
+
+    private static String cleMfaAleatoire() {
+        byte[] cle = new byte[32];
+        new java.security.SecureRandom().nextBytes(cle);
+        return java.util.Base64.getEncoder().encodeToString(cle);
     }
 
     /** Connexion directe avec le rôle propriétaire, pour simuler un accès hors de l'application. */

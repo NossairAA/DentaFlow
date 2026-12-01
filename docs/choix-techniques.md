@@ -11,6 +11,7 @@ Chaque décision importante du projet est écrite avec son contexte. Cette page 
 | Tests | PostgreSQL réel avec Testcontainers | Base en mémoire | Mêmes contraintes et mêmes droits qu'en production | Docker requis pour les tests |
 | Authentification | Session côté serveur, cookie `HttpOnly`, CSRF par cookie `XSRF-TOKEN` | Jeton JWT stocké dans le navigateur | Révocation immédiate, cookie inaccessible au JavaScript, une seule origine | État de session côté serveur |
 | Mots de passe | Argon2id, paramètres OWASP, préfixe d'algorithme | bcrypt | Résistant aux attaques par GPU, algorithme remplaçable sans migration | Environ 19 Mio de mémoire par vérification |
+| Double authentification | TOTP RFC 6238 implémenté dans le projet, secret chiffré en AES-256-GCM, codes de secours en HMAC-SHA256 | Bibliothèque TOTP tierce, support MFA de Spring Security 7 | Spring Security 7 ne fournit pas TOTP. Une centaine de lignes testées sur les vecteurs de la RFC, sans dépendance peu maintenue | Une clé maîtresse à fournir et à conserver |
 | Révocation des sessions | Version de sécurité du compte vérifiée à chaque requête d'API | Attendre l'expiration | Un compte désactivé ou modifié perd l'accès immédiatement | Une lecture en base par requête |
 | Rôles | Un seul rôle par compte | Rôles cumulables | L'administrateur ne peut pas cumuler un accès aux données de santé | Deux comptes pour une personne à deux fonctions |
 

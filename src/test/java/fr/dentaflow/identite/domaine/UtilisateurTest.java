@@ -233,7 +233,7 @@ class UtilisateurTest {
 
         assertThat(connecte)
                 .isEqualTo(new UtilisateurConnecte(
-                        compte.id(), "claire.martin", "Dr Claire Fictive", Role.DENTISTE, true, 1));
+                        compte.id(), "claire.martin", "Dr Claire Fictive", Role.DENTISTE, true, false, 1));
     }
 
     @Test
@@ -241,5 +241,113 @@ class UtilisateurTest {
         assertThat(new EtatSecurite(true, 3).autorise(3)).isTrue();
         assertThat(new EtatSecurite(true, 3).autorise(2)).isFalse();
         assertThat(new EtatSecurite(false, 3).autorise(3)).isFalse();
+    }
+
+    // Double authentification
+
+    private static final byte[] SECRET_CHIFFRE = {1, 2, 3};
+
+    @Test
+    void activerLaDoubleAuthentificationRevoqueLesSessionsEtInterditLeRejeuDuCodeDeConfirmation() {
+        Utilisateur compte = compte();
+
+        compte.activerMfa(SECRET_CHIFFRE, 100, T0.plusSeconds(1));
+
+        assertThat(compte.mfaActive()).isTrue();
+        assertThat(compte.versionSecurite()).isEqualTo(1);
+        assertThat(compte.modifieLe()).isEqualTo(T0.plusSeconds(1));
+        assertThat(compte.secretTotpChiffre()).isEqualTo(SECRET_CHIFFRE).isNotSameAs(compte.secretTotpChiffre());
+        assertThat(compte.versConnecte().mfaActive()).isTrue();
+        assertThat(compte.accepterPasTotp(100)).isFalse();
+        assertThat(compte.accepterPasTotp(99)).isFalse();
+        assertThat(compte.accepterPasTotp(101)).isTrue();
+        assertThat(compte.totpDernierPas()).isEqualTo(101);
+    }
+
+    @Test
+    void refuseUneSecondeActivation() {
+        Utilisateur compte = compte();
+        compte.activerMfa(SECRET_CHIFFRE, 100, T0);
+
+        assertThatThrownBy(() -> compte.activerMfa(SECRET_CHIFFRE, 200, T0))
+                .isInstanceOf(RegleMetierException.class)
+                .extracting("code")
+                .isEqualTo("IDENTITE_MFA_DEJA_ACTIVE");
+    }
+
+    @Test
+    void sansDoubleAuthentificationLePremierPasEstAccepte() {
+        Utilisateur compte = compte();
+
+        assertThat(compte.mfaActive()).isFalse();
+        assertThat(compte.secretTotpChiffre()).isNull();
+        assertThat(compte.accepterPasTotp(0)).isTrue();
+    }
+
+    @Test
+    void unDentisteNePeutPasDesactiverSaDoubleAuthentification() {
+        Utilisateur compte = compte();
+        compte.activerMfa(SECRET_CHIFFRE, 100, T0);
+
+        assertThatThrownBy(() -> compte.desactiverMfa(T0))
+                .isInstanceOf(RegleMetierException.class)
+                .extracting("code")
+                .isEqualTo("IDENTITE_MFA_OBLIGATOIRE");
+        assertThat(compte.mfaActive()).isTrue();
+    }
+
+    @Test
+    void uneSecretaireDesactiveSaDoubleAuthentification() {
+        Utilisateur compte = Utilisateur.creer(
+                new IdentifiantConnexion("lea.fictive"), "Léa", Role.SECRETAIRE, "{argon2}e1", false, T0);
+        compte.activerMfa(SECRET_CHIFFRE, 100, T0);
+
+        compte.desactiverMfa(T0.plusSeconds(5));
+
+        assertThat(compte.mfaActive()).isFalse();
+        assertThat(compte.totpDernierPas()).isNull();
+        assertThat(compte.versionSecurite()).isEqualTo(2);
+        compte.desactiverMfa(T0.plusSeconds(6));
+        assertThat(compte.versionSecurite()).isEqualTo(2);
+    }
+
+    @Test
+    void lAdministrateurReinitialiseLaDoubleAuthentificationDUnAutreCompte() {
+        Utilisateur compte = compte();
+        compte.activerMfa(SECRET_CHIFFRE, 100, T0);
+
+        compte.reinitialiserMfa(ADMIN, T0.plusSeconds(5));
+
+        assertThat(compte.mfaActive()).isFalse();
+        assertThat(compte.versionSecurite()).isEqualTo(2);
+        assertThat(compte.modifieLe()).isEqualTo(T0.plusSeconds(5));
+        assertThatThrownBy(() -> compte.reinitialiserMfa(compte.id(), T0))
+                .isInstanceOf(RegleMetierException.class)
+                .extracting("code")
+                .isEqualTo("IDENTITE_AUTO_MODIFICATION_INTERDITE");
+    }
+
+    @Test
+    void unCodeFauxQuiVerrouilleRevoqueAussiLesSessions() {
+        Utilisateur compte = compte();
+        for (int i = 0; i < 4; i++) {
+            assertThat(compte.enregistrerEchecSecondFacteur(T0)).isFalse();
+        }
+        assertThat(compte.versionSecurite()).isZero();
+
+        assertThat(compte.enregistrerEchecSecondFacteur(T0)).isTrue();
+
+        assertThat(compte.estVerrouille(T0)).isTrue();
+        assertThat(compte.versionSecurite()).isEqualTo(1);
+        assertThat(compte.enregistrerEchecSecondFacteur(T0)).isFalse();
+        assertThat(compte.versionSecurite()).isEqualTo(1);
+    }
+
+    @Test
+    void seulsLeDentisteEtLAdministrateurDoiventActiverLaDoubleAuthentification() {
+        assertThat(Role.values())
+                .filteredOn(Role::doubleAuthentificationObligatoire)
+                .containsExactlyInAnyOrder(Role.DENTISTE, Role.ADMIN);
+        assertThat(compte().versConnecte().mfaAConfigurer()).isTrue();
     }
 }

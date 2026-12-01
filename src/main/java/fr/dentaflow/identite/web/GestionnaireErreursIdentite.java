@@ -1,8 +1,11 @@
 package fr.dentaflow.identite.web;
 
+import fr.dentaflow.identite.application.CodeMfaInvalideException;
 import fr.dentaflow.identite.application.IdentifiantsInvalidesException;
 import fr.dentaflow.identite.application.TropDeTentativesException;
 import fr.dentaflow.identite.infrastructure.ReponsesSecurite;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
@@ -27,6 +30,25 @@ class GestionnaireErreursIdentite {
     @ExceptionHandler(IdentifiantsInvalidesException.class)
     ProblemDetail identifiantsInvalides() {
         return ReponsesSecurite.identifiantsInvalides();
+    }
+
+    /**
+     * Code faux au second facteur. Si ce code a verrouillé le compte, la session intermédiaire est
+     * fermée tout de suite et la réponse est celle d'un échec de connexion : il faut recommencer.
+     */
+    @ExceptionHandler(CodeMfaInvalideException.class)
+    ProblemDetail codeMfaInvalide(CodeMfaInvalideException erreur, HttpServletRequest requete) {
+        if (erreur.compteVerrouille()) {
+            HttpSession session = requete.getSession(false);
+            if (session != null) {
+                session.invalidate();
+            }
+            SecurityContextHolder.getContextHolderStrategy().clearContext();
+            return ReponsesSecurite.identifiantsInvalides();
+        }
+        ProblemDetail probleme = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, erreur.getMessage());
+        probleme.setProperty("code", CodeMfaInvalideException.CODE);
+        return probleme;
     }
 
     @ExceptionHandler(TropDeTentativesException.class)

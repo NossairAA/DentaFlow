@@ -89,7 +89,14 @@ dentaflow:
     duree-maximale-session: 10h
     echecs-max-par-ip: 30
     fenetre-par-ip: 15m
+    # Clé maîtresse de la double authentification : 32 octets aléatoires en Base64 (openssl rand -base64 32).
+    # Obligatoire, le démarrage échoue sans elle. Ne jamais la changer sans réinitialiser les comptes (ADR-0014).
+    mfa-cle: ${DENTAFLOW_MFA_CLE:}
+    # Délai pour saisir le code TOTP après le mot de passe.
+    duree-etape-mfa: 5m
   demo:
     # Comptes fictifs, un par rôle, avec le mot de passe de DENTAFLOW_DEMO_MOT_DE_PASSE.
     actif: ${DENTAFLOW_DEMO_ACTIF:false}
     mot-de-passe: ${DENTAFLOW_DEMO_MOT_DE_PASSE:}
+    # Secret TOTP en Base32 donné à dentiste.demo et admin.demo. Sans lui, ils s'enrôlent à leur première connexion.
+    secret-totp: ${DENTAFLOW_DEMO_SECRET_TOTP:}

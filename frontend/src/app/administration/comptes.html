@@ -69,6 +69,13 @@
                   @if (compte.motDePasseProvisoire) {
                     <li class="etiquette etiquette-avertissement">Mot de passe provisoire</li>
                   }
+                  @if (compte.mfaActive) {
+                    <li class="etiquette etiquette-succes">Double authentification</li>
+                  } @else if (mfaImposee(compte)) {
+                    <li class="etiquette etiquette-avertissement">
+                      Double authentification à activer
+                    </li>
+                  }
                 </ul>
               </td>
               <td>
@@ -92,6 +99,17 @@
                       >
                         Déverrouiller
                         <span class="visuellement-cache">{{ compte.identifiant }}</span>
+                      </button>
+                    }
+                    @if (compte.mfaActive) {
+                      <button
+                        type="button"
+                        class="bouton bouton-petit"
+                        [disabled]="enCours()"
+                        (click)="reinitialiserDoubleAuthentification(compte)"
+                      >
+                        Réinitialiser la double authentification
+                        <span class="visuellement-cache">de {{ compte.identifiant }}</span>
                       </button>
                     }
                     <button

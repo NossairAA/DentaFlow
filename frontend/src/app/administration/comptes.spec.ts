@@ -13,6 +13,7 @@ const ASSISTANT: Compte = {
   actif: true,
   verrouille: true,
   motDePasseProvisoire: false,
+  mfaActive: false,
   creeLe: '2026-11-30T08:00:00Z',
 };
 

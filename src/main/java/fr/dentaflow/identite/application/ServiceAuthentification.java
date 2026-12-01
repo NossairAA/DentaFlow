@@ -27,6 +27,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  *   <li>Le mot de passe est vérifié hors transaction. Seule la mise à jour du compteur d'échecs
  *       verrouille la ligne, brièvement, pour que deux échecs simultanés soient bien comptés.
  *   <li>Une empreinte calculée avec d'anciens paramètres est recalculée à la connexion.
+ *   <li>Sur un compte à double authentification, le mot de passe n'est que le premier facteur : le
+ *       compteur d'échecs n'est remis à zéro qu'après le second (ADR-0014). Sinon, un attaquant qui
+ *       connaît le mot de passe pourrait essayer des codes sans fin, en se reconnectant tous les
+ *       quatre essais.
  * </ul>
  *
  * <p>Les événements sont journalisés sans mot de passe ni identifiant saisi, dans les logs et dans
@@ -129,23 +133,30 @@ public class ServiceAuthentification {
             if (!aJour.actif() || aJour.estVerrouille(maintenant)) {
                 throw new IdentifiantsInvalidesException();
             }
-            aJour.enregistrerSucces();
+            if (!aJour.mfaActive()) {
+                aJour.enregistrerSucces();
+            }
             if (encodeur.upgradeEncoding(aJour.empreinteMotDePasse())) {
                 aJour.rehacher(encodeur.encode(motDePasse));
             }
             UtilisateurConnecte resultat = aJour.versConnecte();
-            journal.enregistrerDansLaTransaction(EvenementAudit.succes("CONNEXION_REUSSIE")
+            journal.enregistrerDansLaTransaction(EvenementAudit.succes(evenementDeSucces(resultat))
                     .par(resultat.commeActeur())
                     .sur(RESSOURCE_COMPTE, resultat.id())
                     .depuis(adresseIp));
             return resultat;
         });
         LOG.atInfo()
-                .addKeyValue("evenement", "CONNEXION_REUSSIE")
+                .addKeyValue("evenement", evenementDeSucces(connecte))
                 .addKeyValue("utilisateurId", connecte.id())
                 .addKeyValue("ip", adresseIp)
-                .log("Connexion réussie");
+                .log(connecte.mfaActive() ? "Mot de passe vérifié, second facteur attendu" : "Connexion réussie");
         return connecte;
+    }
+
+    /** La connexion n'est réussie qu'après le second facteur, s'il est actif. */
+    private static String evenementDeSucces(UtilisateurConnecte utilisateur) {
+        return utilisateur.mfaActive() ? "PREMIER_FACTEUR_VALIDE" : "CONNEXION_REUSSIE";
     }
 
     /** Tentative anonyme : l'acteur est inconnu, le compte visé l'est parfois. */

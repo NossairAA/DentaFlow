@@ -23,7 +23,7 @@
 
     @if (utilisateur(); as moi) {
       <nav class="navigation" aria-label="Navigation principale">
-        @if (!moi.motDePasseProvisoire) {
+        @if (!moi.motDePasseProvisoire && !mfaAConfigurer()) {
           <a
             routerLink="/"
             routerLinkActive="actif"
@@ -66,6 +66,15 @@
               <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
             </svg>
             Mot de passe
+          </a>
+        }
+        @if (!moi.motDePasseProvisoire) {
+          <a routerLink="/securite" routerLinkActive="actif" ariaCurrentWhenActive="page">
+            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="7" y="2.5" width="10" height="19" rx="2" />
+              <path d="M10.5 18.5h3M9.5 9.5l2 2 3.5-3.5" />
+            </svg>
+            Double authentification
           </a>
         }
       </nav>
