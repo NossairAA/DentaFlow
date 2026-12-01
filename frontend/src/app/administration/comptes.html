@@ -1,6 +1,9 @@
-<section class="carte" aria-labelledby="titre-comptes">
+<div class="entete-page">
   <h2 id="titre-comptes">Comptes du cabinet</h2>
+  <p>Comptes du personnel, rôles et état des accès.</p>
+</div>
 
+<section class="carte carte-tableau" aria-labelledby="titre-comptes">
   <div aria-live="polite">
     @if (message(); as texte) {
       <p class="message message-succes" role="status">{{ texte }}</p>
@@ -53,14 +56,18 @@
               </td>
               <td>
                 <ul class="etiquettes">
-                  <li [class]="compte.actif ? 'etiquette' : 'etiquette etiquette-alerte'">
+                  <li
+                    [class]="
+                      compte.actif ? 'etiquette etiquette-succes' : 'etiquette etiquette-neutre'
+                    "
+                  >
                     {{ compte.actif ? 'Actif' : 'Désactivé' }}
                   </li>
                   @if (compte.verrouille) {
                     <li class="etiquette etiquette-alerte">Verrouillé</li>
                   }
                   @if (compte.motDePasseProvisoire) {
-                    <li class="etiquette">Mot de passe provisoire</li>
+                    <li class="etiquette etiquette-avertissement">Mot de passe provisoire</li>
                   }
                 </ul>
               </td>
@@ -69,7 +76,7 @@
                   @if (compte.id !== moi()) {
                     <button
                       type="button"
-                      class="bouton"
+                      class="bouton bouton-petit"
                       [disabled]="enCours()"
                       (click)="basculerActivation(compte)"
                     >
@@ -79,7 +86,7 @@
                     @if (compte.verrouille) {
                       <button
                         type="button"
-                        class="bouton"
+                        class="bouton bouton-petit"
                         [disabled]="enCours()"
                         (click)="deverrouiller(compte)"
                       >
@@ -89,7 +96,7 @@
                     }
                     <button
                       type="button"
-                      class="bouton"
+                      class="bouton bouton-petit"
                       [disabled]="enCours()"
                       (click)="preparerReinitialisation(compte)"
                     >

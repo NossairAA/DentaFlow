@@ -1,5 +1,6 @@
-<section class="carte carte-etroite" aria-labelledby="titre-connexion">
+<section class="carte carte-etroite carte-connexion" aria-labelledby="titre-connexion">
   <h2 id="titre-connexion">Connexion</h2>
+  <p class="sous-titre">Accédez à l’espace de travail du cabinet.</p>
 
   @if (sessionExpiree) {
     <p class="message message-info" role="status">
@@ -36,7 +37,7 @@
       <p class="message message-erreur" role="alert">{{ message }}</p>
     }
 
-    <button type="submit" class="bouton bouton-principal" [disabled]="envoiEnCours()">
+    <button type="submit" class="bouton bouton-principal bouton-large" [disabled]="envoiEnCours()">
       Se connecter
     </button>
   </form>

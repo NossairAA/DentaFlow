@@ -1,11 +1,34 @@
 @if (utilisateur(); as moi) {
-  <section class="carte" aria-labelledby="titre-accueil">
-    <h2 id="titre-accueil">Bonjour {{ moi.nomAffiche }}</h2>
-    <p>Vous êtes connecté avec le rôle {{ libelleRole() }}.</p>
-    @if (moi.role === 'ADMIN') {
-      <p><a routerLink="/administration/comptes">Gérer les comptes du cabinet</a></p>
-    } @else {
-      <p>Les modules du cabinet (patients, agenda, soins) arrivent dans les prochaines versions.</p>
-    }
+  <section aria-labelledby="titre-accueil">
+    <div class="entete-page">
+      <h2 id="titre-accueil">Bonjour {{ moi.nomAffiche }}</h2>
+      <p>Vous êtes connecté avec le rôle {{ libelleRole() }}.</p>
+    </div>
+
+    <ul class="tuiles">
+      @if (moi.role === 'ADMIN') {
+        <li class="tuile">
+          <span class="tuile-icone" aria-hidden="true">
+            <svg class="icone" viewBox="0 0 24 24" focusable="false">
+              <circle cx="9" cy="8" r="3.5" />
+              <path d="M2.5 20c.5-3.6 3.1-5.8 6.5-5.8s6 2.2 6.5 5.8M16 4.8a3.5 3.5 0 0 1 0 6.4" />
+              <path d="M18 14.6c2 .8 3.2 2.6 3.5 5.4" />
+            </svg>
+          </span>
+          <h3>Comptes</h3>
+          <p>Créer les comptes, attribuer les rôles, déverrouiller un accès.</p>
+          <a class="tuile-lien" routerLink="/administration/comptes"
+            >Gérer les comptes du cabinet</a
+          >
+        </li>
+      }
+      @for (module of modulesAVenir; track module.titre) {
+        <li class="tuile tuile-a-venir">
+          <span class="etiquette etiquette-neutre">Prochaine version</span>
+          <h3>{{ module.titre }}</h3>
+          <p>{{ module.description }}</p>
+        </li>
+      }
+    </ul>
   </section>
 }

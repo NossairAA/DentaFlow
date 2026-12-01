@@ -6,11 +6,17 @@
 
 Toutes les données présentées dans l'application et dans ce guide sont fictives.
 
-## Bandeau et état de l'application
+## Bandeau de démonstration
 
 Un bandeau en haut de chaque page rappelle que l'application est une démonstration et qu'aucune donnée de santé réelle ne doit y être saisie.
 
-Sous le titre, l'application indique si elle communique avec son serveur :
+## Disposition des écrans
+
+Avant la connexion, l'écran est partagé en deux : la présentation de l'application à gauche, le formulaire de connexion à droite.
+
+Une fois connecté, une barre latérale à gauche porte le menu, votre nom, votre rôle et le bouton « Se déconnecter ». Sur un écran étroit, comme un téléphone, cette barre passe en haut de la page.
+
+En bas de la barre latérale, ou du panneau de présentation avant la connexion, l'application indique si elle communique avec son serveur :
 
 - « API disponible », suivi de la version de l'application,
 - « API indisponible » si le serveur ne répond pas.
@@ -38,7 +44,11 @@ En cas d'erreur, le message est volontairement le même dans tous les cas : iden
 - Après de nombreux échecs depuis le même poste, les connexions sont refusées pendant quelques minutes.
 - La session se ferme après 30 minutes sans activité, et au plus tard 10 heures après la connexion. Elle se ferme aussi si un administrateur désactive votre compte, change votre rôle ou réinitialise votre mot de passe. L'application vous ramène alors à la connexion avec un message.
 
-Pour quitter, choisissez « Se déconnecter » en haut à droite.
+Pour quitter, choisissez « Se déconnecter » sous votre nom, dans la barre latérale.
+
+## Accueil
+
+L'accueil vous salue par votre nom et rappelle votre rôle. Il présente les modules sous forme de tuiles. L'administrateur y trouve un accès direct à la gestion des comptes. Les modules prévus mais pas encore livrés (patients, agenda, soins et facturation) portent la mention « Prochaine version » et ne sont pas cliquables.
 
 ## Choisir et changer son mot de passe
 
@@ -57,7 +67,7 @@ Changer de mot de passe ferme vos autres sessions ouvertes.
 
 ## Gérer les comptes (administrateur)
 
-Choisissez « Comptes » dans le menu. Le tableau liste les comptes du cabinet, triés par identifiant, avec leur état : actif ou désactivé, verrouillé, mot de passe provisoire.
+Choisissez « Comptes » dans le menu. Le tableau liste les comptes du cabinet, triés par identifiant, avec leur état sous forme de pastilles de couleur : actif en vert, désactivé en gris, verrouillé en rouge, mot de passe provisoire en orange.
 
 - **Créer un compte** : identifiant (3 à 50 caractères : lettres, chiffres, point, tiret, tiret bas), nom affiché, rôle et mot de passe provisoire. Transmettez ce mot de passe à son titulaire par un canal sûr.
 - **Changer le rôle** : choisissez le nouveau rôle dans la liste de la ligne. Les sessions ouvertes du compte sont fermées.

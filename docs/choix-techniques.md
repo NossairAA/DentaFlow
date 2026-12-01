@@ -6,6 +6,7 @@ Chaque décision importante du projet est écrite avec son contexte. Cette page 
 | --- | --- | --- | --- | --- |
 | Architecture | Monolithe modulaire Spring Modulith | Microservices | Domaines fortement liés, transactions locales, un seul déploiement | Montée en charge de l'application entière |
 | Front | Angular servi dans le JAR | Front déployé à part | Une seule origine, un seul artefact | Build plus long |
+| Interface | Une feuille CSS avec variables, icônes SVG, police système | Angular Material ou Tailwind | CSP stricte sans style en ligne, aucune dépendance ni ressource externe | Composants d'interface à écrire |
 | Base de données | Rôle de migration et rôle applicatif séparés | Un seul compte | Moindre privilège : l'application ne peut pas modifier le schéma | Deux comptes à configurer |
 | Tests | PostgreSQL réel avec Testcontainers | Base en mémoire | Mêmes contraintes et mêmes droits qu'en production | Docker requis pour les tests |
 | Authentification | Session côté serveur, cookie `HttpOnly`, CSRF par cookie `XSRF-TOKEN` | Jeton JWT stocké dans le navigateur | Révocation immédiate, cookie inaccessible au JavaScript, une seule origine | État de session côté serveur |
