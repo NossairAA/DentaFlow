@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { App } from './app';
+import { App, initialesDe } from './app';
 
 describe('App', () => {
   let http: HttpTestingController;
@@ -47,5 +47,12 @@ describe('App', () => {
     await fixture.whenStable();
 
     expect(texte(fixture)).toContain('API indisponible');
+  });
+
+  it("calcule les initiales de l'avatar sans les titres", () => {
+    expect(initialesDe('Dr Claire Fictive')).toBe('CF');
+    expect(initialesDe('Jean Paul Exemple')).toBe('JE');
+    expect(initialesDe('admin')).toBe('A');
+    expect(initialesDe('  ')).toBe('');
   });
 });

@@ -40,6 +40,8 @@ test.describe('Connexion et comptes', () => {
     await seConnecter(page, 'admin.demo', motDePasse);
     await page.getByRole('link', { name: 'Comptes', exact: true }).click();
     await expect(page).toHaveURL('/administration/comptes');
+    // Angular insère le DOM avant de lier le formulaire : une saisie trop tôt serait effacée.
+    await expect(page.getByRole('cell', { name: 'admin.demo' })).toBeVisible();
     await page.getByLabel('Identifiant').fill(identifiant);
     await page.getByLabel('Nom affiché').fill('Compte Fictif E2E');
     await page.getByLabel('Rôle', { exact: true }).selectOption('SECRETAIRE');

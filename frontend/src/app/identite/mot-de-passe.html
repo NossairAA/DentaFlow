@@ -1,8 +1,11 @@
-<section class="carte carte-etroite" aria-labelledby="titre-mot-de-passe">
+<div class="entete-page">
   <h2 id="titre-mot-de-passe">
     {{ provisoire() ? 'Choisissez votre mot de passe' : 'Changer mon mot de passe' }}
   </h2>
+  <p>Votre mot de passe protège l’accès aux dossiers du cabinet.</p>
+</div>
 
+<section class="carte carte-etroite" aria-labelledby="titre-mot-de-passe">
   @if (provisoire()) {
     <p class="message message-info" role="status">
       Votre mot de passe actuel est provisoire. Choisissez-en un nouveau pour accéder à
@@ -57,7 +60,7 @@
       <p class="message message-succes" role="status">Votre mot de passe a été changé.</p>
     }
 
-    <button type="submit" class="bouton bouton-principal" [disabled]="envoiEnCours()">
+    <button type="submit" class="bouton bouton-principal bouton-large" [disabled]="envoiEnCours()">
       Enregistrer
     </button>
   </form>
