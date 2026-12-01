@@ -153,7 +153,7 @@ jobs:
           echo "$RUNNER_TEMP/outils" >> "$GITHUB_PATH"
 
       - name: Bases de vulnérabilités Trivy
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/trivy
           key: trivy-${{ runner.os }}-${{ github.run_id }}
