@@ -28,8 +28,11 @@ for (const taille of [
     await expect(page.locator('tbody tr').first()).toBeVisible();
     await auditer(page, 'liste');
 
-    await page.getByLabel('Nom ou prénom').fill('fic');
-    await expect(page.getByRole('status')).toHaveText('1 dossier');
+    // Le critère vient du premier patient affiché : le test ne dépend pas du jeu de démonstration.
+    const nom = (await page.locator('.nom-famille').first().innerText()).trim();
+    await page.getByLabel('Nom ou prénom').fill(nom.slice(0, 3));
+    await expect(page.getByRole('status')).toHaveText(/\d+ dossiers?/);
+    await expect(page.locator('.nom-famille').first()).toHaveText(nom);
     await auditer(page, 'recherche');
 
     await page.getByRole('button', { name: 'Nouveau dossier' }).click();
@@ -43,7 +46,7 @@ for (const taille of [
       await page.getByRole('button', { name: 'Menu' }).click();
     }
 
-    await page.getByRole('link', { name: /Fictif/ }).click();
+    await page.locator('tbody a').first().click();
     await expect(page.getByRole('heading', { name: 'Allergies' })).toBeVisible();
     await auditer(page, 'fiche');
     await page.getByRole('button', { name: 'Modifier' }).click();
