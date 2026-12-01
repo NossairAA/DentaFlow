@@ -280,7 +280,12 @@ public class ServiceDoubleAuthentification {
     }
 
     private boolean totpValide(Utilisateur compte, String code, Instant maintenant) {
-        byte[] secret = chiffrement.dechiffrer(compte.secretTotpChiffre(), compte.id());
+        byte[] chiffre = compte.secretTotpChiffre();
+        if (chiffre == null) {
+            // Sans double authentification active, aucun code TOTP n'est valide.
+            return false;
+        }
+        byte[] secret = chiffrement.dechiffrer(chiffre, compte.id());
         try {
             OptionalLong pas = Totp.verifier(secret, code, maintenant, compte.totpDernierPas());
             return pas.isPresent() && compte.accepterPasTotp(pas.getAsLong());

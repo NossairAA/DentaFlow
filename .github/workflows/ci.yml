@@ -250,10 +250,11 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Navigateur Playwright
-        # Les miroirs apt d'Ubuntu échouent parfois : trois tentatives avant d'abandonner.
+        # Version de Playwright fixée par package-lock.json, sans npx. Les miroirs apt d'Ubuntu
+        # échouent parfois : trois tentatives avant d'abandonner.
         run: |
           for tentative in 1 2 3; do
-            npx playwright install --with-deps chromium && exit 0
+            ./node_modules/.bin/playwright install --with-deps chromium && exit 0
             echo "Installation échouée, tentative $tentative sur 3"
             sleep $((tentative * 15))
           done
