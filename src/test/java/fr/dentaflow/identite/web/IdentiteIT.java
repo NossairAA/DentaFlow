@@ -185,18 +185,13 @@ class IdentiteIT extends TestIntegration {
         MvcTestResult resultat = connexion("  " + compte.identifiant().valeur().toUpperCase() + " ", MOT_DE_PASSE);
 
         assertThat(resultat).hasStatusOk().bodyText().doesNotContain("argon2").doesNotContain("versionSecurite");
-        assertThat(resultat)
-                .bodyJson()
-                .hasPathSatisfying("$.authentifie", valeur -> assertThat(valeur).isEqualTo(true))
-                .hasPathSatisfying(
-                        "$.utilisateur.identifiant",
-                        valeur -> assertThat(valeur)
-                                .isEqualTo(compte.identifiant().valeur()))
-                .hasPathSatisfying(
-                        "$.utilisateur.nomAffiche", valeur -> assertThat(valeur).isEqualTo("Compte fictif SECRETAIRE"))
-                .hasPathSatisfying(
-                        "$.utilisateur.motDePasseProvisoire",
-                        valeur -> assertThat(valeur).isEqualTo(false));
+        var json = assertThat(resultat).bodyJson();
+        json.extractingPath("$.authentifie").asBoolean().isTrue();
+        json.extractingPath("$.utilisateur.identifiant")
+                .asString()
+                .isEqualTo(compte.identifiant().valeur());
+        json.extractingPath("$.utilisateur.nomAffiche").asString().isEqualTo("Compte fictif SECRETAIRE");
+        json.extractingPath("$.utilisateur.motDePasseProvisoire").asBoolean().isFalse();
     }
 
     @Test
@@ -450,13 +445,10 @@ class IdentiteIT extends TestIntegration {
                          "motDePasseProvisoire": "%s"}""".formatted(identifiant, MOT_DE_PASSE))
                 .exchange();
 
-        assertThat(creation)
-                .hasStatus(HttpStatus.CREATED)
-                .bodyJson()
-                .hasPathSatisfying(
-                        "$.motDePasseProvisoire", valeur -> assertThat(valeur).isEqualTo(true))
-                .hasPathSatisfying("$.actif", valeur -> assertThat(valeur).isEqualTo(true))
-                .hasPathSatisfying("$.role", valeur -> assertThat(valeur).isEqualTo("ASSISTANT"));
+        var json = assertThat(creation).hasStatus(HttpStatus.CREATED).bodyJson();
+        json.extractingPath("$.motDePasseProvisoire").asBoolean().isTrue();
+        json.extractingPath("$.actif").asBoolean().isTrue();
+        json.extractingPath("$.role").asString().isEqualTo("ASSISTANT");
         assertThat(creation.getResponse().getHeader(HttpHeaders.LOCATION)).startsWith("/api/v1/comptes/");
         assertThat(connexion(identifiant, MOT_DE_PASSE))
                 .bodyJson()

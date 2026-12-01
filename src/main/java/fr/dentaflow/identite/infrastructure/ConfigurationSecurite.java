@@ -144,7 +144,9 @@ class ConfigurationSecurite {
 
     @Bean
     CookieCsrfTokenRepository depotCsrf(ProprietesSecurite proprietes) {
-        CookieCsrfTokenRepository depot = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        // Sans HttpOnly par conception : Angular lit ce cookie pour renvoyer le jeton dans l'en-tête
+        // X-XSRF-TOKEN (double soumission). Il ne porte aucune session. Le cookie de session reste HttpOnly.
+        CookieCsrfTokenRepository depot = CookieCsrfTokenRepository.withHttpOnlyFalse(); // NOSONAR java:S3330
         depot.setCookieCustomizer(cookie ->
                 cookie.secure(proprietes.cookiesSecurises()).sameSite("Lax").path("/"));
         return depot;

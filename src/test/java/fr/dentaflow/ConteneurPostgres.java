@@ -8,7 +8,7 @@ import org.testcontainers.utility.MountableFile;
  * Conteneur PostgreSQL unique pour toute la suite de tests, initialisé par le même script que Docker
  * Compose. Flyway se connecte avec le rôle propriétaire, l'application avec le rôle applicatif.
  */
-public final class PostgresDeTest {
+public final class ConteneurPostgres {
 
     public static final String ROLE_PROPRIETAIRE = "dentaflow_owner";
     public static final String ROLE_APPLICATIF = "dentaflow_app";
@@ -29,11 +29,11 @@ public final class PostgresDeTest {
         POSTGRES.start();
     }
 
-    private PostgresDeTest() {}
+    private ConteneurPostgres() {}
 
     /** Propriétés de connexion des deux rôles, à appeler depuis un {@code @DynamicPropertySource}. */
     public static void configurer(DynamicPropertyRegistry registre) {
-        registre.add("spring.datasource.url", PostgresDeTest::urlJdbc);
+        registre.add("spring.datasource.url", ConteneurPostgres::urlJdbc);
         registre.add("spring.datasource.username", () -> ROLE_APPLICATIF);
         registre.add("spring.datasource.password", () -> MDP_APPLICATIF);
         registre.add("spring.flyway.user", () -> ROLE_PROPRIETAIRE);

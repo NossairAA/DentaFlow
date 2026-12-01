@@ -2,7 +2,7 @@ package fr.dentaflow.identite;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import fr.dentaflow.PostgresDeTest;
+import fr.dentaflow.ConteneurPostgres;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -25,7 +25,7 @@ class IdentiteModuleIT {
 
     @DynamicPropertySource
     static void proprietesBaseDeDonnees(DynamicPropertyRegistry registre) {
-        PostgresDeTest.configurer(registre);
+        ConteneurPostgres.configurer(registre);
     }
 
     @Autowired
