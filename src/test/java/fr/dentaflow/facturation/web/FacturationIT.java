@@ -380,7 +380,11 @@ class FacturationIT extends TestIntegration {
     }
 
     private static int rang(String numero) {
-        return Integer.parseInt(numero.substring(numero.lastIndexOf('-') + 1));
+        try {
+            return Integer.parseInt(numero.substring(numero.lastIndexOf('-') + 1));
+        } catch (NumberFormatException e) {
+            throw new AssertionError("Numéro sans rang numérique : " + numero, e);
+        }
     }
 
     // Paiements

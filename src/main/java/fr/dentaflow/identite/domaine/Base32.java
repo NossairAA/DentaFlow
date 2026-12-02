@@ -15,7 +15,7 @@ public final class Base32 {
     private Base32() {}
 
     public static String encoder(byte[] octets) {
-        StringBuilder resultat = new StringBuilder((octets.length * 8 + 4) / 5);
+        StringBuilder resultat = new StringBuilder();
         int tampon = 0;
         int bits = 0;
         for (byte octet : octets) {
