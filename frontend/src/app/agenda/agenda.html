@@ -1,21 +1,112 @@
-<div class="entete-page entete-avec-actions">
-  <div>
-    <h2 id="titre-agenda">Agenda</h2>
-    <p>
-      Cliquez sur un créneau libre pour prendre un rendez-vous, sur un rendez-vous pour le suivre.
-    </p>
+<div class="barre-outils-agenda">
+  <h2 id="titre-agenda" class="visuellement-cache">Agenda</h2>
+  <div class="barre-outils-navigation">
+    <button
+      type="button"
+      class="bouton bouton-petit"
+      [disabled]="periodeContientAujourdhui()"
+      aria-keyshortcuts="t"
+      (click)="aller(aujourdhui())"
+    >
+      Aujourd’hui
+    </button>
+    <button
+      type="button"
+      class="bouton-icone"
+      [attr.aria-label]="vueAffichee() === 'jour' ? 'Jour précédent' : 'Semaine précédente'"
+      aria-keyshortcuts="ArrowLeft"
+      (click)="allerA(-1)"
+    >
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="m15 6-6 6 6 6" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="bouton-icone"
+      [attr.aria-label]="vueAffichee() === 'jour' ? 'Jour suivant' : 'Semaine suivante'"
+      aria-keyshortcuts="ArrowRight"
+      (click)="allerA(1)"
+    >
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="m9 6 6 6-6 6" />
+      </svg>
+    </button>
+    <div class="selecteur-date">
+      <button
+        type="button"
+        class="titre-periode"
+        id="titre-periode"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="calendrierOuvert()"
+        aria-controls="calendrier-periode"
+        (click)="basculerCalendrier()"
+      >
+        <span class="titre-periode-texte">{{ titre() }}</span>
+        <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      @if (calendrierOuvert()) {
+        <div
+          id="calendrier-periode"
+          class="popover-calendrier"
+          role="dialog"
+          aria-label="Choisir un jour"
+        >
+          <app-mini-calendrier
+            [selection]="jourAffiche()"
+            [aujourdhui]="aujourdhui()"
+            [semaine]="vueAffichee() === 'semaine'"
+            (choisi)="aller($event)"
+          />
+        </div>
+      }
+    </div>
   </div>
-  <button
-    type="button"
-    class="bouton bouton-principal"
-    [disabled]="deplace() !== null"
-    (click)="ouvrirCreation()"
-  >
-    <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path d="M12 5v14M5 12h14" />
-    </svg>
-    Nouveau rendez-vous
-  </button>
+
+  <div class="barre-outils-actions">
+    <label class="visuellement-cache" for="filtre-praticien">Praticien</label>
+    <select id="filtre-praticien" class="selecteur-compact" [formControl]="filtre">
+      @if (vueAffichee() === 'jour') {
+        <option value="">Tous les praticiens</option>
+      }
+      @for (praticien of praticiens(); track praticien.id) {
+        <option [value]="praticien.id">{{ praticien.nom }}</option>
+      }
+    </select>
+    <div class="segments-vue" role="group" aria-label="Vue">
+      <button
+        type="button"
+        class="segment-bouton"
+        aria-keyshortcuts="j"
+        [attr.aria-pressed]="vueAffichee() === 'jour'"
+        (click)="changerVue('jour')"
+      >
+        Jour
+      </button>
+      <button
+        type="button"
+        class="segment-bouton"
+        aria-keyshortcuts="s"
+        [attr.aria-pressed]="vueAffichee() === 'semaine'"
+        (click)="changerVue('semaine')"
+      >
+        Semaine
+      </button>
+    </div>
+    <button
+      type="button"
+      class="bouton bouton-principal"
+      [disabled]="deplace() !== null"
+      (click)="ouvrirCreation()"
+    >
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+      Nouveau rendez-vous
+    </button>
+  </div>
 </div>
 
 <div aria-live="polite">
@@ -26,42 +117,6 @@
 @if (erreur(); as texte) {
   <p class="message message-erreur" role="alert">{{ texte }}</p>
 }
-
-<div class="barre-agenda">
-  <h2 class="titre-journee" id="titre-journee">
-    {{ jourLisible(jourAffiche()) }}
-    @if (jourAffiche() === aujourdhui()) {
-      <span class="etiquette etiquette-succes">Aujourd’hui</span>
-    }
-  </h2>
-  <nav class="navigation-jours" aria-label="Changer de jour">
-    <button type="button" class="bouton bouton-petit" (click)="allerA(-1)">
-      <span aria-hidden="true">‹</span> Veille
-    </button>
-    <button
-      type="button"
-      class="bouton bouton-petit"
-      [disabled]="jourAffiche() === aujourdhui()"
-      (click)="aller(aujourdhui())"
-    >
-      Aujourd’hui
-    </button>
-    <button type="button" class="bouton bouton-petit" (click)="allerA(1)">
-      Lendemain <span aria-hidden="true">›</span>
-    </button>
-    <label class="visuellement-cache" for="choix-jour">Aller au jour</label>
-    <input id="choix-jour" type="date" [value]="jourAffiche()" (change)="choisirJour($event)" />
-  </nav>
-  <div class="champ champ-filtre">
-    <label for="filtre-praticien">Praticien</label>
-    <select id="filtre-praticien" [formControl]="filtre">
-      <option value="">Tous les praticiens</option>
-      @for (praticien of praticiens(); track praticien.id) {
-        <option [value]="praticien.id">{{ praticien.nom }}</option>
-      }
-    </select>
-  </div>
-</div>
 
 @if (deplace(); as rdv) {
   <div class="bandeau-deplacement" role="status">
@@ -75,10 +130,10 @@
       }
       {{ jourCourt(jourDe(rdv.debutLocal)) }} à {{ heure(rdv.debutLocal) }},
       {{ dureeLisible(rdv.dureeMinutes) }}. Cliquez sur une place en vert ou glissez le rendez-vous.
-      Changez de jour pour voir d’autres places.
+      Changez de jour ou de semaine pour voir d’autres places.
     </p>
     <div class="actions">
-      @if (jourDe(rdv.debutLocal) !== jourAffiche()) {
+      @if (!jours().includes(jourDe(rdv.debutLocal))) {
         <button type="button" class="bouton bouton-petit" (click)="revenirAuJourDOrigine()">
           Revenir au {{ jourCourt(jourDe(rdv.debutLocal)) }}
         </button>
@@ -91,13 +146,16 @@
 }
 
 <div class="agenda-disposition" [class.agenda-avec-panneau]="panneau().type !== 'aucun'">
-  <section class="carte agenda-planning" aria-labelledby="titre-journee">
+  <section class="carte agenda-planning" aria-labelledby="titre-periode">
     <div class="agenda-resume">
       <p class="etat-recherche" role="status">
         @if (chargement()) {
-          Chargement de la journée…
-        } @else if (journee()) {
+          Chargement…
+        } @else if (periode()) {
           {{ nombreActifs() }} rendez-vous
+          @if (vueAffichee() === 'semaine') {
+            pour {{ nomPraticien(praticienSemaine()) }}
+          }
         }
       </p>
       <ul class="legende" aria-label="Légende">
@@ -112,8 +170,6 @@
             <span class="pastille-statut pastille-disponible" aria-hidden="true"></span>Place
             possible
           </li>
-        } @else {
-          <li><span class="pastille-statut pastille-libre" aria-hidden="true"></span>Libre</li>
         }
       </ul>
     </div>
@@ -128,14 +184,13 @@
       } @else {
         <app-grille-agenda
           [etendue]="bornes"
-          [fermetures]="fermetures()"
           [pas]="pas()"
+          [dureeMaximale]="dureeMaximale()"
           [colonnes]="colonnes()"
           [libellesFauteuils]="libellesFauteuils()"
           [deplace]="deplace()"
           [selection]="choisi()?.id ?? null"
           [apercu]="apercu()"
-          [maintenant]="maintenant()"
           (creneauChoisi)="ouvrirCreation($event)"
           (rendezVousChoisi)="choisirRendezVous($event)"
           (glissementCommence)="commencerDeplacement($event)"
@@ -146,8 +201,8 @@
       <p class="etat-vide-court">Le cabinet est fermé ce jour-là.</p>
     }
 
-    @if (liberes().length > 0) {
-      <div class="liberes">
+    <div class="agenda-pied">
+      @if (liberes().length > 0) {
         <button
           type="button"
           class="bouton-lien"
@@ -159,34 +214,38 @@
             liberes().length
           }})
         </button>
-        @if (afficherLiberes()) {
-          <ul id="liste-liberes" class="liste-dossier">
-            @for (rdv of liberes(); track rdv.id) {
-              <li class="entree entree-retiree">
-                <div class="entree-corps">
-                  <p class="entree-titre">
-                    <span class="cellule-principale"
-                      >{{ heure(rdv.debutLocal) }} à {{ heure(rdv.finLocal) }}</span
-                    >
-                    <span class="etiquette etiquette-neutre">{{
-                      libellesStatuts[rdv.statut]
-                    }}</span>
-                  </p>
-                  <p class="cellule-secondaire">
-                    @if (rdv.patient; as patient) {
-                      {{ patient.nom }} {{ patient.prenom }},
-                    }
-                    {{ nomPraticien(rdv.praticienId) }}
-                    @if (rdv.causeAnnulation) {
-                      , {{ libellesCauses[rdv.causeAnnulation] }}, annulé par {{ rdv.annuleParNom }}
-                    }
-                  </p>
-                </div>
-              </li>
-            }
-          </ul>
+      }
+      <p class="raccourcis">
+        Raccourcis : <kbd>T</kbd> aujourd’hui, <kbd>J</kbd> jour, <kbd>S</kbd> semaine, <kbd>←</kbd>
+        <kbd>→</kbd> période, <kbd>Échap</kbd> fermer. Glissez sur des créneaux libres pour choisir
+        la durée.
+      </p>
+    </div>
+    @if (afficherLiberes() && liberes().length > 0) {
+      <ul id="liste-liberes" class="liste-dossier">
+        @for (rdv of liberes(); track rdv.id) {
+          <li class="entree entree-retiree">
+            <div class="entree-corps">
+              <p class="entree-titre">
+                <span class="cellule-principale"
+                  >{{ jourCourt(jourDe(rdv.debutLocal)) }}, {{ heure(rdv.debutLocal) }} à
+                  {{ heure(rdv.finLocal) }}</span
+                >
+                <span class="etiquette etiquette-neutre">{{ libellesStatuts[rdv.statut] }}</span>
+              </p>
+              <p class="cellule-secondaire">
+                @if (rdv.patient; as patient) {
+                  {{ patient.nom }} {{ patient.prenom }},
+                }
+                {{ nomPraticien(rdv.praticienId) }}
+                @if (rdv.causeAnnulation) {
+                  ({{ libellesCauses[rdv.causeAnnulation] }}, annulé par {{ rdv.annuleParNom }})
+                }
+              </p>
+            </div>
+          </li>
         }
-      </div>
+      </ul>
     }
   </section>
 
@@ -339,7 +398,7 @@
             }
           } @else {
             <h3 id="titre-panneau" class="titre-panneau" tabindex="-1">Rendez-vous</h3>
-            <p class="conseil">Ce rendez-vous n’est plus dans la journée affichée.</p>
+            <p class="conseil">Ce rendez-vous n’est plus dans la période affichée.</p>
           }
         }
 
@@ -447,7 +506,7 @@
               <div class="champ">
                 <label for="creation-duree">Durée</label>
                 <select id="creation-duree" formControlName="dureeMinutes">
-                  @for (duree of durees; track duree) {
+                  @for (duree of dureesCreation(); track duree) {
                     <option [ngValue]="duree">{{ dureeLisible(duree) }}</option>
                   }
                 </select>
@@ -506,7 +565,7 @@
                 <select
                   id="deplacement-praticien"
                   formControlName="praticienId"
-                  (change)="changerPraticienDeplacement()"
+                  (change)="reinitialiserHeureDeplacement()"
                 >
                   @for (praticien of praticiensActifs(); track praticien.id) {
                     <option [value]="praticien.id">{{ praticien.nom }}</option>
@@ -514,9 +573,22 @@
                 </select>
               </div>
               <div class="champ">
-                <label for="deplacement-heure"
-                  >Nouvelle heure, le {{ jourCourt(jourAffiche()) }}</label
+                <label for="deplacement-jour">Jour</label>
+                <select
+                  id="deplacement-jour"
+                  formControlName="jour"
+                  (change)="reinitialiserHeureDeplacement()"
                 >
+                  @for (option of joursDeplacement(); track option.jour) {
+                    <option [value]="option.jour">
+                      {{ jourCourt(option.jour) }}, {{ option.places }}
+                      {{ option.places > 1 ? 'places' : 'place' }}
+                    </option>
+                  }
+                </select>
+              </div>
+              <div class="champ">
+                <label for="deplacement-heure">Nouvelle heure</label>
                 <select id="deplacement-heure" formControlName="heure" required>
                   <option value="" disabled>
                     {{
@@ -543,7 +615,7 @@
               </div>
               @if (choixDeplacement.valid) {
                 <p class="recapitulatif-deplacement" role="status">
-                  Nouvelle place : {{ jourCourt(jourAffiche()) }},
+                  Nouvelle place : {{ jourCourt(choixDeplacement.value.jour ?? '') }},
                   {{ choixDeplacement.value.heure }},
                   {{ nomPraticien(choixDeplacement.value.praticienId ?? '') }}
                 </p>

@@ -129,6 +129,41 @@ test.describe('Agenda', () => {
     await auditer(page);
   });
 
+  test('la vue semaine se pilote au clavier et par le mini-calendrier', async ({ page }) => {
+    await seConnecter(page, 'secretaire.demo', motDePasseDemo());
+    await expect(page.getByRole('heading', { name: /^Bonjour/ })).toBeVisible();
+    await page.getByRole('link', { name: 'Agenda', exact: true }).click();
+    await expect(page.locator('.grille-agenda')).toBeVisible();
+
+    await page.keyboard.press('s');
+    await expect(page).toHaveURL(/vue=semaine/);
+    await expect(page.getByRole('button', { name: 'Semaine', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.locator('.grille-entete-numero')).toHaveCount(6);
+
+    const titre = (await page.locator('#titre-periode').textContent())!.trim();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#titre-periode')).not.toHaveText(titre);
+
+    await page.locator('#titre-periode').click();
+    await expect(page.getByRole('dialog', { name: 'Choisir un jour' })).toBeVisible();
+    await auditer(page);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Choisir un jour' })).toHaveCount(0);
+
+    // Le dimanche, fermé, n'a pas de colonne : le jour courant se vérifie dans l'adresse.
+    const aujourdhui = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(
+      new Date(),
+    );
+    await page.keyboard.press('t');
+    await expect(page).toHaveURL(new RegExp(`jour=${aujourdhui}`));
+    await page.keyboard.press('j');
+    await expect(page).toHaveURL(/vue=jour/);
+    await expect(page.locator('.grille-entete-numero')).toHaveCount(0);
+  });
+
   test('l’administrateur gère les fauteuils sans accéder aux rendez-vous', async ({ page }) => {
     await seConnecter(page, 'admin.demo', motDePasseDemo());
     await expect(page.getByRole('heading', { name: /^Bonjour/ })).toBeVisible();

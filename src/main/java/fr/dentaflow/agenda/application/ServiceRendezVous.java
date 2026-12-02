@@ -15,6 +15,7 @@ import fr.dentaflow.agenda.domaine.Reservation;
 import fr.dentaflow.commun.ConflitMetierException;
 import fr.dentaflow.commun.PatientId;
 import fr.dentaflow.commun.PraticienId;
+import fr.dentaflow.commun.RegleMetierException;
 import fr.dentaflow.commun.RessourceIntrouvableException;
 import fr.dentaflow.commun.Temps;
 import fr.dentaflow.identite.UtilisateurConnecte;
@@ -22,6 +23,7 @@ import fr.dentaflow.patients.RepertoirePatients;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,6 +42,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class ServiceRendezVous {
+
+    /** Durée maximale d'une période consultée : une semaine. */
+    public static final int DUREE_MAXIMALE_PERIODE_JOURS = 7;
 
     private final RendezVousRepository rendezVous;
     private final ServiceRessourcesCabinet ressources;
@@ -68,16 +73,34 @@ public class ServiceRendezVous {
 
     /** Rendez-vous qui commencent le jour donné, pour tous les praticiens ou pour un seul. */
     @Transactional(readOnly = true)
-    public JourAgenda jour(LocalDate jour, Optional<UUID> praticienId, UtilisateurConnecte auteur) {
-        Instant debut = jour.atStartOfDay(Temps.FUSEAU_METIER).toInstant();
-        Instant fin = jour.plusDays(1).atStartOfDay(Temps.FUSEAU_METIER).toInstant();
+    public PeriodeAgenda jour(LocalDate jour, Optional<UUID> praticienId, UtilisateurConnecte auteur) {
+        return periode(jour, jour, praticienId, auteur);
+    }
+
+    /**
+     * Rendez-vous qui commencent entre deux jours inclus, par exemple une semaine, en une seule
+     * lecture journalisée.
+     *
+     * @throws RegleMetierException si la période est inversée ou dépasse {@value
+     *     #DUREE_MAXIMALE_PERIODE_JOURS} jours
+     */
+    @Transactional(readOnly = true)
+    public PeriodeAgenda periode(LocalDate du, LocalDate au, Optional<UUID> praticienId, UtilisateurConnecte auteur) {
+        if (au.isBefore(du) || ChronoUnit.DAYS.between(du, au) >= DUREE_MAXIMALE_PERIODE_JOURS) {
+            throw new RegleMetierException(
+                    "AGENDA_PERIODE_INVALIDE",
+                    "La période consultée va de 1 à " + DUREE_MAXIMALE_PERIODE_JOURS + " jours.");
+        }
+        Instant debut = du.atStartOfDay(Temps.FUSEAU_METIER).toInstant();
+        Instant fin = au.plusDays(1).atStartOfDay(Temps.FUSEAU_METIER).toInstant();
         List<RendezVous> liste = rendezVous.commencantEntre(debut, fin).stream()
                 .filter(rdv -> praticienId
                         .map(id -> id.equals(rdv.praticienId().valeur()))
                         .orElse(true))
                 .toList();
-        JourAgenda resultat = new JourAgenda(
-                jour,
+        PeriodeAgenda resultat = new PeriodeAgenda(
+                du,
+                au,
                 liste,
                 repertoire.resumes(
                         liste.stream().map(RendezVous::patientId).distinct().toList()));

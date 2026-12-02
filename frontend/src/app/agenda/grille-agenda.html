@@ -1,19 +1,24 @@
 <div
   class="grille-agenda"
   [class.grille-deplacement]="deplace() !== null"
+  [class.grille-semaine]="semaine()"
+  [class.grille-en-selection]="enSelection() !== null"
   tabindex="0"
   role="region"
-  aria-label="Grille horaire de la journée"
+  aria-label="Grille horaire"
 >
   <div class="grille-entetes">
     <div class="grille-coin" aria-hidden="true"></div>
-    @for (colonne of colonnes(); track colonne.praticien.id) {
-      <div class="grille-entete">
-        <span class="grille-entete-nom">{{ colonne.praticien.nom }}</span>
-        <span class="grille-entete-detail">
-          {{ libellesSpecialites[colonne.praticien.specialite] }},
-          {{ colonne.rendezVous.length }} rendez-vous
-        </span>
+    @for (colonne of colonnes(); track colonne.cle) {
+      <div class="grille-entete" [class.grille-entete-aujourdhui]="colonne.aujourdhui">
+        @if (colonne.numero !== null) {
+          <span class="grille-entete-jour">{{ colonne.titre }}</span>
+          <span class="grille-entete-numero">{{ colonne.numero }}</span>
+          <span class="visuellement-cache">{{ colonne.sousTitre }}</span>
+        } @else {
+          <span class="grille-entete-nom">{{ colonne.titre }}</span>
+          <span class="grille-entete-detail">{{ colonne.sousTitre }}</span>
+        }
       </div>
     }
   </div>
@@ -21,24 +26,21 @@
   <div class="grille-corps">
     <div class="grille-heures" aria-hidden="true" [style.height.rem]="hauteur()">
       @for (minute of graduations(); track minute) {
-        <span
-          class="grille-heure"
-          [class.grille-heure-pleine]="minute % 60 === 0"
-          [style.top.rem]="rem(minute)"
-          >{{ heureDe(minute) }}</span
-        >
+        <span class="grille-heure" [style.top.rem]="rem(minute)">{{ heureDe(minute) }}</span>
       }
     </div>
 
-    @for (colonne of colonnes(); track colonne.praticien.id) {
+    @for (colonne of colonnes(); track colonne.cle) {
       <div
         class="grille-colonne"
+        [class.grille-colonne-aujourdhui]="colonne.aujourdhui"
         [style.height.rem]="hauteur()"
+        [style.background-position-y.rem]="decalageHeures()"
         role="group"
-        [attr.aria-label]="'Rendez-vous de ' + colonne.praticien.nom"
+        [attr.aria-label]="'Rendez-vous, ' + colonne.sousTitre"
         (dragleave)="quitter()"
       >
-        @for (fermeture of fermetures(); track fermeture.debut) {
+        @for (fermeture of colonne.fermetures; track fermeture.debut) {
           <div
             class="grille-fermee"
             aria-hidden="true"
@@ -55,18 +57,36 @@
               tabindex="-1"
               [style.top.rem]="rem(creneau.debut)"
               [style.height.rem]="hauteurDe(pas())"
-              [attr.aria-label]="
-                'Déplacer à ' + heureDe(creneau.debut) + ' avec ' + colonne.praticien.nom
-              "
+              [attr.aria-label]="'Déplacer à ' + heureDe(creneau.debut) + ', ' + colonne.sousTitre"
               (mouseenter)="
-                survoler(null, { praticienId: colonne.praticien.id, debut: creneau.debut })
+                survoler(null, {
+                  praticienId: colonne.praticienId,
+                  jour: colonne.jour,
+                  debut: creneau.debut,
+                })
               "
               (mouseleave)="quitter()"
               (dragover)="
-                survoler($event, { praticienId: colonne.praticien.id, debut: creneau.debut })
+                survoler($event, {
+                  praticienId: colonne.praticienId,
+                  jour: colonne.jour,
+                  debut: creneau.debut,
+                })
               "
-              (drop)="deposer($event, { praticienId: colonne.praticien.id, debut: creneau.debut })"
-              (click)="deposer(null, { praticienId: colonne.praticien.id, debut: creneau.debut })"
+              (drop)="
+                deposer($event, {
+                  praticienId: colonne.praticienId,
+                  jour: colonne.jour,
+                  debut: creneau.debut,
+                })
+              "
+              (click)="
+                deposer(null, {
+                  praticienId: colonne.praticienId,
+                  jour: colonne.jour,
+                  debut: creneau.debut,
+                })
+              "
             >
               <span class="case-heure">{{ heureDe(creneau.debut) }}</span>
             </button>
@@ -80,11 +100,13 @@
               [style.top.rem]="rem(debut)"
               [style.height.rem]="hauteurDe(pas())"
               [attr.aria-label]="
-                'Prendre un rendez-vous à ' + heureDe(debut) + ' avec ' + colonne.praticien.nom
+                'Prendre un rendez-vous à ' + heureDe(debut) + ', ' + colonne.sousTitre
               "
-              (click)="creneauChoisi.emit({ praticienId: colonne.praticien.id, debut })"
+              (pointerdown)="commencerSelection($event, colonne, debut)"
+              (pointerenter)="etendreSelection(colonne, debut)"
+              (click)="cliquerLibre(colonne, debut)"
             >
-              <span class="case-heure">+ {{ heureDe(debut) }}</span>
+              <span class="case-heure">{{ heureDe(debut) }}</span>
             </button>
           }
         }
@@ -92,10 +114,10 @@
         @for (rdv of colonne.rendezVous; track rdv.id) {
           <button
             type="button"
-            class="bloc-rdv bloc-{{ rdv.statut.toLowerCase() }}"
+            class="bloc-rdv bloc-{{ rdv.statut.toLowerCase() }} bloc-taille-{{ taille(rdv) }}"
             [class.bloc-selectionne]="selection() === rdv.id"
             [class.bloc-deplace]="deplace()?.id === rdv.id"
-            [class.bloc-court]="rdv.dureeMinutes <= pas()"
+            [class.bloc-passe]="colonne.passes.has(rdv.id)"
             [style.top.rem]="haut(rdv)"
             [style.height.rem]="hauteurRdv(rdv)"
             [attr.draggable]="deplacable(rdv) ? 'true' : null"
@@ -103,40 +125,51 @@
             (dragstart)="commencerGlissement($event, rdv)"
             (click)="rendezVousChoisi.emit(rdv)"
           >
-            <span class="bloc-ligne">
-              <span class="bloc-heure">{{ rdv.debutLocal.substring(11, 16) }}</span>
-              <span class="bloc-patient">
-                @if (rdv.patient; as patient) {
-                  {{ patient.nom }} {{ patient.prenom }}
-                }
-              </span>
-            </span>
-            <span class="bloc-detail">
-              {{ libellesMotifs[rdv.motif] }}, {{ libellesFauteuils().get(rdv.fauteuilId) }}
-            </span>
+            @switch (taille(rdv)) {
+              @case ('xs') {
+                <span class="bloc-ligne">
+                  <span class="bloc-patient">{{ nomPatient(rdv) }}</span>
+                  <span class="bloc-heure">{{ horaire(rdv) }}</span>
+                </span>
+              }
+              @case ('s') {
+                <span class="bloc-patient">{{ nomPatient(rdv) }}</span>
+                <span class="bloc-detail">{{ horaire(rdv) }}, {{ libellesMotifs[rdv.motif] }}</span>
+              }
+              @default {
+                <span class="bloc-patient">{{ nomPatient(rdv) }}</span>
+                <span class="bloc-detail">{{ horaire(rdv) }}</span>
+                <span class="bloc-detail"
+                  >{{ libellesMotifs[rdv.motif] }},
+                  {{ libellesFauteuils().get(rdv.fauteuilId) }}</span
+                >
+              }
+            }
             <span class="visuellement-cache">{{ complementBloc(rdv) }}</span>
           </button>
         }
 
         @if (apercuAffiche(); as apercu) {
-          @if (apercu.praticienId === colonne.praticien.id) {
+          @if (apercu.praticienId === colonne.praticienId && apercu.jour === colonne.jour) {
             <div
               class="bloc-apercu"
               aria-hidden="true"
               [style.top.rem]="rem(apercu.debut)"
               [style.height.rem]="hauteurDe(apercu.duree)"
             >
-              <span class="bloc-heure">{{ heureDe(apercu.debut) }}</span>
-              {{ apercu.libelle }}
+              <span class="bloc-patient">{{ apercu.libelle }}</span>
+              <span class="bloc-detail"
+                >{{ heureDe(apercu.debut) }} à {{ heureDe(apercu.debut + apercu.duree) }}</span
+              >
             </div>
           }
         }
 
-        @if (visible(maintenant())) {
+        @if (visible(colonne.maintenant)) {
           <div
             class="ligne-maintenant"
             aria-hidden="true"
-            [style.top.rem]="rem(maintenant()!)"
+            [style.top.rem]="rem(colonne.maintenant!)"
           ></div>
         }
       </div>
