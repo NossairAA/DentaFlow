@@ -45,6 +45,19 @@ test.describe('Accessibilité', () => {
     await auditer(page);
   });
 
+  test('le catalogue des actes ne présente aucune violation WCAG 2.1 AA détectable', async ({
+    page,
+  }) => {
+    await seConnecter(page, 'admin.demo', motDePasseDemo());
+    await page.goto('/catalogue');
+    await expect(page.locator('tbody')).toContainText('DFCO001');
+    await page.getByRole('button', { name: 'Nouvel acte' }).click();
+    await page.getByRole('button', { name: 'Tarifs DFCO001' }).click();
+    await expect(page.locator('#detail-acte')).toContainText('En vigueur');
+
+    await auditer(page);
+  });
+
   test('la liste et la fiche patient ne présentent aucune violation WCAG 2.1 AA détectable', async ({
     page,
   }) => {

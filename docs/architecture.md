@@ -6,7 +6,7 @@
 
 DentaFlow est un monolithe modulaire : une application Spring Boot, une base PostgreSQL, un JAR qui sert aussi le front Angular. Chaque domaine métier est un module Spring Modulith, c'est-à-dire un package de premier niveau sous `fr.dentaflow`. Le package racine d'un module est son API publique, ses sous-packages sont internes.
 
-Chaque module déclare la liste des modules dont il peut dépendre. Le test `ArchitectureModulesTest` échoue si un module accède aux classes internes d'un autre ou dépend d'un module non autorisé. Le module `audit` ne dépend que du module partagé `commun`. Le module `patients` dépend d'`audit` et de l'API publique d'`identite`, pour connaître l'utilisateur connecté. Le module `agenda` dépend de l'API publique de `patients`, d'`audit` et d'`identite`, qui lui fournit aussi un annuaire des comptes en lecture seule. `identite` ne dépend d'aucun module métier. La documentation des modules est générée à chaque build par Spring Modulith.
+Chaque module déclare la liste des modules dont il peut dépendre. Le test `ArchitectureModulesTest` échoue si un module accède aux classes internes d'un autre ou dépend d'un module non autorisé. Le module `audit` ne dépend que du module partagé `commun`. Le module `patients` dépend d'`audit` et de l'API publique d'`identite`, pour connaître l'utilisateur connecté. Le module `agenda` dépend de l'API publique de `patients`, d'`audit` et d'`identite`, qui lui fournit aussi un annuaire des comptes en lecture seule. Le module `catalogue` dépend d'`audit` et d'`identite`. `identite` ne dépend d'aucun module métier. La documentation des modules est générée à chaque build par Spring Modulith.
 
 ## Conventions vérifiées par test
 
@@ -73,6 +73,18 @@ Le module `agenda` porte les praticiens, les fauteuils et les rendez-vous.
 - **Praticien rattaché à un compte.** Un praticien est lié à un compte dentiste actif, vérifié par l'interface `AnnuaireComptes` d'`identite`. Le motif d'un rendez-vous est choisi dans une liste fermée, sans texte libre.
 
 Les tests `AgendaIT`, `ConcurrenceReservationIT` et `AuditAgendaIndisponibleIT` vérifient ces garanties sur PostgreSQL.
+
+## Catalogue des actes
+
+Le module `catalogue` porte une nomenclature fictive inspirée de la CCAM et des tarifs datés.
+
+- **Acte.** Code au format de la CCAM, quatre lettres puis trois chiffres, unique et jamais modifié. Un acte porte ou non sur une dent, est invasif ou non, et se désactive sans être supprimé.
+- **Tarifs sans rétroactivité.** Un tarif ne change jamais : un nouveau prix est un nouveau tarif, qui commence au plus tôt le lendemain et termine le précédent la veille. Le tarif du jour reste ainsi stable toute la journée. Seul le dernier tarif, s'il n'a pas commencé, peut être retiré. La base de remboursement ne dépasse pas le montant.
+- **Garantie en base.** Une contrainte d'exclusion PostgreSQL sur `daterange(debut, fin, '[]')` interdit deux tarifs d'un même acte valables le même jour. Elle est différée à la validation de la transaction, car le nouveau tarif est inséré avant que la fin du précédent soit posée.
+- **Rôles.** Les quatre rôles lisent le catalogue. Seul l'administrateur le gère, avec la version lue de l'acte pour chaque modification. Chaque modification est journalisée. La lecture ne l'est pas : le catalogue ne contient aucune donnée de patient.
+- **API publique.** `CatalogueActes.tarifEnVigueur(code, date)` renvoie le code, le libellé, les caractéristiques, le montant et la base applicables à une date, ou rien si l'acte est inconnu ou désactivé. Le schéma dentaire s'en servira pour figer le tarif d'un acte réalisé.
+
+Les tests `ActeCatalogueTest` et `CatalogueIT` vérifient ces règles, la matrice des rôles, l'audit et la contrainte d'exclusion sur PostgreSQL.
 
 ## Base de données
 
