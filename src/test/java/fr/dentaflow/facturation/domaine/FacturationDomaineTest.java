@@ -76,7 +76,8 @@ class FacturationDomaineTest {
     void laRechercheUtiliseUneFormeSansAccent() {
         assertThat(Normalisation.normaliser("  Lefèvre ")).isEqualTo("lefevre");
         assertThat(Normalisation.normaliser("Élodie")).isEqualTo("elodie");
-        assertThat(Normalisation.normaliser(null)).isEmpty();
+        assertThat(Normalisation.normaliser("  ")).isEmpty();
+        assertThatThrownBy(() -> Normalisation.normaliser(null)).isInstanceOf(NullPointerException.class);
     }
 
     @Test
