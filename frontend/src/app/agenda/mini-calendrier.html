@@ -1,0 +1,43 @@
+<div class="mini-calendrier">
+  <div class="mini-calendrier-entete">
+    <span class="mini-calendrier-titre" aria-live="polite">{{ titre() }}</span>
+    <button
+      type="button"
+      class="bouton-icone"
+      aria-label="Mois précédent"
+      (click)="changerMois(-1)"
+    >
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="m15 6-6 6 6 6" />
+      </svg>
+    </button>
+    <button type="button" class="bouton-icone" aria-label="Mois suivant" (click)="changerMois(1)">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="m9 6 6 6-6 6" />
+      </svg>
+    </button>
+  </div>
+  <div class="mini-calendrier-grille" role="group" [attr.aria-label]="titre()">
+    @for (entete of entetes; track $index) {
+      <abbr class="mini-calendrier-jour-semaine" [title]="nomsJours[$index]">{{ entete }}</abbr>
+    }
+    @for (semaine of semaines(); track semaine[0]) {
+      @for (jour of semaine; track jour) {
+        <button
+          type="button"
+          class="mini-calendrier-jour"
+          [class.mini-hors-mois]="horsDuMois(jour)"
+          [class.mini-aujourdhui]="jour === aujourdhui()"
+          [class.mini-selection]="jour === selection()"
+          [class.mini-periode]="dansLaSelection(jour)"
+          [attr.aria-label]="jourLisible(jour)"
+          [attr.aria-current]="jour === aujourdhui() ? 'date' : null"
+          [attr.aria-pressed]="jour === selection()"
+          (click)="choisi.emit(jour)"
+        >
+          {{ numeroDuJour(jour) }}
+        </button>
+      }
+    }
+  </div>
+</div>

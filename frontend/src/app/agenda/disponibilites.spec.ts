@@ -2,6 +2,12 @@ import { RendezVous } from './agenda.service';
 import {
   Horaires,
   bornePassee,
+  estPasse,
+  fermeturesDans,
+  grilleDuMois,
+  joursOuverts,
+  lundiDe,
+  semaineDe,
   creneauxPourDeplacer,
   etendue,
   fauteuilsLibres,
@@ -218,5 +224,51 @@ describe('Disponibilités de l’agenda', () => {
     expect(bornePassee(MARDI, MARDI, 620)).toBe(620);
     expect(bornePassee('2027-03-01', MARDI, null)).toBe(Number.POSITIVE_INFINITY);
     expect(bornePassee('2027-03-05', MARDI, null)).toBeNull();
+  });
+
+  it('calcule la semaine du lundi au dimanche et ses jours ouverts', () => {
+    expect(lundiDe(MARDI)).toBe('2027-03-01');
+    expect(lundiDe('2027-03-07')).toBe('2027-03-01');
+    expect(lundiDe('2027-03-01')).toBe('2027-03-01');
+    expect(semaineDe(MARDI)).toEqual([
+      '2027-03-01',
+      '2027-03-02',
+      '2027-03-03',
+      '2027-03-04',
+      '2027-03-05',
+      '2027-03-06',
+      '2027-03-07',
+    ]);
+    expect(joursOuverts(HORAIRES, semaineDe(MARDI))).toEqual(['2027-03-02', '2027-03-06']);
+    expect(joursOuverts({ ...HORAIRES, jours: [] }, ['2027-03-01'])).toEqual(['2027-03-01']);
+  });
+
+  it('hachure ce qui est fermé dans l’étendue de la grille', () => {
+    const bornes = { debut: 480, fin: 1140 };
+    expect(fermeturesDans(plagesDuJour(HORAIRES, MARDI), bornes)).toEqual([
+      { debut: 480, fin: 510 },
+      { debut: 720, fin: 840 },
+      { debut: 1080, fin: 1140 },
+    ]);
+    expect(fermeturesDans([], bornes)).toEqual([bornes]);
+    expect(fermeturesDans([bornes], bornes)).toEqual([]);
+  });
+
+  it('découpe un mois en semaines complètes', () => {
+    const mars = grilleDuMois(2027, 3);
+    expect(mars[0]![0]).toBe('2027-03-01');
+    expect(mars.at(-1)!.at(-1)).toBe('2027-04-04');
+    expect(mars).toHaveLength(5);
+    const fevrier2026 = grilleDuMois(2026, 2);
+    expect(fevrier2026[0]![0]).toBe('2026-01-26');
+    expect(fevrier2026.every((semaine) => semaine.length === 7)).toBe(true);
+  });
+
+  it('reconnaît un rendez-vous passé', () => {
+    expect(estPasse({ finLocal: '2027-03-01T10:00:00' }, MARDI, 600)).toBe(true);
+    expect(estPasse({ finLocal: '2027-03-03T10:00:00' }, MARDI, 600)).toBe(false);
+    expect(estPasse({ finLocal: '2027-03-02T10:00:00' }, MARDI, 600)).toBe(true);
+    expect(estPasse({ finLocal: '2027-03-02T10:15:00' }, MARDI, 600)).toBe(false);
+    expect(estPasse({ finLocal: '2027-03-02T10:15:00' }, MARDI, null)).toBe(false);
   });
 });

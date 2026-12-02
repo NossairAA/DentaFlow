@@ -198,3 +198,74 @@ export function bornePassee(
   }
   return jour === aujourdhui ? maintenant : null;
 }
+
+/** Lundi de la semaine d'un jour civil ISO. La semaine commence le lundi, comme en France. */
+export function lundiDe(jour: string): string {
+  const date = new Date(`${jour}T00:00:00Z`);
+  const decalage = (date.getUTCDay() + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - decalage);
+  return date.toISOString().substring(0, 10);
+}
+
+/** Les sept jours civils d'une semaine, du lundi au dimanche. */
+export function semaineDe(jour: string): string[] {
+  const lundi = new Date(`${lundiDe(jour)}T00:00:00Z`);
+  return Array.from({ length: 7 }, (_, indice) => {
+    const date = new Date(lundi);
+    date.setUTCDate(lundi.getUTCDate() + indice);
+    return date.toISOString().substring(0, 10);
+  });
+}
+
+/** Jours ouverts d'une semaine. Si le cabinet n'ouvre aucun jour, toute la semaine. */
+export function joursOuverts(horaires: Horaires, jours: readonly string[]): string[] {
+  const ouverts = jours.filter((jour) => plagesDuJour(horaires, jour).length > 0);
+  return ouverts.length > 0 ? ouverts : [...jours];
+}
+
+/** Parties de l'étendue de la grille où le cabinet est fermé ce jour-là : avant, entre, après. */
+export function fermeturesDans(plages: readonly Intervalle[], bornes: Intervalle): Intervalle[] {
+  const fermetures: Intervalle[] = [];
+  let curseur = bornes.debut;
+  for (const plage of plages) {
+    if (plage.debut > curseur) {
+      fermetures.push({ debut: curseur, fin: Math.min(plage.debut, bornes.fin) });
+    }
+    curseur = Math.max(curseur, plage.fin);
+  }
+  if (curseur < bornes.fin) {
+    fermetures.push({ debut: curseur, fin: bornes.fin });
+  }
+  return fermetures.filter((fermeture) => fermeture.fin > fermeture.debut);
+}
+
+/**
+ * Semaines d'un mois pour un mini-calendrier : lignes de sept jours du lundi au dimanche, en
+ * débordant sur les mois voisins pour compléter la première et la dernière ligne.
+ */
+export function grilleDuMois(annee: number, mois: number): string[][] {
+  const premier = `${annee}-${String(mois).padStart(2, '0')}-01`;
+  const dernier = new Date(Date.UTC(annee, mois, 0)).toISOString().substring(0, 10);
+  const semaines: string[][] = [];
+  let lundi = lundiDe(premier);
+  while (lundi <= dernier) {
+    semaines.push(semaineDe(lundi));
+    const suivant = new Date(`${lundi}T00:00:00Z`);
+    suivant.setUTCDate(suivant.getUTCDate() + 7);
+    lundi = suivant.toISOString().substring(0, 10);
+  }
+  return semaines;
+}
+
+/** Vrai si le rendez-vous est déjà passé à l'instant de référence. */
+export function estPasse(
+  rdv: { readonly finLocal: string },
+  aujourdhui: string,
+  maintenant: number | null,
+): boolean {
+  const jour = rdv.finLocal.substring(0, 10);
+  if (jour !== aujourdhui) {
+    return jour < aujourdhui;
+  }
+  return maintenant !== null && minutes(rdv.finLocal) <= maintenant;
+}

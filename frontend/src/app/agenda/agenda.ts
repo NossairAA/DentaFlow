@@ -20,7 +20,7 @@ import { champEnErreur, focaliserPremierChampInvalide } from '../commun/formulai
 import { SessionService, messageErreur } from '../identite/session';
 import { LignePatient, PatientsService } from '../patients/patients.service';
 import {
-  AgendaJour,
+  AgendaPeriode,
   AgendaService,
   CauseAnnulation,
   DUREES,
@@ -43,7 +43,10 @@ import {
   jourDe,
   jourDuCabinet,
   jourLisible,
+  jourSemaineCourt,
   libereLeCreneau,
+  numeroDuJour,
+  semaineLisible,
 } from './agenda.service';
 import {
   CreneauDisponible,
@@ -52,15 +55,20 @@ import {
   actifs,
   bornePassee,
   creneauxPourDeplacer,
+  estPasse,
   etendue,
   fauteuilsLibres,
+  fermeturesDans,
   heureDe,
+  joursOuverts,
   minuteCourante,
   minutes,
   plagesDuJour,
   quartsLibres,
+  semaineDe,
 } from './disponibilites';
 import { Apercu, ColonneGrille, CreneauGrille, GrilleAgenda } from './grille-agenda';
+import { MiniCalendrier } from './mini-calendrier';
 
 const JOUR_ISO = /^\d{4}-\d{2}-\d{2}$/;
 const DELAI_RECHERCHE_MS = 300;
@@ -68,6 +76,9 @@ const LONGUEUR_MINIMALE_RECHERCHE = 2;
 const DUREE_PAR_DEFAUT = 30;
 /** Rafraîchissement de la ligne de l'heure courante et des créneaux passés. */
 const RAFRAICHISSEMENT_MS = 60_000;
+
+/** Vue de l'agenda : un jour, une colonne par praticien, ou une semaine pour un praticien. */
+export type Vue = 'jour' | 'semaine';
 
 /** Contenu du panneau latéral : un seul à la fois. */
 type Panneau =
@@ -79,17 +90,25 @@ type Panneau =
 /** États présentés dans la légende, dans l'ordre du cycle de vie. */
 const LEGENDE: readonly StatutRendezVous[] = ['PLANIFIE', 'ARRIVE', 'EN_COURS', 'TERMINE'];
 
+/** Champs de saisie dans lesquels les raccourcis clavier ne s'appliquent pas. */
+const CHAMPS_SAISIE = new Set(['INPUT', 'SELECT', 'TEXTAREA']);
+
 /**
- * Agenda d'un jour : une grille horaire par praticien, avec les rendez-vous placés à leur heure et
- * les créneaux libres cliquables. Un panneau latéral présente le rendez-vous choisi, la prise ou le
- * déplacement. Pendant un déplacement, la grille ne propose que les débuts où le rendez-vous tient
- * entièrement, sans conflit de praticien, de patient ni de fauteuil. Le serveur reste seul juge.
+ * Agenda du cabinet, en vue jour (une colonne par praticien) ou semaine (un praticien, une colonne
+ * par jour ouvert). Les rendez-vous sont placés à leur heure, les créneaux libres sont cliquables,
+ * et un glissement choisit la durée. Un panneau latéral présente le rendez-vous choisi, la prise ou
+ * le déplacement. Pendant un déplacement, la grille ne propose que les places où le rendez-vous tient
+ * entièrement, sans conflit de praticien, de patient ni de fauteuil, y compris un autre jour de la
+ * semaine. Le serveur reste seul juge.
  */
 @Component({
   selector: 'app-agenda',
-  imports: [ReactiveFormsModule, RouterLink, GrilleAgenda],
+  imports: [ReactiveFormsModule, RouterLink, GrilleAgenda, MiniCalendrier],
   templateUrl: './agenda.html',
-  host: { '(document:keydown.escape)': 'echap()' },
+  host: {
+    '(document:keydown)': 'raccourci($event)',
+    '(document:click)': 'clicExterieur($event)',
+  },
 })
 export class Agenda implements OnInit {
   private readonly agenda = inject(AgendaService);
@@ -101,6 +120,8 @@ export class Agenda implements OnInit {
 
   /** Jour affiché, lu dans l'adresse (`?jour=AAAA-MM-JJ`). Aujourd'hui par défaut. */
   readonly jour = input<string>();
+  /** Vue lue dans l'adresse (`?vue=semaine`). Jour par défaut. */
+  readonly vue = input<string>();
   /** Patient à présélectionner, lu dans l'adresse (`?patient=`), depuis sa fiche. */
   readonly patient = input<string>();
 
@@ -109,7 +130,6 @@ export class Agenda implements OnInit {
   protected readonly jourCourt = jourCourt;
   protected readonly jourDe = jourDe;
   protected readonly dureeLisible = dureeLisible;
-  protected readonly jourLisible = jourLisible;
   protected readonly enErreur = champEnErreur;
   protected readonly libellesStatuts = LIBELLES_STATUTS;
   protected readonly libellesMotifs = LIBELLES_MOTIFS;
@@ -117,10 +137,12 @@ export class Agenda implements OnInit {
   protected readonly libellesSpecialites = LIBELLES_SPECIALITES;
   protected readonly motifs = Object.keys(LIBELLES_MOTIFS) as MotifRendezVous[];
   protected readonly causes = Object.keys(LIBELLES_CAUSES) as CauseAnnulation[];
-  protected readonly durees = DUREES;
   protected readonly legende = LEGENDE;
   protected readonly longueurMinimale = LONGUEUR_MINIMALE_RECHERCHE;
 
+  protected readonly vueAffichee = computed<Vue>(() =>
+    this.vue() === 'semaine' ? 'semaine' : 'jour',
+  );
   protected readonly jourAffiche = computed(() => {
     const jour = this.jour();
     return jour && JOUR_ISO.test(jour) ? jour : jourDuCabinet();
@@ -131,14 +153,15 @@ export class Agenda implements OnInit {
   protected readonly horaires = signal<Horaires | null>(null);
   protected readonly praticiens = signal<readonly Praticien[]>([]);
   protected readonly fauteuils = signal<readonly Fauteuil[]>([]);
-  protected readonly journee = signal<AgendaJour | null>(null);
+  protected readonly periode = signal<AgendaPeriode | null>(null);
   protected readonly chargement = signal(false);
   protected readonly erreur = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly enCours = signal(false);
+  protected readonly calendrierOuvert = signal(false);
+  protected readonly afficherLiberes = signal(false);
   protected readonly filtre = new FormControl('', { nonNullable: true });
   private readonly praticienFiltre = toSignal(this.filtre.valueChanges, { initialValue: '' });
-  protected readonly afficherLiberes = signal(false);
 
   private readonly role = computed(() => this.session.utilisateur()?.role);
   protected readonly peutCommencer = computed(
@@ -155,61 +178,92 @@ export class Agenda implements OnInit {
     () => new Map(this.praticiens().map((praticien) => [praticien.id, praticien.nom])),
   );
 
+  // Période affichée
+
+  /** Jours affichés : le jour choisi, ou les jours ouverts de sa semaine. */
+  protected readonly jours = computed<string[]>(() => {
+    if (this.vueAffichee() === 'jour') {
+      return [this.jourAffiche()];
+    }
+    const semaine = semaineDe(this.jourAffiche());
+    const horaires = this.horaires();
+    return horaires ? joursOuverts(horaires, semaine) : semaine;
+  });
+  /** Bornes de la lecture : la semaine entière en vue semaine, pour ne rien manquer. */
+  private readonly bornesLecture = computed(() => {
+    if (this.vueAffichee() === 'jour') {
+      return { du: this.jourAffiche(), au: this.jourAffiche() };
+    }
+    const semaine = semaineDe(this.jourAffiche());
+    return { du: semaine[0]!, au: semaine[6]! };
+  });
+
+  protected readonly titre = computed(() => {
+    if (this.vueAffichee() === 'jour') {
+      return jourLisible(this.jourAffiche());
+    }
+    const jours = this.jours();
+    return semaineLisible(jours[0]!, jours[jours.length - 1]!);
+  });
+  protected readonly periodeContientAujourdhui = computed(() =>
+    this.jours().includes(this.aujourdhui()),
+  );
+
+  /** Praticien de la vue semaine : celui du filtre, sinon le premier actif. */
+  protected readonly praticienSemaine = computed(
+    () => this.praticienFiltre() || this.praticiensActifs()[0]?.id || '',
+  );
+
   // Grille
 
   protected readonly pas = computed(() => this.horaires()?.pasMinutes ?? 15);
-  protected readonly plages = computed(() => {
-    const horaires = this.horaires();
-    return horaires ? plagesDuJour(horaires, this.jourAffiche()) : [];
-  });
-  protected readonly etendue = computed(() => etendue(this.plages()));
-  /** Pauses entre deux plages d'ouverture, grisées dans la grille. */
-  protected readonly fermetures = computed<Intervalle[]>(() => {
-    const plages = this.plages();
-    return plages
-      .slice(1)
-      .map((plage, indice) => ({ debut: plages[indice]!.fin, fin: plage.debut }))
-      .filter((pause) => pause.fin > pause.debut);
-  });
-  protected readonly maintenant = computed(() =>
-    minuteCourante(this.jourAffiche(), this.aujourdhui(), this.horloge()),
+  protected readonly dureeMaximale = computed(() => this.horaires()?.dureeMaximaleMinutes ?? 240);
+  /** Étendue commune aux colonnes : de la première ouverture à la dernière fermeture. */
+  protected readonly etendue = computed(() =>
+    etendue(this.jours().flatMap((jour) => this.plagesDe(jour))),
   );
-  private readonly apres = computed(() =>
-    bornePassee(this.jourAffiche(), this.aujourdhui(), this.maintenant()),
+  private readonly maintenant = computed(() =>
+    minuteCourante(this.aujourdhui(), this.aujourdhui(), this.horloge()),
   );
-  private readonly rendezVousDuJour = computed(() => this.journee()?.rendezVous ?? []);
+  private readonly tousLesRendezVous = computed(() => this.periode()?.rendezVous ?? []);
+  private readonly parJour = computed(() => {
+    const parJour = new Map<string, RendezVous[]>();
+    for (const rdv of this.tousLesRendezVous()) {
+      const jour = jourDe(rdv.debutLocal);
+      parJour.set(jour, [...(parJour.get(jour) ?? []), rdv]);
+    }
+    return parJour;
+  });
 
-  /** Rendez-vous en cours de déplacement. Il peut appartenir à un autre jour que celui affiché. */
+  /** Rendez-vous en cours de déplacement. Il peut appartenir à un autre jour que ceux affichés. */
   protected readonly deplace = signal<RendezVous | null>(null);
 
   protected readonly colonnes = computed<ColonneGrille[]>(() => {
-    const filtre = this.praticienFiltre();
-    const tous = this.rendezVousDuJour();
-    const actifsDuJour = actifs(tous);
-    const deplace = this.deplace();
+    const bornes = this.etendue();
+    if (!bornes) {
+      return [];
+    }
+    if (this.vueAffichee() === 'semaine') {
+      const praticien = this.praticiens().find((p) => p.id === this.praticienSemaine());
+      return praticien ? this.jours().map((jour) => this.colonne(praticien, jour, bornes)) : [];
+    }
     return this.praticiens()
-      .filter((praticien) => !filtre || praticien.id === filtre)
-      .map((praticien) => {
-        const siens = actifsDuJour.filter((rdv) => rdv.praticienId === praticien.id);
-        return {
-          praticien,
-          rendezVous: siens,
-          libres: praticien.actif
-            ? quartsLibres(this.plages(), tous, praticien.id, this.pas(), this.apres())
-            : [],
-          disponibles: deplace ? this.disponiblesPour(praticien, deplace) : null,
-        };
-      })
-      .filter((colonne) => colonne.praticien.actif || colonne.rendezVous.length > 0);
+      .filter((p) => !this.praticienFiltre() || p.id === this.praticienFiltre())
+      .map((praticien) => this.colonne(praticien, this.jourAffiche(), bornes))
+      .filter(
+        (colonne) =>
+          this.praticiens().find((p) => p.id === colonne.praticienId)?.actif ||
+          colonne.rendezVous.length > 0,
+      );
   });
 
-  /** Rendez-vous annulés ou manqués du jour, présentés sous la grille. */
-  protected readonly liberes = computed(() => {
-    const filtre = this.praticienFiltre();
-    return this.rendezVousDuJour().filter(
-      (rdv) => libereLeCreneau(rdv.statut) && (!filtre || rdv.praticienId === filtre),
-    );
-  });
+  /** Rendez-vous annulés ou manqués de la période, présentés sous la grille. */
+  protected readonly liberes = computed(() =>
+    this.tousLesRendezVous().filter(
+      (rdv) =>
+        libereLeCreneau(rdv.statut) && this.dansLaVue(rdv.praticienId, jourDe(rdv.debutLocal)),
+    ),
+  );
 
   protected readonly nombreActifs = computed(() =>
     this.colonnes().reduce((total, colonne) => total + colonne.rendezVous.length, 0),
@@ -219,11 +273,11 @@ export class Agenda implements OnInit {
 
   protected readonly panneau = signal<Panneau>({ type: 'aucun' });
   protected readonly erreurPanneau = signal<string | null>(null);
-  /** Rendez-vous présenté dans le panneau, relu dans la journée après chaque rechargement. */
+  /** Rendez-vous présenté dans le panneau, relu dans la période après chaque rechargement. */
   protected readonly choisi = computed(() => {
     const panneau = this.panneau();
     return panneau.type === 'detail'
-      ? (this.rendezVousDuJour().find((rdv) => rdv.id === panneau.id) ?? null)
+      ? (this.tousLesRendezVous().find((rdv) => rdv.id === panneau.id) ?? null)
       : null;
   });
   protected readonly confirmationAnnulation = signal(false);
@@ -247,12 +301,11 @@ export class Agenda implements OnInit {
   });
   /** Heures proposées à la prise : chaque quart d'heure des plages d'ouverture du jour choisi. */
   protected readonly heuresCreation = computed(() => {
-    const horaires = this.horaires();
     const date = this.valeurCreation().date;
-    if (!horaires || !date || !JOUR_ISO.test(date)) {
+    if (!date || !JOUR_ISO.test(date)) {
       return [];
     }
-    return plagesDuJour(horaires, date).flatMap((plage) => {
+    return this.plagesDe(date).flatMap((plage) => {
       const liste: string[] = [];
       for (let minute = plage.debut; minute + this.pas() <= plage.fin; minute += this.pas()) {
         liste.push(heureDe(minute));
@@ -260,9 +313,16 @@ export class Agenda implements OnInit {
       return liste;
     });
   });
+  /** Durées proposées, complétées par la durée choisie en glissant si elle n'y figure pas. */
+  protected readonly dureesCreation = computed(() => {
+    const choisie = Number(this.valeurCreation().dureeMinutes);
+    const durees: number[] = [...DUREES];
+    return durees.includes(choisie) ? durees : [...durees, choisie].sort((a, b) => a - b);
+  });
 
   // Déplacement
   protected readonly choixDeplacement = new FormGroup({
+    jour: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     praticienId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     heure: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     fauteuilId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
@@ -270,21 +330,29 @@ export class Agenda implements OnInit {
   private readonly valeurDeplacement = toSignal(this.choixDeplacement.valueChanges, {
     initialValue: this.choixDeplacement.getRawValue(),
   });
-  /** Débuts possibles chez le praticien choisi dans le formulaire de déplacement. */
-  protected readonly heuresDeplacement = computed<readonly CreneauDisponible[]>(() => {
+  /** Jours affichés proposés au déplacement, avec leur nombre de places. */
+  protected readonly joursDeplacement = computed(() => {
     const praticienId = this.valeurDeplacement().praticienId;
-    return this.colonnes().find((c) => c.praticien.id === praticienId)?.disponibles ?? [];
+    return this.jours().map((jour) => ({
+      jour,
+      places: praticienId ? this.placesPour(praticienId, jour).length : 0,
+    }));
   });
-  /** Fauteuils libres pour le créneau choisi, le rendez-vous déplacé ne se gênant pas lui-même. */
+  /** Débuts possibles pour le jour et le praticien choisis dans le formulaire de déplacement. */
+  protected readonly heuresDeplacement = computed<readonly CreneauDisponible[]>(() => {
+    const { jour, praticienId } = this.valeurDeplacement();
+    return jour && praticienId ? this.placesPour(praticienId, jour) : [];
+  });
+  /** Fauteuils libres pour la place choisie, le rendez-vous déplacé ne se gênant pas lui-même. */
   protected readonly fauteuilsDeplacement = computed(() => {
     const deplace = this.deplace();
-    const heureChoisie = this.valeurDeplacement().heure;
-    if (!deplace || !heureChoisie) {
+    const { jour, heure: heureChoisie } = this.valeurDeplacement();
+    if (!deplace || !jour || !heureChoisie) {
       return [];
     }
     const debut = minutes(heureChoisie);
     const libres = fauteuilsLibres(
-      this.rendezVousDuJour(),
+      this.rendezVousDu(jour),
       this.fauteuilsActifs().map((f) => f.id),
       { debut, fin: debut + deplace.dureeMinutes },
       deplace.id,
@@ -297,9 +365,10 @@ export class Agenda implements OnInit {
     const panneau = this.panneau();
     if (panneau.type === 'creation') {
       const valeur = this.valeurCreation();
-      if (valeur.date === this.jourAffiche() && valeur.heure && valeur.praticienId) {
+      if (valeur.date && valeur.heure && valeur.praticienId) {
         return {
           praticienId: valeur.praticienId,
+          jour: valeur.date,
           debut: minutes(valeur.heure),
           duree: Number(valeur.dureeMinutes),
           libelle: 'Nouveau rendez-vous',
@@ -308,9 +377,16 @@ export class Agenda implements OnInit {
     }
     const deplace = this.deplace();
     const choix = this.valeurDeplacement();
-    if (panneau.type === 'deplacement' && deplace && choix.heure && choix.praticienId) {
+    if (
+      panneau.type === 'deplacement' &&
+      deplace &&
+      choix.jour &&
+      choix.heure &&
+      choix.praticienId
+    ) {
       return {
         praticienId: choix.praticienId,
+        jour: choix.jour,
         debut: minutes(choix.heure),
         duree: deplace.dureeMinutes,
         libelle: 'Nouvelle place',
@@ -321,8 +397,16 @@ export class Agenda implements OnInit {
 
   constructor() {
     effect(() => {
-      const jour = this.jourAffiche();
-      untracked(() => void this.chargerJournee(jour));
+      const { du, au } = this.bornesLecture();
+      untracked(() => void this.chargerPeriode(du, au));
+    });
+
+    // La vue semaine montre un seul praticien : le filtre en désigne toujours un.
+    effect(() => {
+      const premier = this.praticiensActifs()[0]?.id;
+      if (this.vueAffichee() === 'semaine' && !this.praticienFiltre() && premier) {
+        untracked(() => this.filtre.setValue(premier));
+      }
     });
 
     const minuterie = setInterval(() => this.horloge.set(new Date()), RAFRAICHISSEMENT_MS);
@@ -392,16 +476,21 @@ export class Agenda implements OnInit {
     }
   }
 
-  private async chargerJournee(jour: string): Promise<void> {
+  private async chargerPeriode(du: string, au: string): Promise<void> {
     this.chargement.set(true);
     this.erreur.set(null);
     try {
-      this.journee.set(await firstValueFrom(this.agenda.jour(jour)));
+      this.periode.set(await firstValueFrom(this.agenda.periode(du, au)));
     } catch (erreur) {
       this.erreur.set(messageErreur(erreur, 'L’agenda n’a pas pu être chargé.'));
     } finally {
       this.chargement.set(false);
     }
+  }
+
+  private recharger(): Promise<void> {
+    const { du, au } = this.bornesLecture();
+    return this.chargerPeriode(du, au);
   }
 
   private async preselectionnerPatient(id: string): Promise<void> {
@@ -414,19 +503,77 @@ export class Agenda implements OnInit {
     }
   }
 
-  private disponiblesPour(praticien: Praticien, deplace: RendezVous): CreneauDisponible[] {
-    if (!praticien.actif) {
+  private plagesDe(jour: string): Intervalle[] {
+    const horaires = this.horaires();
+    return horaires ? plagesDuJour(horaires, jour) : [];
+  }
+
+  private rendezVousDu(jour: string): readonly RendezVous[] {
+    return this.parJour().get(jour) ?? [];
+  }
+
+  private apresLe(jour: string): number | null {
+    return bornePassee(jour, this.aujourdhui(), this.maintenant());
+  }
+
+  private colonne(praticien: Praticien, jour: string, bornes: Intervalle): ColonneGrille {
+    const tous = this.rendezVousDu(jour);
+    const siens = actifs(tous).filter((rdv) => rdv.praticienId === praticien.id);
+    const plages = this.plagesDe(jour);
+    const semaine = this.vueAffichee() === 'semaine';
+    const aujourdhui = jour === this.aujourdhui();
+    const compte = `${siens.length} rendez-vous`;
+    return {
+      cle: `${praticien.id}|${jour}`,
+      praticienId: praticien.id,
+      jour,
+      titre: semaine ? jourSemaineCourt(jour) : praticien.nom,
+      sousTitre: semaine
+        ? `${jourLisible(jour)}, ${compte}`
+        : `${LIBELLES_SPECIALITES[praticien.specialite]}, ${compte}`,
+      numero: semaine ? numeroDuJour(jour) : null,
+      aujourdhui,
+      rendezVous: siens,
+      passes: new Set(
+        siens
+          .filter((rdv) => estPasse(rdv, this.aujourdhui(), this.maintenant()))
+          .map((rdv) => rdv.id),
+      ),
+      libres: praticien.actif
+        ? quartsLibres(plages, tous, praticien.id, this.pas(), this.apresLe(jour))
+        : [],
+      disponibles: this.deplace() ? this.placesPour(praticien.id, jour) : null,
+      fermetures: fermeturesDans(plages, bornes),
+      maintenant: aujourdhui ? this.maintenant() : null,
+    };
+  }
+
+  /** Places possibles pour le rendez-vous déplacé, chez un praticien, un jour donné. */
+  private placesPour(praticienId: string, jour: string): CreneauDisponible[] {
+    const deplace = this.deplace();
+    const praticien = this.praticiens().find((p) => p.id === praticienId);
+    if (!deplace || !praticien?.actif) {
       return [];
     }
     return creneauxPourDeplacer({
-      plages: this.plages(),
-      rendezVous: this.rendezVousDuJour(),
+      plages: this.plagesDe(jour),
+      rendezVous: this.rendezVousDu(jour),
       deplace,
-      praticienId: praticien.id,
+      praticienId,
       fauteuils: this.fauteuilsActifs().map((f) => f.id),
       pas: this.pas(),
-      apres: this.apres(),
+      apres: this.apresLe(jour),
     });
+  }
+
+  private dansLaVue(praticienId: string, jour: string): boolean {
+    if (!this.jours().includes(jour)) {
+      return false;
+    }
+    if (this.vueAffichee() === 'semaine') {
+      return praticienId === this.praticienSemaine();
+    }
+    return !this.praticienFiltre() || praticienId === this.praticienFiltre();
   }
 
   protected nomPraticien(id: string): string {
@@ -443,9 +590,9 @@ export class Agenda implements OnInit {
 
   // Navigation
 
-  protected aller(jour: string): void {
+  private naviguer(parametres: { jour?: string; vue?: Vue }): void {
     void this.router.navigate([], {
-      queryParams: { jour, patient: null },
+      queryParams: { ...parametres, patient: null },
       queryParamsHandling: 'merge',
     });
     if (this.panneau().type === 'detail') {
@@ -456,14 +603,64 @@ export class Agenda implements OnInit {
     }
   }
 
-  protected allerA(decalage: number): void {
-    this.aller(decalerJour(this.jourAffiche(), decalage));
+  protected aller(jour: string): void {
+    this.calendrierOuvert.set(false);
+    this.naviguer({ jour });
   }
 
-  protected choisirJour(evenement: Event): void {
-    const valeur = (evenement.target as HTMLInputElement).value;
-    if (JOUR_ISO.test(valeur)) {
-      this.aller(valeur);
+  /** Période précédente ou suivante : un jour en vue jour, une semaine en vue semaine. */
+  protected allerA(sens: -1 | 1): void {
+    this.aller(decalerJour(this.jourAffiche(), this.vueAffichee() === 'jour' ? sens : 7 * sens));
+  }
+
+  protected changerVue(vue: Vue): void {
+    if (vue !== this.vueAffichee()) {
+      this.naviguer({ vue, jour: this.jourAffiche() });
+    }
+  }
+
+  protected basculerCalendrier(): void {
+    this.calendrierOuvert.update((ouvert) => !ouvert);
+  }
+
+  /** Raccourcis clavier façon agenda en ligne, hors des champs de saisie et de la grille. */
+  protected raccourci(evenement: KeyboardEvent): void {
+    if (evenement.key === 'Escape') {
+      if (this.calendrierOuvert()) {
+        this.calendrierOuvert.set(false);
+      } else if (this.panneau().type !== 'aucun') {
+        this.fermerPanneau();
+      }
+      return;
+    }
+    const cible = evenement.target as HTMLElement | null;
+    if (
+      evenement.ctrlKey ||
+      evenement.metaKey ||
+      evenement.altKey ||
+      (cible && (CHAMPS_SAISIE.has(cible.tagName) || cible.closest('.grille-agenda')))
+    ) {
+      return;
+    }
+    const actions: Record<string, () => void> = {
+      t: () => this.aller(this.aujourdhui()),
+      j: () => this.changerVue('jour'),
+      s: () => this.changerVue('semaine'),
+      ArrowLeft: () => this.allerA(-1),
+      ArrowRight: () => this.allerA(1),
+    };
+    const touche = evenement.key.length === 1 ? evenement.key.toLowerCase() : evenement.key;
+    const action = actions[touche];
+    if (action) {
+      evenement.preventDefault();
+      action();
+    }
+  }
+
+  protected clicExterieur(evenement: MouseEvent): void {
+    const cible = evenement.target as HTMLElement | null;
+    if (this.calendrierOuvert() && !cible?.closest('.selecteur-date')) {
+      this.calendrierOuvert.set(false);
     }
   }
 
@@ -474,12 +671,6 @@ export class Agenda implements OnInit {
     this.panneau.set({ type: 'aucun' });
     this.erreurPanneau.set(null);
     this.confirmationAnnulation.set(false);
-  }
-
-  protected echap(): void {
-    if (this.panneau().type !== 'aucun') {
-      this.fermerPanneau();
-    }
   }
 
   // Détail
@@ -498,23 +689,27 @@ export class Agenda implements OnInit {
 
   protected ouvrirCreation(creneau?: CreneauGrille): void {
     const praticienId =
-      creneau?.praticienId || this.praticienFiltre() || (this.praticiensActifs()[0]?.id ?? '');
+      creneau?.praticienId ||
+      (this.vueAffichee() === 'semaine' ? this.praticienSemaine() : this.praticienFiltre()) ||
+      (this.praticiensActifs()[0]?.id ?? '');
+    const jour = creneau?.jour ?? this.jourAffiche();
     const debut = creneau?.debut ?? null;
+    const duree = creneau?.duree ?? DUREE_PAR_DEFAUT;
     const libres =
       debut === null
         ? this.fauteuilsActifs().map((f) => f.id)
         : fauteuilsLibres(
-            this.rendezVousDuJour(),
+            this.rendezVousDu(jour),
             this.fauteuilsActifs().map((f) => f.id),
-            { debut, fin: debut + DUREE_PAR_DEFAUT },
+            { debut, fin: debut + duree },
             null,
           );
     this.creation.reset({
       praticienId,
       fauteuilId: libres[0] ?? this.fauteuilsActifs()[0]?.id ?? '',
-      date: this.jourAffiche(),
+      date: jour,
       heure: debut === null ? '' : heureDe(debut),
-      dureeMinutes: DUREE_PAR_DEFAUT,
+      dureeMinutes: duree,
       motif: 'CONSULTATION',
     });
     this.erreurPanneau.set(null);
@@ -569,17 +764,17 @@ export class Agenda implements OnInit {
     this.erreurPanneau.set(null);
     try {
       const rdv = await firstValueFrom(this.agenda.planifier(patient.id, saisie));
+      const jour = jourDe(rdv.debutLocal);
       this.patientChoisi.set(null);
       this.message.set(
-        `Rendez-vous pris pour ${patient.prenom} ${patient.nom} le ${jourCourt(jourDe(rdv.debutLocal))} à ${heure(rdv.debutLocal)}.`,
+        `Rendez-vous pris pour ${patient.prenom} ${patient.nom} le ${jourCourt(jour)} à ${heure(rdv.debutLocal)}.`,
       );
-      this.panneau.set({ type: 'detail', id: rdv.id });
-      if (jourDe(rdv.debutLocal) === this.jourAffiche()) {
-        await this.chargerJournee(this.jourAffiche());
+      if (this.jours().includes(jour)) {
+        await this.recharger();
       } else {
-        this.aller(jourDe(rdv.debutLocal));
-        this.panneau.set({ type: 'detail', id: rdv.id });
+        this.aller(jour);
       }
+      this.panneau.set({ type: 'detail', id: rdv.id });
     } catch (erreur) {
       this.erreurPanneau.set(messageErreur(erreur, 'Le rendez-vous n’a pas pu être pris.'));
     } finally {
@@ -591,7 +786,9 @@ export class Agenda implements OnInit {
 
   protected commencerDeplacement(rdv: RendezVous): void {
     this.deplace.set(rdv);
-    this.choixDeplacement.reset({ praticienId: rdv.praticienId, heure: '', fauteuilId: '' });
+    const origine = jourDe(rdv.debutLocal);
+    const jour = this.jours().includes(origine) ? origine : this.jours()[0]!;
+    this.choixDeplacement.reset({ jour, praticienId: rdv.praticienId, heure: '', fauteuilId: '' });
     this.erreurPanneau.set(null);
     this.message.set(null);
     this.panneau.set({ type: 'deplacement' });
@@ -606,10 +803,11 @@ export class Agenda implements OnInit {
     if (this.panneau().type !== 'deplacement') {
       this.panneau.set({ type: 'deplacement' });
     }
-    const disponible = this.colonnes()
-      .find((colonne) => colonne.praticien.id === creneau.praticienId)
-      ?.disponibles?.find((c) => c.debut === creneau.debut);
+    const disponible = this.placesPour(creneau.praticienId, creneau.jour).find(
+      (c) => c.debut === creneau.debut,
+    );
     this.choixDeplacement.setValue({
+      jour: creneau.jour,
       praticienId: creneau.praticienId,
       heure: heureDe(creneau.debut),
       fauteuilId: disponible?.fauteuilId ?? '',
@@ -617,7 +815,7 @@ export class Agenda implements OnInit {
     this.focaliser('#confirmer-deplacement');
   }
 
-  protected changerPraticienDeplacement(): void {
+  protected reinitialiserHeureDeplacement(): void {
     this.choixDeplacement.patchValue({ heure: '', fauteuilId: '' });
   }
 
@@ -625,25 +823,24 @@ export class Agenda implements OnInit {
     const deplace = this.deplace();
     if (!deplace || this.choixDeplacement.invalid) {
       this.choixDeplacement.markAllAsTouched();
-      this.erreurPanneau.set('Choisissez le nouveau créneau dans la grille ou dans la liste.');
+      this.erreurPanneau.set('Choisissez la nouvelle place dans la grille ou dans la liste.');
       return;
     }
     const choix = this.choixDeplacement.getRawValue();
-    const nouveau = `${jourCourt(this.jourAffiche())} à ${choix.heure}`;
     const reussi = await this.executer(
       this.agenda.deplacer(
         deplace.id,
         {
           praticienId: choix.praticienId,
           fauteuilId: choix.fauteuilId,
-          debut: `${this.jourAffiche()}T${choix.heure}`,
+          debut: `${choix.jour}T${choix.heure}`,
           dureeMinutes: deplace.dureeMinutes,
           motif: deplace.motif,
         },
         deplace.version,
       ),
       'Le rendez-vous n’a pas pu être déplacé.',
-      `Rendez-vous déplacé au ${nouveau}.`,
+      `Rendez-vous déplacé au ${jourCourt(choix.jour)} à ${choix.heure}.`,
     );
     if (reussi) {
       this.deplace.set(null);
@@ -655,7 +852,7 @@ export class Agenda implements OnInit {
     const deplace = this.deplace();
     this.deplace.set(null);
     this.erreurPanneau.set(null);
-    if (deplace && jourDe(deplace.debutLocal) === this.jourAffiche()) {
+    if (deplace && this.jours().includes(jourDe(deplace.debutLocal))) {
       this.panneau.set({ type: 'detail', id: deplace.id });
     } else {
       this.panneau.set({ type: 'aucun' });
@@ -697,7 +894,7 @@ export class Agenda implements OnInit {
     );
   }
 
-  /** Exécute une action, affiche son résultat puis recharge la journée. Vrai si elle a réussi. */
+  /** Exécute une action, affiche son résultat puis recharge la période. Vrai si elle a réussi. */
   private async executer(
     action: Observable<RendezVous>,
     echec: string,
@@ -709,7 +906,7 @@ export class Agenda implements OnInit {
     try {
       await firstValueFrom(action);
       this.message.set(succes);
-      await this.chargerJournee(this.jourAffiche());
+      await this.recharger();
       return true;
     } catch (erreur) {
       this.erreurPanneau.set(messageErreur(erreur, echec));

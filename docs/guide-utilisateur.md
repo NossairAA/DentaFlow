@@ -97,15 +97,26 @@ Rien n'est supprimé du dossier. Une allergie ou un antécédent saisi par erreu
 
 ## Agenda
 
-Choisissez « Agenda » dans le menu. L'écran présente un jour du cabinet sous forme de grille horaire : une colonne par praticien, une ligne par quart d'heure, des horaires d'ouverture du cabinet. Chaque rendez-vous est placé à son heure, à la hauteur de sa durée, avec l'heure, le patient, le motif et le fauteuil. Sa couleur indique son état : bleu pour planifié, orange pour arrivé, violet pour en cours, vert pour terminé. Pour aujourd'hui, une ligne rouge marque l'heure courante. Les pauses éventuelles du cabinet sont hachurées.
+Choisissez « Agenda » dans le menu. L'agenda se présente comme un agenda en ligne, en deux vues :
 
-« Veille », « Aujourd'hui », « Lendemain » et le champ de date changent de jour. La liste « Praticien » n'affiche que la colonne choisie. Sur petit écran, la grille défile et la colonne des heures reste visible. Chaque consultation de l'agenda est inscrite au journal d'audit, sans le nom des patients affichés.
+- **Jour** : une colonne par praticien, pour voir tout le cabinet. La liste des praticiens peut n'en afficher qu'un.
+- **Semaine** : une colonne par jour ouvert du lundi au samedi, pour le praticien choisi dans la liste. Le numéro du jour courant est entouré.
 
-La démonstration contient un praticien, trois fauteuils et des rendez-vous fictifs sur deux semaines.
+Une ligne correspond à un quart d'heure, avec une ligne marquée à chaque heure. Chaque rendez-vous est placé à son heure, à la hauteur de sa durée. Un rendez-vous court affiche le patient et l'horaire, un rendez-vous plus long ajoute le motif et le fauteuil. Sa couleur indique son état : bleu pour planifié, orange pour arrivé, violet pour en cours, vert pour terminé. Les rendez-vous passés sont estompés. Pour aujourd'hui, une ligne rouge marque l'heure courante. Les heures où le cabinet est fermé, par exemple le samedi après-midi, sont hachurées.
+
+La barre du haut regroupe la navigation :
+
+- « Aujourd'hui » revient au jour courant, les flèches passent au jour ou à la semaine précédente ou suivante,
+- un clic sur le titre de la période ouvre un mini-calendrier pour choisir n'importe quel jour,
+- « Jour » et « Semaine » changent de vue, « Nouveau rendez-vous » ouvre la prise.
+
+Raccourcis clavier, hors des champs de saisie : `T` aujourd'hui, `J` vue jour, `S` vue semaine, flèches gauche et droite pour la période, `Échap` pour fermer le mini-calendrier ou le panneau. Ils sont rappelés sous la grille.
+
+Chaque consultation de l'agenda est inscrite au journal d'audit, sans le nom des patients affichés. La démonstration contient un praticien, trois fauteuils et des rendez-vous fictifs sur deux semaines.
 
 ### Prendre un rendez-vous
 
-Cliquez sur un créneau libre de la grille : l'heure s'affiche au survol. Le panneau « Nouveau rendez-vous » s'ouvre à côté de la grille, avec le praticien, la date, l'heure et un fauteuil libre déjà remplis. Un rendez-vous fantôme montre sa place dans la grille. Le bouton « Nouveau rendez-vous » ouvre le même panneau sans heure choisie. Depuis la fiche d'un patient, « Nouveau rendez-vous » l'ouvre avec le patient déjà choisi.
+Cliquez sur un créneau libre de la grille : l'heure s'affiche au survol. Le panneau « Nouveau rendez-vous » s'ouvre à côté de la grille, avec le praticien, la date, l'heure, une durée de 30 minutes et un fauteuil libre déjà remplis. Pour choisir aussi la durée, maintenez le bouton de la souris sur le premier créneau et glissez vers le bas ou vers le haut : le rendez-vous en préparation suit la souris et s'arrête au rendez-vous suivant. Un rendez-vous fantôme montre sa place dans la grille. Le bouton « Nouveau rendez-vous » ouvre le même panneau sans heure choisie. Depuis la fiche d'un patient, « Nouveau rendez-vous » l'ouvre avec le patient déjà choisi.
 
 Cherchez le patient par les premières lettres de son nom ou de son prénom, choisissez-le dans la liste, puis vérifiez le motif, l'heure, la durée, le praticien et le fauteuil.
 
@@ -135,12 +146,12 @@ Un rendez-vous annulé ou manqué libère son créneau et quitte la grille. Il r
 
 ### Déplacer un rendez-vous
 
-Choisissez « Déplacer » dans le panneau, ou faites glisser le rendez-vous planifié dans la grille avec la souris. Un bandeau vert rappelle le rendez-vous déplacé, et la grille change d'aspect :
+Choisissez « Déplacer » dans le panneau, ou faites glisser le rendez-vous planifié dans la grille avec la souris. En vue semaine, les places vertes apparaissent sur tous les jours affichés : un rendez-vous se déplace d'un jour à l'autre d'un seul geste. Un bandeau vert rappelle le rendez-vous déplacé, et la grille change d'aspect :
 
 - en vert, les places où le rendez-vous tient entièrement, avec sa durée actuelle : le praticien est libre, le patient n'a pas d'autre rendez-vous au même moment, et au moins un fauteuil est libre,
 - hachurées, les places impossibles. Les autres rendez-vous restent visibles, atténués.
 
-Survolez une place verte pour voir le rendez-vous en aperçu, puis cliquez dessus ou déposez-y le rendez-vous. Le panneau récapitule la nouvelle place et propose le fauteuil actuel s'il est libre, sinon un autre. Choisissez « Confirmer le déplacement ». Pour un autre jour, changez de jour pendant le déplacement : les places vertes de ce jour s'affichent. Au clavier, le panneau propose les mêmes places dans la liste « Nouvelle heure ».
+Survolez une place verte pour voir le rendez-vous en aperçu, puis cliquez dessus ou déposez-y le rendez-vous. Le panneau récapitule la nouvelle place et propose le fauteuil actuel s'il est libre, sinon un autre. Choisissez « Confirmer le déplacement ». Pour une autre période, changez de jour ou de semaine pendant le déplacement : ses places vertes s'affichent. Au clavier, le panneau propose les mêmes places dans les listes « Jour » et « Nouvelle heure ».
 
 « Abandonner le déplacement » ou « Échap » annule le déplacement sans rien modifier. Si un collègue a réservé la place entre-temps, le déplacement est refusé avec un message, et le rendez-vous reste à sa place d'origine.
 

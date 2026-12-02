@@ -93,8 +93,9 @@ export interface RendezVous {
   readonly version: number;
 }
 
-export interface AgendaJour {
-  readonly jour: string;
+export interface AgendaPeriode {
+  readonly du: string;
+  readonly au: string;
   readonly rendezVous: readonly RendezVous[];
 }
 
@@ -126,9 +127,10 @@ export class AgendaService {
     return this.http.get<Fauteuil[]>(`${URL_AGENDA}/fauteuils`);
   }
 
-  jour(jour: string): Observable<AgendaJour> {
-    return this.http.get<AgendaJour>(`${URL_AGENDA}/rendez-vous`, {
-      params: new HttpParams().set('jour', jour),
+  /** Rendez-vous d'un à sept jours consécutifs, en une seule lecture journalisée. */
+  periode(du: string, au: string): Observable<AgendaPeriode> {
+    return this.http.get<AgendaPeriode>(`${URL_AGENDA}/rendez-vous`, {
+      params: new HttpParams().set('du', du).set('au', au),
     });
   }
 
@@ -219,6 +221,52 @@ export function jourDe(local: string): string {
 /** Jour civil ISO en toutes lettres : « mardi 8 décembre 2026 ». */
 export function jourLisible(jour: string): string {
   return FORMAT_JOUR.format(new Date(`${jour}T00:00:00Z`));
+}
+
+const FORMAT_MOIS = new Intl.DateTimeFormat('fr-FR', {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+const FORMAT_JOUR_SEMAINE = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', timeZone: 'UTC' });
+
+/** Mois et année d'un jour civil ISO : « décembre 2026 ». */
+export function moisLisible(jour: string): string {
+  return FORMAT_MOIS.format(new Date(`${jour}T00:00:00Z`));
+}
+
+/** Jour de la semaine abrégé, sans point final : « lun », « mar ». */
+export function jourSemaineCourt(jour: string): string {
+  return FORMAT_JOUR_SEMAINE.format(new Date(`${jour}T00:00:00Z`)).replace('.', '');
+}
+
+/** Numéro du jour dans le mois. */
+export function numeroDuJour(jour: string): number {
+  return Number(jour.substring(8, 10));
+}
+
+/** Titre d'une semaine : « 30 nov. au 5 déc. 2026 », ou « 7 au 12 déc. 2026 » dans un même mois. */
+export function semaineLisible(premier: string, dernier: string): string {
+  const fin = jourCourtSansJour(dernier);
+  if (premier.substring(0, 7) === dernier.substring(0, 7)) {
+    return `${numeroDuJour(premier)} au ${fin}`;
+  }
+  const debut = jourCourtSansJour(premier);
+  return premier.substring(0, 4) === dernier.substring(0, 4)
+    ? `${debut.replace(/ \d{4}$/, '')} au ${fin}`
+    : `${debut} au ${fin}`;
+}
+
+const FORMAT_JOUR_MOIS = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+function jourCourtSansJour(jour: string): string {
+  return FORMAT_JOUR_MOIS.format(new Date(`${jour}T00:00:00Z`));
 }
 
 /** Jour civil ISO abrégé : « mar. 8 déc. 2026 ». */

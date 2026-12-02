@@ -1,6 +1,6 @@
 package fr.dentaflow.agenda.web;
 
-import fr.dentaflow.agenda.application.JourAgenda;
+import fr.dentaflow.agenda.application.PeriodeAgenda;
 import fr.dentaflow.agenda.application.ServiceRendezVous;
 import fr.dentaflow.agenda.domaine.Creneau;
 import fr.dentaflow.agenda.domaine.RendezVous;
@@ -47,17 +47,32 @@ class RendezVousController {
         this.rendezVous = rendezVous;
     }
 
-    @GetMapping("/rendez-vous")
+    @GetMapping(value = "/rendez-vous", params = "jour")
     AgendaJourVue jour(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate jour,
             @RequestParam Optional<UUID> praticienId,
             @AuthenticationPrincipal UtilisateurConnecte auteur) {
-        JourAgenda agenda = rendezVous.jour(jour, praticienId, auteur);
-        return new AgendaJourVue(
-                agenda.jour(),
-                agenda.rendezVous().stream()
-                        .map(rdv -> RendezVousVue.de(rdv, agenda.patients().get(rdv.patientId())))
-                        .toList());
+        PeriodeAgenda agenda = rendezVous.jour(jour, praticienId, auteur);
+        return new AgendaJourVue(jour, vues(agenda));
+    }
+
+    /** Rendez-vous d'une période d'une semaine au plus, par exemple pour la vue semaine. */
+    @GetMapping(
+            value = "/rendez-vous",
+            params = {"du", "au"})
+    AgendaPeriodeVue periode(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate au,
+            @RequestParam Optional<UUID> praticienId,
+            @AuthenticationPrincipal UtilisateurConnecte auteur) {
+        PeriodeAgenda agenda = rendezVous.periode(du, au, praticienId, auteur);
+        return new AgendaPeriodeVue(agenda.du(), agenda.au(), vues(agenda));
+    }
+
+    private static List<RendezVousVue> vues(PeriodeAgenda agenda) {
+        return agenda.rendezVous().stream()
+                .map(rdv -> RendezVousVue.de(rdv, agenda.patients().get(rdv.patientId())))
+                .toList();
     }
 
     @GetMapping("/patients/{patientId}/rendez-vous")

@@ -1704,44 +1704,215 @@ textarea.ng-touched.ng-invalid,
 
 /* Agenda : grille horaire, une colonne par praticien, panneau latéral */
 
-.barre-agenda {
+.barre-outils-agenda {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.75rem 1.5rem;
+  gap: 0.75rem 1rem;
   margin-bottom: 1rem;
 }
 
-.titre-journee {
-  display: flex;
-  flex: 1 1 18rem;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  margin: 0;
-  font-size: 1.375rem;
-}
-
-.titre-journee::first-letter {
-  text-transform: uppercase;
-}
-
-.navigation-jours {
+.barre-outils-navigation,
+.barre-outils-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
 
-.navigation-jours input[type='date'] {
-  min-height: 2.25rem;
-  padding: 0.3rem 0.6rem;
+.bouton-icone {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--couleur-texte);
+  cursor: pointer;
 }
 
-.champ-filtre {
-  margin-bottom: 0;
-  min-width: 14rem;
+.bouton-icone:hover {
+  background: var(--couleur-neutre-fond);
+}
+
+.selecteur-date {
+  position: relative;
+}
+
+.titre-periode {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--rayon-petit);
+  background: transparent;
+  color: var(--couleur-texte);
+  font: inherit;
+  font-size: 1.375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.titre-periode:hover {
+  background: var(--couleur-neutre-fond);
+}
+
+.titre-periode-texte::first-letter {
+  text-transform: uppercase;
+}
+
+.popover-calendrier {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  left: 0;
+  z-index: 20;
+  padding: 0.75rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon);
+  background: var(--couleur-carte);
+  box-shadow: var(--ombre-elevee);
+}
+
+.mini-calendrier {
+  width: 16.5rem;
+}
+
+.mini-calendrier-entete {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.mini-calendrier-titre {
+  flex: 1;
+  padding-left: 0.25rem;
+  font-weight: 600;
+}
+
+.mini-calendrier-titre::first-letter {
+  text-transform: uppercase;
+}
+
+.mini-calendrier-grille {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.125rem;
+  text-align: center;
+}
+
+.mini-calendrier-jour-semaine {
+  padding: 0.25rem 0;
+  color: var(--couleur-discret);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.mini-calendrier-jour {
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: auto;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--couleur-texte);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.mini-calendrier-jour:hover {
+  background: var(--couleur-neutre-fond);
+}
+
+.mini-hors-mois {
+  color: var(--couleur-discret);
+}
+
+.mini-periode {
+  background: var(--couleur-primaire-pale);
+}
+
+.mini-aujourdhui {
+  color: var(--couleur-primaire-texte);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px var(--couleur-primaire);
+}
+
+.mini-selection,
+.mini-selection:hover {
+  background: var(--couleur-primaire);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.selecteur-compact {
+  min-height: 2.5rem;
+  padding: 0.35rem 0.75rem;
+}
+
+.segments-vue {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--couleur-bordure-champ);
+  border-radius: var(--rayon-petit);
+}
+
+.segment-bouton {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 0;
+  background: var(--couleur-carte);
+  color: var(--couleur-texte);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segment-bouton + .segment-bouton {
+  border-left: 1px solid var(--couleur-bordure-champ);
+}
+
+.segment-bouton:hover {
+  background: var(--couleur-neutre-fond);
+}
+
+.segment-bouton[aria-pressed='true'] {
+  background: var(--couleur-primaire-pale);
+  color: var(--couleur-primaire-texte);
+}
+
+.agenda-pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 0.75rem;
+}
+
+.raccourcis {
+  margin: 0;
+  color: var(--couleur-discret);
+  font-size: 0.8125rem;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.25rem;
+  padding: 0 0.3rem;
+  border: 1px solid var(--couleur-bordure-champ);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--couleur-carte);
+  color: var(--couleur-texte);
+  font-family: inherit;
+  font-size: 0.75rem;
+  text-align: center;
 }
 
 .bandeau-deplacement {
@@ -1784,7 +1955,7 @@ textarea.ng-touched.ng-invalid,
   }
 
   .agenda-avec-panneau {
-    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-columns: minmax(0, 1fr) 20rem;
   }
 
   .panneau-agenda {
@@ -1875,23 +2046,28 @@ textarea.ng-touched.ng-invalid,
   --couleur-statut-fond: #c9ecd7;
 }
 
-/* Grille : 1,25 rem par quart d'heure, comme HAUTEUR_QUART_REM dans grille-agenda.ts */
+/* Grille : 1,5 rem par quart d'heure, comme HAUTEUR_QUART_REM dans grille-agenda.ts */
 
 .grille-agenda {
-  --hauteur-quart: 1.25rem;
-  --largeur-heures: 3.5rem;
+  --hauteur-quart: 1.5rem;
+  --largeur-heures: 4rem;
+  --largeur-colonne: 12rem;
 
-  max-height: 70dvh;
+  max-height: 72dvh;
   overflow: auto;
   border: 1px solid var(--couleur-bordure);
   border-radius: var(--rayon-petit);
   background: var(--couleur-carte);
 }
 
+.grille-semaine {
+  --largeur-colonne: 6.5rem;
+}
+
 .grille-entetes,
 .grille-corps {
   display: grid;
-  grid-auto-columns: minmax(12rem, 1fr);
+  grid-auto-columns: minmax(var(--largeur-colonne), 1fr);
   grid-auto-flow: column;
   grid-template-columns: var(--largeur-heures);
   min-width: min-content;
@@ -1900,9 +2076,10 @@ textarea.ng-touched.ng-invalid,
 .grille-entetes {
   position: sticky;
   top: 0;
-  z-index: 3;
+  z-index: 4;
   border-bottom: 1px solid var(--couleur-bordure);
   background: var(--couleur-carte);
+  box-shadow: 0 1px 3px rgb(15 37 51 / 6%);
 }
 
 .grille-coin {
@@ -1919,6 +2096,11 @@ textarea.ng-touched.ng-invalid,
   border-left: 1px solid var(--couleur-bordure);
 }
 
+.grille-semaine .grille-entete {
+  align-items: center;
+  padding: 0.5rem;
+}
+
 .grille-entete-nom {
   font-weight: 700;
 }
@@ -1928,16 +2110,44 @@ textarea.ng-touched.ng-invalid,
   font-size: 0.8125rem;
 }
 
+.grille-entete-jour {
+  color: var(--couleur-discret);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.grille-entete-numero {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.grille-entete-aujourdhui .grille-entete-jour {
+  color: var(--couleur-primaire-texte);
+}
+
+.grille-entete-aujourdhui .grille-entete-numero {
+  background: var(--couleur-primaire);
+  color: #ffffff;
+}
+
 .grille-heures {
   position: sticky;
   left: 0;
-  z-index: 2;
+  z-index: 3;
   background: var(--couleur-carte);
 }
 
 .grille-heure {
   position: absolute;
-  right: 0.5rem;
+  right: 0.625rem;
   transform: translateY(-50%);
   color: var(--couleur-discret);
   font-size: 0.75rem;
@@ -1948,20 +2158,29 @@ textarea.ng-touched.ng-invalid,
   transform: none;
 }
 
-.grille-heure-pleine {
-  color: var(--couleur-texte);
-  font-weight: 600;
-}
-
+/* Une ligne marquée par heure, une ligne discrète par demi-heure. */
 .grille-colonne {
   position: relative;
   border-left: 1px solid var(--couleur-bordure);
   background-image:
     linear-gradient(var(--couleur-bordure) 1px, transparent 1px),
-    linear-gradient(#f1f3f6 1px, transparent 1px);
-  background-size:
-    100% calc(var(--hauteur-quart) * 4),
-    100% var(--hauteur-quart);
+    linear-gradient(
+      transparent calc(var(--hauteur-quart) * 2),
+      #f1f3f6 calc(var(--hauteur-quart) * 2),
+      #f1f3f6 calc(var(--hauteur-quart) * 2 + 1px),
+      transparent calc(var(--hauteur-quart) * 2 + 1px)
+    );
+  background-size: 100% calc(var(--hauteur-quart) * 4);
+}
+
+.grille-colonne-aujourdhui {
+  background-color: #fafcfe;
+}
+
+.grille-en-selection,
+.grille-en-selection .case-libre {
+  cursor: ns-resize;
+  user-select: none;
 }
 
 .grille-deplacement .grille-colonne {
@@ -1969,6 +2188,8 @@ textarea.ng-touched.ng-invalid,
   background-image:
     repeating-linear-gradient(135deg, transparent 0 6px, rgb(15 37 51 / 4%) 6px 12px),
     linear-gradient(var(--couleur-bordure) 1px, transparent 1px);
+  background-position: 0 0;
+  background-repeat: repeat;
   background-size:
     auto,
     100% calc(var(--hauteur-quart) * 4);
@@ -2018,27 +2239,32 @@ textarea.ng-touched.ng-invalid,
 
 .bloc-rdv {
   position: absolute;
-  inset-inline: 0.25rem;
+  inset-inline: 0.25rem 0.375rem;
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.125rem;
+  justify-content: flex-start;
+  gap: 0.0625rem;
   overflow: hidden;
   padding: 0.25rem 0.5rem;
-  border: 1px solid color-mix(in srgb, var(--couleur-statut) 30%, transparent);
+  border: 0;
   border-left: 4px solid var(--couleur-statut);
-  border-radius: var(--rayon-petit);
+  border-radius: 6px;
   background: var(--couleur-statut-fond);
+  box-shadow: 0 1px 2px rgb(15 37 51 / 12%);
   color: var(--couleur-texte);
   font: inherit;
   font-size: 0.8125rem;
-  line-height: 1.25;
+  line-height: 1.3;
   text-align: left;
   cursor: pointer;
-  transition: box-shadow 0.15s ease;
+  transition:
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
 }
 
 .bloc-rdv:hover {
+  z-index: 2;
   box-shadow: var(--ombre-elevee);
 }
 
@@ -2046,51 +2272,58 @@ textarea.ng-touched.ng-invalid,
   cursor: grab;
 }
 
+.bloc-rdv[draggable='true']:active {
+  cursor: grabbing;
+}
+
 .bloc-selectionne {
+  z-index: 2;
   outline: 2px solid var(--couleur-statut);
   outline-offset: 1px;
   box-shadow: var(--ombre-elevee);
 }
 
-.bloc-court {
+.bloc-passe {
+  opacity: 0.6;
+}
+
+.bloc-taille-xs {
   flex-direction: row;
   align-items: center;
   padding-block: 0;
 }
 
-.bloc-court .bloc-detail {
-  display: none;
-}
-
 .bloc-ligne {
   display: flex;
+  align-items: baseline;
   gap: 0.375rem;
   min-width: 0;
 }
 
-.bloc-heure {
-  flex: none;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
 .bloc-patient {
   overflow: hidden;
-  font-weight: 600;
+  font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.bloc-heure,
 .bloc-detail {
   overflow: hidden;
-  color: var(--couleur-discret);
+  color: var(--couleur-neutre-texte);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.bloc-heure {
+  flex: none;
 }
 
 .grille-deplacement .bloc-rdv {
   z-index: 0;
-  opacity: 0.55;
+  opacity: 0.5;
   pointer-events: none;
 }
 
@@ -2103,23 +2336,29 @@ textarea.ng-touched.ng-invalid,
 
 .bloc-apercu {
   position: absolute;
-  inset-inline: 0.25rem;
-  z-index: 2;
+  inset-inline: 0.25rem 0.375rem;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   padding: 0.25rem 0.5rem;
   border: 2px dashed #1e8a52;
-  border-radius: var(--rayon-petit);
-  background: rgb(255 255 255 / 85%);
+  border-radius: 6px;
+  background: rgb(255 255 255 / 88%);
   color: var(--couleur-succes-texte);
   font-size: 0.8125rem;
-  font-weight: 600;
+  line-height: 1.3;
   pointer-events: none;
+}
+
+.bloc-apercu .bloc-detail {
+  color: var(--couleur-succes-texte);
 }
 
 .ligne-maintenant {
   position: absolute;
   inset-inline: 0;
-  z-index: 2;
+  z-index: 3;
   height: 0;
   border-top: 2px solid #c0392b;
   pointer-events: none;
@@ -2128,16 +2367,12 @@ textarea.ng-touched.ng-invalid,
 .ligne-maintenant::before {
   content: '';
   position: absolute;
-  top: -5px;
-  left: -5px;
-  width: 8px;
-  height: 8px;
+  top: -6px;
+  left: -6px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: #c0392b;
-}
-
-.liberes {
-  margin-top: 1rem;
 }
 
 /* Panneau latéral : détail, prise ou déplacement */
@@ -2278,10 +2513,4 @@ textarea.ng-touched.ng-invalid,
 
 .formulaire-en-ligne .actions {
   margin-bottom: 1.125rem;
-}
-
-@media (width < 56rem) {
-  .champ-filtre {
-    flex: 1 1 100%;
-  }
 }

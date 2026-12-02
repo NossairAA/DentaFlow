@@ -722,4 +722,44 @@ class AgendaIT extends TestIntegration {
         assertThat((Integer) lire(horaires, "$.pasMinutes")).isEqualTo(15);
         assertThat((Integer) lire(horaires, "$.dureeMaximaleMinutes")).isEqualTo(240);
     }
+
+    @Test
+    void litUneSemaineEnUneSeuleConsultationJournalisee() {
+        UUID patient = creerPatient();
+        UUID premier = id(planifier(secretaire, patient, praticien, fauteuil, 10, 0));
+        LocalDate lendemain = jour.plusDays(1);
+        UUID second = id(post(
+                secretaire,
+                "/api/v1/agenda/rendez-vous",
+                rendezVous(patient, praticien, fauteuil, lendemain.atTime(11, 0), 30, null)));
+
+        long avant = auditsDe(dentiste.id(), "AGENDA_CONSULTE");
+        MvcTestResult semaine = get(
+                dentiste,
+                "/api/v1/agenda/rendez-vous?du=" + jour + "&au=" + jour.plusDays(6) + "&praticienId=" + praticien);
+        assertThat(semaine).hasStatusOk();
+        assertThat(lire(semaine, "$.du").toString()).isEqualTo(jour.toString());
+        assertThat(lire(semaine, "$.au").toString()).isEqualTo(jour.plusDays(6).toString());
+        List<String> ids = lire(semaine, "$.rendezVous[*].id");
+        assertThat(ids).containsExactly(premier.toString(), second.toString());
+        assertThat(lire(semaine, "$.rendezVous[1].patient.nom").toString()).isEqualTo("Agenda");
+        assertThat(auditsDe(dentiste.id(), "AGENDA_CONSULTE")).isEqualTo(avant + 1);
+
+        MvcTestResult unJour = get(
+                dentiste,
+                "/api/v1/agenda/rendez-vous?du=" + lendemain + "&au=" + lendemain + "&praticienId=" + praticien);
+        List<String> idsDuJour = lire(unJour, "$.rendezVous[*].id");
+        assertThat(idsDuJour).containsExactly(second.toString());
+
+        probleme(
+                get(dentiste, "/api/v1/agenda/rendez-vous?du=" + jour + "&au=" + jour.plusDays(7)),
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                "AGENDA_PERIODE_INVALIDE");
+        probleme(
+                get(dentiste, "/api/v1/agenda/rendez-vous?du=" + jour + "&au=" + jour.minusDays(1)),
+                HttpStatus.UNPROCESSABLE_CONTENT,
+                "AGENDA_PERIODE_INVALIDE");
+        assertThat(get(admin, "/api/v1/agenda/rendez-vous?du=" + jour + "&au=" + jour))
+                .hasStatus(HttpStatus.FORBIDDEN);
+    }
 }
