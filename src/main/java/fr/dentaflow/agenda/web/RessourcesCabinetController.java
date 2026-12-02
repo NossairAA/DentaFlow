@@ -2,6 +2,7 @@ package fr.dentaflow.agenda.web;
 
 import fr.dentaflow.agenda.application.ServiceRessourcesCabinet;
 import fr.dentaflow.agenda.domaine.Fauteuil;
+import fr.dentaflow.agenda.domaine.HorairesCabinet;
 import fr.dentaflow.agenda.domaine.Praticien;
 import fr.dentaflow.commun.RegleMetierException;
 import fr.dentaflow.identite.UtilisateurConnecte;
@@ -30,9 +31,18 @@ import org.springframework.web.bind.annotation.RestController;
 class RessourcesCabinetController {
 
     private final ServiceRessourcesCabinet ressources;
+    private final HorairesCabinet horaires;
 
-    RessourcesCabinetController(ServiceRessourcesCabinet ressources) {
+    RessourcesCabinetController(ServiceRessourcesCabinet ressources, HorairesCabinet horaires) {
         this.ressources = ressources;
+        this.horaires = horaires;
+    }
+
+    /** Horaires d'ouverture et règles de durée, sans donnée de patient. */
+    @GetMapping("/horaires")
+    @PreAuthorize("hasAnyRole('DENTISTE', 'ASSISTANT', 'SECRETAIRE', 'ADMIN')")
+    HorairesVue horaires() {
+        return HorairesVue.de(horaires);
     }
 
     @GetMapping("/praticiens")

@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { Agenda } from './agenda/agenda';
 import { Comptes } from './administration/comptes';
 import { Journal } from './administration/journal';
 import { RessourcesCabinet } from './administration/ressources-cabinet';
@@ -48,7 +47,8 @@ export const routes: Routes = [
   },
   {
     path: 'agenda',
-    component: Agenda,
+    // Page la plus lourde : chargée à la demande, hors du bundle initial.
+    loadComponent: () => import('./agenda/agenda').then((module) => module.Agenda),
     canActivate: [exigeSession, exigeRole('DENTISTE', 'ASSISTANT', 'SECRETAIRE')],
     title: 'Agenda | DentaFlow',
   },

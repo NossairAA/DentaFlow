@@ -1,0 +1,145 @@
+<div
+  class="grille-agenda"
+  [class.grille-deplacement]="deplace() !== null"
+  tabindex="0"
+  role="region"
+  aria-label="Grille horaire de la journée"
+>
+  <div class="grille-entetes">
+    <div class="grille-coin" aria-hidden="true"></div>
+    @for (colonne of colonnes(); track colonne.praticien.id) {
+      <div class="grille-entete">
+        <span class="grille-entete-nom">{{ colonne.praticien.nom }}</span>
+        <span class="grille-entete-detail">
+          {{ libellesSpecialites[colonne.praticien.specialite] }},
+          {{ colonne.rendezVous.length }} rendez-vous
+        </span>
+      </div>
+    }
+  </div>
+
+  <div class="grille-corps">
+    <div class="grille-heures" aria-hidden="true" [style.height.rem]="hauteur()">
+      @for (minute of graduations(); track minute) {
+        <span
+          class="grille-heure"
+          [class.grille-heure-pleine]="minute % 60 === 0"
+          [style.top.rem]="rem(minute)"
+          >{{ heureDe(minute) }}</span
+        >
+      }
+    </div>
+
+    @for (colonne of colonnes(); track colonne.praticien.id) {
+      <div
+        class="grille-colonne"
+        [style.height.rem]="hauteur()"
+        role="group"
+        [attr.aria-label]="'Rendez-vous de ' + colonne.praticien.nom"
+        (dragleave)="quitter()"
+      >
+        @for (fermeture of fermetures(); track fermeture.debut) {
+          <div
+            class="grille-fermee"
+            aria-hidden="true"
+            [style.top.rem]="rem(fermeture.debut)"
+            [style.height.rem]="hauteurDe(fermeture.fin - fermeture.debut)"
+          ></div>
+        }
+
+        @if (colonne.disponibles; as disponibles) {
+          @for (creneau of disponibles; track creneau.debut) {
+            <button
+              type="button"
+              class="case case-disponible"
+              tabindex="-1"
+              [style.top.rem]="rem(creneau.debut)"
+              [style.height.rem]="hauteurDe(pas())"
+              [attr.aria-label]="
+                'Déplacer à ' + heureDe(creneau.debut) + ' avec ' + colonne.praticien.nom
+              "
+              (mouseenter)="
+                survoler(null, { praticienId: colonne.praticien.id, debut: creneau.debut })
+              "
+              (mouseleave)="quitter()"
+              (dragover)="
+                survoler($event, { praticienId: colonne.praticien.id, debut: creneau.debut })
+              "
+              (drop)="deposer($event, { praticienId: colonne.praticien.id, debut: creneau.debut })"
+              (click)="deposer(null, { praticienId: colonne.praticien.id, debut: creneau.debut })"
+            >
+              <span class="case-heure">{{ heureDe(creneau.debut) }}</span>
+            </button>
+          }
+        } @else {
+          @for (debut of colonne.libres; track debut) {
+            <button
+              type="button"
+              class="case case-libre"
+              tabindex="-1"
+              [style.top.rem]="rem(debut)"
+              [style.height.rem]="hauteurDe(pas())"
+              [attr.aria-label]="
+                'Prendre un rendez-vous à ' + heureDe(debut) + ' avec ' + colonne.praticien.nom
+              "
+              (click)="creneauChoisi.emit({ praticienId: colonne.praticien.id, debut })"
+            >
+              <span class="case-heure">+ {{ heureDe(debut) }}</span>
+            </button>
+          }
+        }
+
+        @for (rdv of colonne.rendezVous; track rdv.id) {
+          <button
+            type="button"
+            class="bloc-rdv bloc-{{ rdv.statut.toLowerCase() }}"
+            [class.bloc-selectionne]="selection() === rdv.id"
+            [class.bloc-deplace]="deplace()?.id === rdv.id"
+            [class.bloc-court]="rdv.dureeMinutes <= pas()"
+            [style.top.rem]="haut(rdv)"
+            [style.height.rem]="hauteurRdv(rdv)"
+            [attr.draggable]="deplacable(rdv) ? 'true' : null"
+            [attr.aria-pressed]="selection() === rdv.id"
+            (dragstart)="commencerGlissement($event, rdv)"
+            (click)="rendezVousChoisi.emit(rdv)"
+          >
+            <span class="bloc-ligne">
+              <span class="bloc-heure">{{ rdv.debutLocal.substring(11, 16) }}</span>
+              <span class="bloc-patient">
+                @if (rdv.patient; as patient) {
+                  {{ patient.nom }} {{ patient.prenom }}
+                }
+              </span>
+            </span>
+            <span class="bloc-detail">
+              {{ libellesMotifs[rdv.motif] }}, {{ libellesFauteuils().get(rdv.fauteuilId) }}
+            </span>
+            <span class="visuellement-cache">{{ complementBloc(rdv) }}</span>
+          </button>
+        }
+
+        @if (apercuAffiche(); as apercu) {
+          @if (apercu.praticienId === colonne.praticien.id) {
+            <div
+              class="bloc-apercu"
+              aria-hidden="true"
+              [style.top.rem]="rem(apercu.debut)"
+              [style.height.rem]="hauteurDe(apercu.duree)"
+            >
+              <span class="bloc-heure">{{ heureDe(apercu.debut) }}</span>
+              {{ apercu.libelle }}
+            </div>
+          }
+        }
+
+        @if (visible(maintenant())) {
+          <div
+            class="ligne-maintenant"
+            aria-hidden="true"
+            [style.top.rem]="rem(maintenant()!)"
+          ></div>
+        }
+      </div>
+    }
+  </div>
+</div>

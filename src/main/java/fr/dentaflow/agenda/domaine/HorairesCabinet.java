@@ -5,6 +5,7 @@ import fr.dentaflow.commun.Temps;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,11 @@ public final class HorairesCabinet {
         }
         plages.put(DayOfWeek.SATURDAY, List.of(new Plage(LocalTime.of(9, 0), LocalTime.of(13, 0))));
         return new HorairesCabinet(plages);
+    }
+
+    /** Toutes les plages, par jour de la semaine. Un jour absent est fermé. */
+    public Map<DayOfWeek, List<Plage>> parJour() {
+        return Collections.unmodifiableMap(plages);
     }
 
     /** Plages du jour, vides si le cabinet est fermé. */

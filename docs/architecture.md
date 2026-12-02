@@ -69,6 +69,7 @@ Le module `agenda` porte les praticiens, les fauteuils et les rendez-vous.
 - **Règles de créneau.** Début au quart d'heure, durée de 15 minutes à 4 heures, dans les horaires d'ouverture du cabinet lus en configuration (`dentaflow.agenda.horaires`), en heure de Paris, ni dans le passé ni au-delà de 12 mois.
 - **Audit.** Un rendez-vous révèle qu'une personne est patiente du cabinet : chaque lecture et chaque modification est journalisée, et une lecture est refusée si le journal est indisponible. La consultation d'une journée est journalisée sans nom de patient.
 - **Événements.** `RendezVousPlanifie`, `RendezVousDeplace`, `RendezVousAnnule` et `RendezVousTermine` sont publiés dans la transaction de la commande, pour les rappels et la facturation à venir.
+- **Grille de l'agenda.** `GET /api/v1/agenda/horaires` expose les plages d'ouverture et les règles de durée. Le front en déduit la grille horaire et calcule, dans des fonctions pures testées à part, les places possibles d'un déplacement : praticien, patient et au moins un fauteuil libres. Ce calcul n'est qu'une aide à la saisie : la base reste seule juge à l'écriture.
 - **Praticien rattaché à un compte.** Un praticien est lié à un compte dentiste actif, vérifié par l'interface `AnnuaireComptes` d'`identite`. Le motif d'un rendez-vous est choisi dans une liste fermée, sans texte libre.
 
 Les tests `AgendaIT`, `ConcurrenceReservationIT` et `AuditAgendaIndisponibleIT` vérifient ces garanties sur PostgreSQL.
