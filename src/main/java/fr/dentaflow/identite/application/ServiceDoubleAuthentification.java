@@ -51,8 +51,10 @@ public class ServiceDoubleAuthentification {
      */
     public record Proposition(byte[] secret, String secretBase32, String uri) {
 
-        public Proposition {
-            secret = secret.clone();
+        public Proposition(byte[] secret, String secretBase32, String uri) {
+            this.secret = secret.clone();
+            this.secretBase32 = secretBase32;
+            this.uri = uri;
         }
 
         @Override
