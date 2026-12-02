@@ -2518,108 +2518,315 @@ kbd {
   margin-left: auto;
 }
 
-.odontogramme {
+.page-schema {
+  container: schema / inline-size;
+}
+
+.entete-schema {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.entete-avec-actions > .segments-vue {
+  flex: none;
+}
+
+/* L'odontogramme et le panneau de la dent côte à côte quand la place le permet */
+.disposition-schema {
   display: grid;
-  gap: 0.75rem;
-  margin: 1rem 0;
-  padding: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  margin-bottom: 1.5rem;
+}
+
+.disposition-schema > .carte {
+  margin-bottom: 0;
+}
+
+@container schema (width >= 64rem) {
+  .disposition-schema {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+  }
+
+  .panneau-dent {
+    position: sticky;
+    top: 1rem;
+  }
+}
+
+/* Odontogramme : deux arcades, chaque dent dessinée de profil puis en vue occlusale. Les dents
+   d'un quadrant se partagent la largeur selon leur taille réelle, à la même échelle. */
+
+.odontogramme {
+  --largeur-arcades: 40rem;
+
+  container: odontogramme / inline-size;
+  padding: 1rem 1.25rem 1.25rem;
   border: 1px solid var(--couleur-bordure);
   border-radius: var(--rayon);
-  background: var(--couleur-fond);
+  background: linear-gradient(180deg, #fbfcfd 0%, #f1f4f7 100%);
+}
+
+.odontogramme-temporaire {
+  --largeur-arcades: 25rem;
+}
+
+.reperes-cotes,
+.arcade {
+  max-width: var(--largeur-arcades);
+  margin-inline: auto;
+}
+
+.reperes-cotes {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+}
+
+.reperes-cotes,
+.arcade-titre {
+  color: var(--couleur-discret);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .arcade {
-  --colonnes-arcade: 16;
-  --milieu-arcade: 8;
+  display: flex;
+  flex-direction: column;
+}
 
-  display: grid;
-  grid-template-columns: repeat(var(--colonnes-arcade), minmax(0, 1fr));
-  gap: 0.25rem;
+.arcade-titre {
+  margin: 0 0 0.25rem;
+  text-align: center;
+}
+
+.arcade-inferieure {
+  flex-direction: column-reverse;
+  margin-top: 0.625rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--couleur-bordure-champ);
+}
+
+.arcade-inferieure .arcade-titre {
+  margin: 0.25rem 0 0;
+}
+
+.arcade-quadrants {
+  position: relative;
+  display: flex;
+}
+
+/* Ligne médiane entre les incisives centrales */
+.arcade-quadrants::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  border-left: 1px dashed var(--couleur-bordure-champ);
+  pointer-events: none;
+}
+
+.quadrant {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.quadrant-titre {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.quadrant-dents {
+  display: flex;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.odontogramme-temporaire .arcade {
-  --colonnes-arcade: 10;
-
-  max-width: 40rem;
-  margin-inline: auto;
+/* Largeur de chaque dent, dans les mêmes unités que son dessin (dents.ts) */
+.quadrant-dents li {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
 }
 
-.arcade li:nth-child(8) {
-  padding-right: 0.375rem;
-  border-right: 2px solid var(--couleur-bordure-champ);
+.arcade-inferieure .quadrant-dents li {
+  flex-direction: column-reverse;
 }
 
-.odontogramme-temporaire .arcade li:nth-child(8) {
-  padding-right: 0;
-  border-right: 0;
+.quadrant-dents [data-gabarit='p1'] {
+  flex-grow: 30;
 }
 
-.odontogramme-temporaire .arcade li:nth-child(5) {
-  padding-right: 0.375rem;
-  border-right: 2px solid var(--couleur-bordure-champ);
+.quadrant-dents [data-gabarit='p2'] {
+  flex-grow: 25;
 }
 
-.arcade + .arcade {
-  padding-top: 0.75rem;
-  border-top: 2px solid var(--couleur-bordure-champ);
+.quadrant-dents [data-gabarit='p3'] {
+  flex-grow: 28;
 }
 
-.dent,
-.dent-temoin {
-  --couleur-dent: var(--couleur-bordure-champ);
-  --couleur-dent-fond: var(--couleur-carte);
-  --couleur-dent-texte: var(--couleur-texte);
+.quadrant-dents [data-gabarit='p4'],
+.quadrant-dents [data-gabarit='p5'] {
+  flex-grow: 27;
+}
 
-  border: 2px solid var(--couleur-dent);
-  border-radius: var(--rayon-petit);
-  background: var(--couleur-dent-fond);
-  color: var(--couleur-dent-texte);
+.quadrant-dents [data-gabarit='p6'] {
+  flex-grow: 40;
+}
+
+.quadrant-dents [data-gabarit='p7'] {
+  flex-grow: 37;
+}
+
+.quadrant-dents [data-gabarit='p8'] {
+  flex-grow: 34;
+}
+
+.quadrant-dents [data-gabarit='t1'] {
+  flex-grow: 24;
+}
+
+.quadrant-dents [data-gabarit='t2'] {
+  flex-grow: 20;
+}
+
+.quadrant-dents [data-gabarit='t3'] {
+  flex-grow: 23;
+}
+
+.quadrant-dents [data-gabarit='t4'] {
+  flex-grow: 28;
+}
+
+.quadrant-dents [data-gabarit='t5'] {
+  flex-grow: 33;
+}
+
+/* Écran étroit : un quadrant par ligne pour garder des dents assez grandes */
+@container odontogramme (width < 24rem) {
+  .odontogramme:not(.odontogramme-temporaire) .reperes-cotes {
+    display: none;
+  }
+
+  .odontogramme:not(.odontogramme-temporaire) .arcade-quadrants {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .odontogramme:not(.odontogramme-temporaire) .arcade-quadrants::after {
+    display: none;
+  }
+
+  .odontogramme:not(.odontogramme-temporaire) .quadrant {
+    flex: none;
+  }
+
+  .odontogramme:not(.odontogramme-temporaire) .quadrant-titre {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    margin: 0 0 0.125rem;
+    color: var(--couleur-discret);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
 }
 
 .dent {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0.125rem;
+  gap: 0.25rem;
   width: 100%;
-  min-height: 3.25rem;
-  padding: 0.25rem 0;
+  padding: 0.375rem 0;
+  border: 0;
+  border-radius: var(--rayon-petit);
+  background: transparent;
+  color: var(--couleur-texte);
   font: inherit;
   cursor: pointer;
 }
 
+.arcade-inferieure .dent {
+  flex-direction: column-reverse;
+}
+
 .dent:hover {
-  border-color: var(--couleur-primaire);
+  background: rgb(11 110 153 / 7%);
+}
+
+.dent:focus-visible {
+  outline: 3px solid var(--couleur-primaire);
+  outline-offset: -3px;
 }
 
 .dent[aria-pressed='true'] {
-  outline: 3px solid var(--couleur-primaire);
-  outline-offset: 2px;
+  background: var(--couleur-primaire-pale);
+  box-shadow: inset 0 0 0 2px var(--couleur-primaire);
 }
 
 .dent-numero {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.dent-etat {
-  min-height: 1rem;
   font-size: 0.75rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
-.dent-temoin {
+.dent[aria-pressed='true'] .dent-numero {
+  color: var(--couleur-primaire-texte);
+}
+
+.dent-profil,
+.dent-occlusale {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* Abréviation de l'état : l'état ne se lit jamais à la seule couleur. */
+.dent-etat {
   display: inline-grid;
+  flex: none;
   place-items: center;
-  min-width: 1.75rem;
-  height: 1.5rem;
+  min-width: 1.5rem;
+  height: 1.125rem;
+  padding: 0 0.2rem;
+  border: 1px solid var(--couleur-dent);
+  border-radius: 999px;
+  background: var(--couleur-dent-fond);
+  color: var(--couleur-dent-texte);
   font-size: 0.6875rem;
   font-weight: 700;
+  line-height: 1;
+}
+
+.quadrant-dents .dent-etat:empty {
+  visibility: hidden;
+}
+
+:where(.dent, .legende-etats li, .apercu-dent) {
+  --couleur-dent: var(--couleur-bordure-champ);
+  --couleur-dent-fond: var(--couleur-carte);
+  --couleur-dent-texte: var(--couleur-texte);
 }
 
 [data-etat='SAINE'] {
@@ -2666,69 +2873,265 @@ kbd {
 
 [data-etat='ABSENTE'] {
   --couleur-dent: var(--couleur-bordure-champ);
-  --couleur-dent-fond: transparent;
-  --couleur-dent-texte: var(--couleur-discret);
+  --couleur-dent-fond: var(--couleur-carte);
+  --couleur-dent-texte: var(--couleur-neutre-texte);
+}
 
+[data-etat='ABSENTE'] .dent-etat,
+.dent-etat[data-etat='ABSENTE'] {
   border-style: dashed;
 }
 
-.entete-avec-actions > .segments-vue {
-  flex: none;
+/* Dessin de la dent : émail, racines, gencive, puis symbole de l'état */
+
+.racine {
+  fill: #f2e7cf;
+  stroke: #8c7f68;
+  stroke-width: 1;
+  stroke-linejoin: round;
 }
 
+.racine-arriere {
+  fill: #e6d8b9;
+}
+
+.gencive {
+  fill: #f0aca6;
+  fill-opacity: 0.78;
+}
+
+.couronne,
+.occlusale-contour {
+  fill: #fffdf6;
+  stroke: #6b6252;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.occlusale-sillons {
+  fill: none;
+  stroke: #a99c84;
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.canaux,
+.implant-corps,
+.implant-filets,
+.implant-pilier,
+.symbole-carie,
+.symbole-obturation,
+.symbole-fracture,
+.symbole-puits {
+  display: none;
+}
+
+[data-etat='CARIEE'] .symbole-carie {
+  display: inline;
+  fill: #5a1d10;
+}
+
+[data-etat='OBTUREE'] .symbole-obturation {
+  display: inline;
+  fill: #7b9cc0;
+  stroke: #2d5277;
+  stroke-width: 1;
+}
+
+[data-etat='DEVITALISEE'] .canaux {
+  display: inline;
+  fill: none;
+  stroke: #b42318;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+[data-etat='COURONNEE'] .couronne,
+[data-etat='COURONNEE'] .occlusale-contour {
+  fill: #e9c56b;
+  stroke: #74560b;
+  stroke-width: 1.6;
+}
+
+[data-etat='COURONNEE'] .occlusale-sillons {
+  stroke: #a4802a;
+}
+
+[data-etat='FRACTUREE'] .symbole-fracture {
+  display: inline;
+  fill: none;
+  stroke: #1f2933;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-etat='IMPLANT'] .racine {
+  display: none;
+}
+
+[data-etat='IMPLANT'] .implant-corps,
+[data-etat='IMPLANT'] .implant-pilier,
+[data-etat='IMPLANT'] .symbole-puits {
+  display: inline;
+  fill: #b3bdc7;
+  stroke: #3f4a55;
+  stroke-width: 1;
+}
+
+[data-etat='IMPLANT'] .implant-filets {
+  display: inline;
+  fill: none;
+  stroke: #3f4a55;
+  stroke-width: 1;
+}
+
+[data-etat='ABSENTE'] .racine {
+  display: none;
+}
+
+[data-etat='ABSENTE'] .couronne,
+[data-etat='ABSENTE'] .occlusale-contour {
+  fill: none;
+  stroke: #7d8995;
+  stroke-dasharray: 3 2.5;
+}
+
+[data-etat='ABSENTE'] .occlusale-sillons {
+  display: none;
+}
+
+/* Légende : chaque état avec son dessin et son abréviation */
 .legende-etats {
-  margin-bottom: 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+  gap: 0.5rem 1rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--couleur-discret);
+  font-size: 0.8125rem;
 }
 
 .legende-etats li {
-  gap: 0.375rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-.detail-dent {
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--couleur-bordure);
+.temoin-dent .dent-profil {
+  width: auto;
+  height: 2.5rem;
 }
 
-.detail-dent h3 {
+/* Panneau de la dent choisie */
+
+.panneau-dent .entete-carte {
+  margin-bottom: 1rem;
+}
+
+.panneau-dent h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.apercu-dent {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-petit);
+  background: var(--couleur-fond);
+}
+
+.apercu-dent-dessin .dent-profil {
+  width: auto;
+  height: 4.5rem;
+}
+
+.apercu-dent dl {
   margin: 0;
 }
 
-.detail-dent h4 {
-  margin: 1.25rem 0 0.5rem;
+.apercu-dent dt {
+  color: var(--couleur-discret);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
+.apercu-dent dd {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.25rem 0 0;
+}
+
+/* Faces d'un acte : cases à cocher avec la lettre et le nom de la face */
 .champ-faces {
   min-width: 0;
-  margin: 0 0 1rem;
   padding: 0;
   border: 0;
+}
+
+.champ-faces legend {
+  margin-bottom: 0.375rem;
+  padding: 0;
 }
 
 .choix-faces {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
+  gap: 0.5rem;
 }
 
-@media (width < 48rem) {
-  .arcade {
-    --colonnes-arcade: 8;
-  }
+.case-face {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem 0 0.75rem;
+  border: 1px solid var(--couleur-bordure-champ);
+  border-radius: var(--rayon-petit);
+  background: var(--couleur-carte);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
 
-  .arcade li:nth-child(8) {
-    padding-right: 0;
-    border-right: 0;
-  }
+.case-face:hover {
+  border-color: var(--couleur-texte);
+}
 
-  .odontogramme-temporaire .arcade {
-    --colonnes-arcade: 5;
-  }
+.case-face:has(input:checked) {
+  border-color: var(--couleur-primaire);
+  background: var(--couleur-primaire-pale);
+}
 
-  .odontogramme-temporaire .arcade li:nth-child(5) {
-    padding-right: 0;
-    border-right: 0;
-  }
+.case-face input {
+  width: 1.125rem;
+  min-height: 0;
+  height: 1.125rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--couleur-primaire);
+  cursor: pointer;
+}
+
+.case-face-lettre {
+  font-weight: 700;
+}
+
+.case-face-libelle {
+  color: var(--couleur-discret);
+}
+
+/* Cellules du tableau des actes : contenu groupé pour l'affichage en cartes */
+.tableau-cartes td > div {
+  min-width: 0;
+}
+
+.tableau-cartes td > div > .etiquettes {
+  margin-top: 0.25rem;
 }
 
 /* Facturation */
