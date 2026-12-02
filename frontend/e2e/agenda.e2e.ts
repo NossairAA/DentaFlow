@@ -36,6 +36,8 @@ async function prendreRendezVous(page: Page, jour: string, heure: string) {
   await expect(page.locator('.patient-choisi')).toBeVisible();
   await page.getByLabel('Date', { exact: true }).fill(jour);
   await page.getByLabel('Heure', { exact: true }).selectOption(heure);
+  // Fauteuil explicite : le test d'administration crée et désactive des fauteuils en parallèle.
+  await page.getByLabel('Fauteuil', { exact: true }).selectOption({ label: 'Fauteuil 1' });
   await page.getByRole('button', { name: 'Prendre le rendez-vous' }).click();
 }
 
@@ -62,8 +64,9 @@ test.describe('Agenda', () => {
     await expect(page.getByRole('status').filter({ hasText: 'Rendez-vous pris' })).toContainText(
       `à ${heure}`,
     );
-    const premier = page.locator('.rendez-vous').filter({ hasText: `${nom} Alice` });
-    await expect(premier).toContainText('Planifié');
+    const bloc = (prenom: string) =>
+      page.locator('.bloc-rdv').filter({ hasText: `${nom} ${prenom}` });
+    await expect(bloc('Alice')).toContainText('Planifié');
 
     // Même praticien, même heure : la base refuse, le formulaire reste ouvert avec la cause.
     await creerPatient(page, nom, 'Bruno');
@@ -72,26 +75,56 @@ test.describe('Agenda', () => {
 
     // L'annulation libère le créneau.
     await page.goto(`/agenda?jour=${jour}`);
-    await page
-      .locator('.rendez-vous')
-      .filter({ hasText: `${nom} Alice` })
-      .getByRole('button', { name: 'Annuler' })
-      .click();
+    await bloc('Alice').click();
+    await page.getByRole('button', { name: 'Annuler le rendez-vous' }).click();
     await page.getByLabel('Décision du cabinet').check();
     await page.getByRole('button', { name: 'Confirmer l’annulation' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'Rendez-vous annulé' })).toBeVisible();
-    await expect(page.locator('.rendez-vous').filter({ hasText: `${nom} Alice` })).toContainText(
-      'Annulé',
-    );
+    await expect(bloc('Alice')).toHaveCount(0);
+    await page.getByRole('button', { name: /annulés ou manqués/ }).click();
+    await expect(page.locator('#liste-liberes')).toContainText(`${nom} Alice`);
 
     await page.getByRole('link', { name: 'Patients', exact: true }).click();
     await page.getByLabel('Nom ou prénom').fill(nom);
     await page.getByRole('link', { name: `${nom} Bruno` }).click();
     await prendreRendezVous(page, jour, heure);
     await expect(page.getByRole('status').filter({ hasText: 'Rendez-vous pris' })).toBeVisible();
-    await expect(page.locator('.rendez-vous').filter({ hasText: `${nom} Bruno` })).toContainText(
-      'Planifié',
+    await expect(bloc('Bruno')).toContainText('Planifié');
+
+    await auditer(page);
+  });
+
+  test('la secrétaire déplace un rendez-vous en choisissant une place verte dans la grille', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const nom = `Deplacement${suffixe()}`;
+    const { jour, heure } = creneauLibre();
+    await seConnecter(page, 'secretaire.demo', motDePasseDemo());
+    await expect(page.getByRole('heading', { name: /^Bonjour/ })).toBeVisible();
+    await creerPatient(page, nom, 'Chloé');
+    await prendreRendezVous(page, jour, heure);
+    await expect(page.getByRole('status').filter({ hasText: 'Rendez-vous pris' })).toBeVisible();
+
+    const bloc = page.locator('.bloc-rdv').filter({ hasText: `${nom} Chloé` });
+    await bloc.click();
+    await page.getByRole('button', { name: 'Déplacer', exact: true }).click();
+    await expect(page.locator('.bandeau-deplacement')).toContainText('Déplacement en cours');
+    await expect(page.locator('.case-libre')).toHaveCount(0);
+
+    // Une place verte autre que l'heure actuelle : le praticien, le patient et un fauteuil y sont libres.
+    const place = page.locator('.case-disponible').filter({ hasNotText: heure }).first();
+    const nouvelleHeure = (await place.textContent())!.trim();
+    await place.click();
+    await expect(page.locator('.bloc-apercu')).toContainText('Nouvelle place');
+    await expect(page.locator('.recapitulatif-deplacement')).toContainText(nouvelleHeure);
+    await page.getByRole('button', { name: 'Confirmer le déplacement' }).click();
+
+    await expect(page.getByRole('status').filter({ hasText: 'Rendez-vous déplacé' })).toContainText(
+      nouvelleHeure,
     );
+    await expect(page.locator('.bandeau-deplacement')).toHaveCount(0);
+    await expect(bloc).toContainText(nouvelleHeure);
 
     await auditer(page);
   });

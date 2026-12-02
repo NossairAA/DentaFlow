@@ -707,4 +707,19 @@ class AgendaIT extends TestIntegration {
                 .single();
         assertThat(sansNom).isZero();
     }
+
+    @Test
+    void exposeLesHorairesDOuvertureATousLesRoles() {
+        for (Connecte qui : List.of(dentiste, assistant, secretaire, admin)) {
+            assertThat(get(qui, "/api/v1/agenda/horaires")).hasStatusOk();
+        }
+        MvcTestResult horaires = get(secretaire, "/api/v1/agenda/horaires");
+        assertThat(lire(horaires, "$.jours[0].jour").toString()).isEqualTo("MONDAY");
+        assertThat(lire(horaires, "$.jours[0].plages[0].debut").toString()).isEqualTo("08:30:00");
+        assertThat(lire(horaires, "$.jours[0].plages[0].fin").toString()).isEqualTo("19:00:00");
+        List<String> jours = lire(horaires, "$.jours[*].jour");
+        assertThat(jours).hasSize(6).doesNotContain("SUNDAY");
+        assertThat((Integer) lire(horaires, "$.pasMinutes")).isEqualTo(15);
+        assertThat((Integer) lire(horaires, "$.dureeMaximaleMinutes")).isEqualTo(240);
+    }
 }

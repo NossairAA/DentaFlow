@@ -89,4 +89,19 @@ class HorairesCabinetTest {
         assertThat(horaires.plages(DayOfWeek.MONDAY)).hasSize(1);
         assertThat(horaires.plages(DayOfWeek.SUNDAY)).isEmpty();
     }
+
+    @Test
+    void exposeSesPlagesSansPermettreDeLesModifier() {
+        Map<DayOfWeek, List<Plage>> parJour = HORAIRES.parJour();
+        assertThat(parJour)
+                .containsOnlyKeys(
+                        DayOfWeek.MONDAY,
+                        DayOfWeek.TUESDAY,
+                        DayOfWeek.WEDNESDAY,
+                        DayOfWeek.THURSDAY,
+                        DayOfWeek.FRIDAY,
+                        DayOfWeek.SATURDAY);
+        assertThatThrownBy(() -> parJour.put(DayOfWeek.SUNDAY, List.of()))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
 }

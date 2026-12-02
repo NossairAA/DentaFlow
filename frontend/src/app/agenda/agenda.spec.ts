@@ -16,8 +16,16 @@ import {
   jourLisible,
   libereLeCreneau,
 } from './agenda.service';
+import { Horaires } from './disponibilites';
 
-const JOUR = '2027-03-02';
+/** Un mardi lointain : aucun créneau n'est dans le passé. */
+const JOUR = '2031-03-04';
+
+const HORAIRES: Horaires = {
+  jours: [{ jour: 'TUESDAY', plages: [{ debut: '08:30:00', fin: '19:00:00' }] }],
+  pasMinutes: 15,
+  dureeMaximaleMinutes: 240,
+};
 
 const PRATICIENS: Praticien[] = [
   {
@@ -38,18 +46,26 @@ const PRATICIENS: Praticien[] = [
   },
 ];
 
-const FAUTEUILS: Fauteuil[] = [{ id: 'f1', libelle: 'Fauteuil 1', actif: true, version: 0 }];
+const FAUTEUILS: Fauteuil[] = [
+  { id: 'f1', libelle: 'Fauteuil 1', actif: true, version: 0 },
+  { id: 'f2', libelle: 'Fauteuil 2', actif: true, version: 0 },
+];
 
-function rendezVous(statut: RendezVous['statut'], id = 'r1'): RendezVous {
+function rendezVous(
+  statut: RendezVous['statut'],
+  id = 'r1',
+  debut = '10:00',
+  fin = '10:30',
+): RendezVous {
   return {
     id,
-    patient: { id: 'pat1', nom: 'Exemple', prenom: 'Élodie' },
+    patient: { id: `patient-${id}`, nom: 'Exemple', prenom: 'Élodie' },
     praticienId: 'p1',
     fauteuilId: 'f1',
-    debut: '2027-03-02T09:00:00Z',
-    fin: '2027-03-02T09:30:00Z',
-    debutLocal: '2027-03-02T10:00:00',
-    finLocal: '2027-03-02T10:30:00',
+    debut: '',
+    fin: '',
+    debutLocal: `${JOUR}T${debut}:00`,
+    finLocal: `${JOUR}T${fin}:00`,
     dureeMinutes: 30,
     motif: 'CONTROLE',
     statut,
@@ -71,10 +87,10 @@ function utilisateur(role: Utilisateur['role']): Utilisateur {
 }
 
 async function stabiliser(fixture: ComponentFixture<unknown>): Promise<void> {
-  await fixture.whenStable();
-  fixture.detectChanges();
-  await fixture.whenStable();
-  fixture.detectChanges();
+  for (let tour = 0; tour < 3; tour++) {
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
 }
 
 describe('Agenda', () => {
@@ -103,6 +119,7 @@ describe('Agenda', () => {
     http
       .expectOne(`/api/v1/agenda/rendez-vous?jour=${JOUR}`)
       .flush({ jour: JOUR, rendezVous: journee });
+    http.expectOne('/api/v1/agenda/horaires').flush(HORAIRES);
     http.expectOne('/api/v1/agenda/praticiens').flush(PRATICIENS);
     http.expectOne('/api/v1/agenda/fauteuils').flush(FAUTEUILS);
     await stabiliser(fixture);
@@ -115,79 +132,58 @@ describe('Agenda', () => {
     );
   }
 
-  it('affiche une colonne par praticien actif avec ses rendez-vous', async () => {
-    const { element } = await ouvrir('SECRETAIRE', [rendezVous('PLANIFIE')]);
-    expect(element.querySelector('h2#titre-journee')?.textContent).toContain('mardi 2 mars 2027');
-    const colonnes = element.querySelectorAll('.colonne-agenda');
-    expect(colonnes).toHaveLength(1);
-    expect(colonnes[0]?.textContent).toContain('Dr Claire Fictive');
-    expect(colonnes[0]?.textContent).toContain('10:00 à 10:30');
-    expect(colonnes[0]?.textContent).toContain('Exemple');
-    expect(colonnes[0]?.textContent).toContain('Contrôle, 30 min, Fauteuil 1');
-    expect(element.querySelector('[role="status"]')?.textContent).toContain('1 rendez-vous');
-  });
+  function bloc(element: HTMLElement, patient = 'Exemple Élodie'): HTMLButtonElement {
+    return Array.from(element.querySelectorAll<HTMLButtonElement>('.bloc-rdv')).find((b) =>
+      b.textContent?.replace(/\s+/g, ' ').includes(patient),
+    )!;
+  }
 
-  it('propose les actions selon le statut et le rôle', async () => {
-    const secretaire = await ouvrir('SECRETAIRE', [rendezVous('ARRIVE')]);
-    expect(bouton(secretaire.element, 'Commencer')).toBeUndefined();
-    secretaire.fixture.destroy();
-    TestBed.resetTestingModule();
-  });
-
-  it('montre « Commencer » à l’assistant et « Terminer » au dentiste seulement', async () => {
-    const assistant = await ouvrir('ASSISTANT', [
-      rendezVous('ARRIVE'),
-      rendezVous('EN_COURS', 'r2'),
+  it('place les rendez-vous dans une grille horaire, une colonne par praticien actif', async () => {
+    const { element } = await ouvrir('SECRETAIRE', [
+      rendezVous('PLANIFIE'),
+      rendezVous('ANNULE', 'r2', '11:00', '11:30'),
     ]);
-    expect(bouton(assistant.element, 'Commencer')).toBeDefined();
-    expect(bouton(assistant.element, 'Terminer')).toBeUndefined();
+    expect(element.querySelector('#titre-journee')?.textContent).toContain('mardi 4 mars 2031');
+    const entetes = element.querySelectorAll('.grille-entete');
+    expect(entetes).toHaveLength(1);
+    expect(entetes[0]?.textContent).toContain('Dr Claire Fictive');
+    expect(element.querySelectorAll('.bloc-rdv')).toHaveLength(1);
+    const premier = element.querySelector<HTMLElement>('.bloc-rdv')!;
+    expect(premier.textContent).toContain('10:00');
+    expect(premier.textContent).toContain('Contrôle, Fauteuil 1');
+    expect(premier.textContent).toContain('jusqu’à 10:30, Planifié');
+    // 10:00 se trouve six quarts d'heure après 8:30, à 1,25 rem le quart d'heure.
+    expect(premier.style.top).toBe('7.5rem');
+    expect(premier.style.height).toBe('2.5rem');
+    expect(element.querySelector('.agenda-resume [role="status"]')?.textContent).toContain(
+      '1 rendez-vous',
+    );
+    expect(bouton(element, 'annulés ou manqués (1)')).toBeDefined();
   });
 
-  it('envoie la version lue avec une transition puis recharge la journée', async () => {
-    const { fixture, element } = await ouvrir('DENTISTE', [rendezVous('EN_COURS')]);
-    bouton(element, 'Terminer')!.click();
-    const requete = http.expectOne('/api/v1/agenda/rendez-vous/r1/fin');
-    expect(requete.request.body).toEqual({ version: 4 });
-    requete.flush(rendezVous('TERMINE'));
-    await fixture.whenStable();
-    http.expectOne(`/api/v1/agenda/rendez-vous?jour=${JOUR}`).flush({
-      jour: JOUR,
-      rendezVous: [rendezVous('TERMINE')],
-    });
-    await stabiliser(fixture);
-    expect(element.querySelector('.message-succes')?.textContent).toContain('Rendez-vous terminé');
-    expect(element.querySelector('.rendez-vous-termine')).not.toBeNull();
-  });
-
-  it('demande la cause avant d’annuler et affiche le refus du serveur', async () => {
+  it('ouvre la prise de rendez-vous préremplie depuis un créneau libre', async () => {
     const { fixture, element } = await ouvrir('SECRETAIRE', [rendezVous('PLANIFIE')]);
-    bouton(element, 'Annuler')!.click();
+    const libres = Array.from(element.querySelectorAll<HTMLButtonElement>('.case-libre'));
+    expect(libres.some((c) => c.textContent?.includes('10:00'))).toBe(false);
+    libres.find((c) => c.textContent?.includes('14:15'))!.click();
     await stabiliser(fixture);
-    const cabinet = element.querySelectorAll<HTMLInputElement>('input[type="radio"]')[1]!;
-    cabinet.click();
-    bouton(element, 'Confirmer l’annulation')!.click();
-    const requete = http.expectOne('/api/v1/agenda/rendez-vous/r1/annulation');
-    expect(requete.request.body).toEqual({ cause: 'CABINET', version: 4 });
-    requete.flush(
-      { code: 'MODIFICATION_CONCURRENTE', detail: 'La donnée a été modifiée entre-temps.' },
-      { status: 409, statusText: 'Conflict' },
-    );
-    await stabiliser(fixture);
-    expect(element.querySelector('.confirmation [role="alert"]')?.textContent).toContain(
-      'modifiée entre-temps',
-    );
-  });
 
-  it('cherche le patient puis prend le rendez-vous avec le créneau saisi', async () => {
-    const { fixture, element } = await ouvrir('SECRETAIRE', []);
-    bouton(element, 'Nouveau rendez-vous')!.click();
-    await stabiliser(fixture);
+    expect(element.querySelector('#titre-panneau')?.textContent).toContain('Nouveau rendez-vous');
+    expect(element.querySelector<HTMLSelectElement>('#creation-heure')!.value).toBe('14:15');
+    expect(element.querySelector<HTMLInputElement>('#creation-date')!.value).toBe(JOUR);
+    expect(element.querySelector('.bloc-apercu')?.textContent).toContain('Nouveau rendez-vous');
 
     bouton(element, 'Prendre le rendez-vous')!.click();
     await stabiliser(fixture);
-    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+    expect(element.querySelector('.panneau-agenda [role="alert"]')?.textContent).toContain(
       'Choisissez d’abord le patient',
     );
+  });
+
+  it('cherche le patient puis prend le rendez-vous et affiche le refus du serveur', async () => {
+    const { fixture, element } = await ouvrir('SECRETAIRE', []);
+    bouton(element, 'Nouveau rendez-vous')!.click();
+    await stabiliser(fixture);
 
     const champ = element.querySelector<HTMLInputElement>('#creation-patient')!;
     champ.value = 'exe';
@@ -235,8 +231,127 @@ describe('Agenda', () => {
       { status: 409, statusText: 'Conflict' },
     );
     await stabiliser(fixture);
-    expect(element.querySelector('#titre-nouveau-rendez-vous')).not.toBeNull();
-    expect(element.textContent).toContain('Ce praticien a déjà un rendez-vous sur ce créneau.');
+    expect(element.querySelector('#titre-panneau')?.textContent).toContain('Nouveau rendez-vous');
+    expect(element.querySelector('.panneau-agenda [role="alert"]')?.textContent).toContain(
+      'Ce praticien a déjà un rendez-vous sur ce créneau.',
+    );
+  });
+
+  it('présente le rendez-vous choisi avec les actions de son statut et du rôle', async () => {
+    const secretaire = await ouvrir('SECRETAIRE', [rendezVous('ARRIVE')]);
+    bloc(secretaire.element).click();
+    await stabiliser(secretaire.fixture);
+    const panneau = secretaire.element.querySelector('.panneau-agenda')!;
+    expect(panneau.textContent).toContain('Élodie Exemple');
+    expect(panneau.textContent).toContain('Arrivé');
+    expect(bouton(secretaire.element, 'Commencer le soin')).toBeUndefined();
+    expect(panneau.textContent).toContain('Le dentiste ou l’assistant commence le soin.');
+  });
+
+  it('envoie la version lue avec une transition puis recharge la journée', async () => {
+    const { fixture, element } = await ouvrir('DENTISTE', [rendezVous('EN_COURS')]);
+    bloc(element).click();
+    await stabiliser(fixture);
+    bouton(element, 'Terminer le rendez-vous')!.click();
+    const requete = http.expectOne('/api/v1/agenda/rendez-vous/r1/fin');
+    expect(requete.request.body).toEqual({ version: 4 });
+    requete.flush(rendezVous('TERMINE'));
+    await fixture.whenStable();
+    http
+      .expectOne(`/api/v1/agenda/rendez-vous?jour=${JOUR}`)
+      .flush({ jour: JOUR, rendezVous: [rendezVous('TERMINE')] });
+    await stabiliser(fixture);
+    expect(element.querySelector('.message-succes')?.textContent).toContain('Rendez-vous terminé');
+    expect(element.querySelector('.bloc-termine')).not.toBeNull();
+  });
+
+  it('demande la cause avant d’annuler et affiche le refus du serveur', async () => {
+    const { fixture, element } = await ouvrir('SECRETAIRE', [rendezVous('PLANIFIE')]);
+    bloc(element).click();
+    await stabiliser(fixture);
+    bouton(element, 'Annuler le rendez-vous')!.click();
+    await stabiliser(fixture);
+    element.querySelectorAll<HTMLInputElement>('input[name="cause"]')[1]!.click();
+    bouton(element, 'Confirmer l’annulation')!.click();
+    const requete = http.expectOne('/api/v1/agenda/rendez-vous/r1/annulation');
+    expect(requete.request.body).toEqual({ cause: 'CABINET', version: 4 });
+    requete.flush(
+      { code: 'MODIFICATION_CONCURRENTE', detail: 'La donnée a été modifiée entre-temps.' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await stabiliser(fixture);
+    expect(element.querySelector('.panneau-agenda [role="alert"]')?.textContent).toContain(
+      'modifiée entre-temps',
+    );
+  });
+
+  it('montre en vert les seules places possibles puis déplace au créneau cliqué', async () => {
+    const { fixture, element } = await ouvrir('SECRETAIRE', [
+      rendezVous('PLANIFIE'),
+      rendezVous('PLANIFIE', 'r2', '11:00', '12:00'),
+    ]);
+    bloc(element).click();
+    await stabiliser(fixture);
+    bouton(element, 'Déplacer')!.click();
+    await stabiliser(fixture);
+
+    expect(element.querySelector('.bandeau-deplacement')?.textContent).toContain(
+      'Déplacement en cours',
+    );
+    expect(element.querySelectorAll('.case-libre')).toHaveLength(0);
+    const places = Array.from(element.querySelectorAll<HTMLButtonElement>('.case-disponible')).map(
+      (c) => c.textContent?.trim(),
+    );
+    expect(places).toContain('10:00');
+    expect(places).toContain('10:30');
+    expect(places).not.toContain('10:45');
+    expect(places).not.toContain('11:30');
+    expect(places).toContain('12:00');
+    expect(places).not.toContain('18:45');
+
+    Array.from(element.querySelectorAll<HTMLButtonElement>('.case-disponible'))
+      .find((c) => c.textContent?.trim() === '15:30')!
+      .click();
+    await stabiliser(fixture);
+    expect(element.querySelector('.recapitulatif-deplacement')?.textContent).toContain('15:30');
+    expect(element.querySelector('.bloc-apercu')?.textContent).toContain('Nouvelle place');
+
+    element.querySelector<HTMLButtonElement>('#confirmer-deplacement')!.click();
+    const requete = http.expectOne('/api/v1/agenda/rendez-vous/r1');
+    expect(requete.request.method).toBe('PUT');
+    expect(requete.request.body).toEqual({
+      praticienId: 'p1',
+      fauteuilId: 'f1',
+      debut: `${JOUR}T15:30`,
+      dureeMinutes: 30,
+      motif: 'CONTROLE',
+      version: 4,
+    });
+    requete.flush({ ...rendezVous('PLANIFIE', 'r1', '15:30', '16:00'), version: 5 });
+    await fixture.whenStable();
+    http.expectOne(`/api/v1/agenda/rendez-vous?jour=${JOUR}`).flush({
+      jour: JOUR,
+      rendezVous: [
+        { ...rendezVous('PLANIFIE', 'r1', '15:30', '16:00'), version: 5 },
+        rendezVous('PLANIFIE', 'r2', '11:00', '12:00'),
+      ],
+    });
+    await stabiliser(fixture);
+    expect(element.querySelector('.bandeau-deplacement')).toBeNull();
+    expect(element.querySelector('.message-succes')?.textContent).toContain('Rendez-vous déplacé');
+    expect(element.querySelector('#titre-panneau')?.textContent).toContain('Élodie Exemple');
+  });
+
+  it('abandonne le déplacement avec Échap', async () => {
+    const { fixture, element } = await ouvrir('SECRETAIRE', [rendezVous('PLANIFIE')]);
+    bloc(element).click();
+    await stabiliser(fixture);
+    bouton(element, 'Déplacer')!.click();
+    await stabiliser(fixture);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await stabiliser(fixture);
+    expect(element.querySelector('.bandeau-deplacement')).toBeNull();
+    expect(element.querySelectorAll('.case-libre').length).toBeGreaterThan(0);
   });
 });
 

@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Horaires } from './disponibilites';
 
 export type StatutRendezVous = 'PLANIFIE' | 'ARRIVE' | 'EN_COURS' | 'TERMINE' | 'ANNULE' | 'ABSENT';
 export type MotifRendezVous =
@@ -112,6 +113,10 @@ const URL_AGENDA = '/api/v1/agenda';
 @Injectable({ providedIn: 'root' })
 export class AgendaService {
   private readonly http = inject(HttpClient);
+
+  horaires(): Observable<Horaires> {
+    return this.http.get<Horaires>(`${URL_AGENDA}/horaires`);
+  }
 
   praticiens(): Observable<Praticien[]> {
     return this.http.get<Praticien[]>(`${URL_AGENDA}/praticiens`);
