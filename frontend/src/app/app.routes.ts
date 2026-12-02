@@ -3,6 +3,7 @@ import { Comptes } from './administration/comptes';
 import { Journal } from './administration/journal';
 import { RessourcesCabinet } from './administration/ressources-cabinet';
 import { Accueil } from './accueil/accueil';
+import { Catalogue } from './catalogue/catalogue';
 import { Connexion } from './identite/connexion';
 import { exigeAnonyme, exigeRole, exigeSession } from './identite/gardes';
 import { MotDePasse } from './identite/mot-de-passe';
@@ -51,6 +52,12 @@ export const routes: Routes = [
     loadComponent: () => import('./agenda/agenda').then((module) => module.Agenda),
     canActivate: [exigeSession, exigeRole('DENTISTE', 'ASSISTANT', 'SECRETAIRE')],
     title: 'Agenda | DentaFlow',
+  },
+  {
+    path: 'catalogue',
+    component: Catalogue,
+    canActivate: [exigeSession],
+    title: 'Catalogue des actes | DentaFlow',
   },
   {
     path: 'administration/agenda',

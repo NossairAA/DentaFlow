@@ -1,0 +1,439 @@
+<div class="entete-page entete-avec-actions">
+  <div>
+    <h2 id="titre-catalogue">Catalogue des actes</h2>
+    <p>
+      Nomenclature fictive inspirée de la CCAM. Un nouveau prix est un nouveau tarif daté : il
+      commence au plus tôt demain et ne modifie jamais un acte déjà réalisé.
+    </p>
+  </div>
+  @if (estAdmin() && !creationOuverte()) {
+    <button type="button" class="bouton bouton-principal" (click)="ouvrirCreation()">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+      Nouvel acte
+    </button>
+  }
+</div>
+
+@if (message(); as texte) {
+  <p class="message message-succes" role="status">{{ texte }}</p>
+}
+@if (erreur(); as texte) {
+  <p class="message message-erreur" role="alert">{{ texte }}</p>
+}
+
+@if (estAdmin() && creationOuverte()) {
+  <section class="carte carte-accent" aria-labelledby="titre-creation-acte">
+    <div class="entete-carte">
+      <h2 id="titre-creation-acte">Nouvel acte</h2>
+      <p class="conseil">Le code ne pourra plus être modifié. Données fictives uniquement.</p>
+    </div>
+    <form id="formulaire-acte" [formGroup]="nouvelActe" (ngSubmit)="creer()" novalidate>
+      <div class="grille-champs">
+        <div class="champ champ-tiers">
+          <label for="acte-code">Code</label>
+          <input
+            id="acte-code"
+            type="text"
+            formControlName="code"
+            maxlength="7"
+            autocomplete="off"
+            required
+            [attr.aria-invalid]="enErreur(nouvelActe.controls.code) || null"
+            [attr.aria-describedby]="
+              enErreur(nouvelActe.controls.code) ? 'acte-code-erreur' : 'acte-code-aide'
+            "
+          />
+          @if (enErreur(nouvelActe.controls.code)) {
+            <p class="erreur-champ" id="acte-code-erreur">
+              Quatre lettres puis trois chiffres, par exemple DFCO003.
+            </p>
+          } @else {
+            <p class="mention" id="acte-code-aide">Quatre lettres puis trois chiffres.</p>
+          }
+        </div>
+        <div class="champ champ-deux-tiers">
+          <label for="acte-libelle">Libellé</label>
+          <input
+            id="acte-libelle"
+            type="text"
+            formControlName="libelle"
+            maxlength="120"
+            autocomplete="off"
+            required
+            [attr.aria-invalid]="enErreur(nouvelActe.controls.libelle) || null"
+          />
+          @if (enErreur(nouvelActe.controls.libelle)) {
+            <p class="erreur-champ">Indiquez un libellé de 120 caractères au plus.</p>
+          }
+        </div>
+        <div class="champ-case">
+          <input id="acte-dent" type="checkbox" formControlName="porteSurDent" />
+          <label for="acte-dent">Porte sur une dent</label>
+        </div>
+        <div class="champ-case">
+          <input id="acte-invasif" type="checkbox" formControlName="invasif" />
+          <label for="acte-invasif">Acte invasif</label>
+        </div>
+      </div>
+      <fieldset class="groupe-champs" [formGroup]="nouvelActe.controls.tarif">
+        <legend>Premier tarif</legend>
+        <div class="grille-champs">
+          <div class="champ champ-tiers">
+            <label for="acte-montant">Montant en euros</label>
+            <input
+              id="acte-montant"
+              type="text"
+              inputmode="decimal"
+              formControlName="montant"
+              autocomplete="off"
+              required
+              [attr.aria-invalid]="enErreur(nouvelActe.controls.tarif.controls.montant) || null"
+            />
+            @if (enErreur(nouvelActe.controls.tarif.controls.montant)) {
+              <p class="erreur-champ">Montant positif, deux décimales au plus.</p>
+            }
+          </div>
+          <div class="champ champ-tiers">
+            <label for="acte-base">Base de remboursement</label>
+            <input
+              id="acte-base"
+              type="text"
+              inputmode="decimal"
+              formControlName="baseRemboursement"
+              autocomplete="off"
+              required
+              [attr.aria-invalid]="
+                enErreur(nouvelActe.controls.tarif.controls.baseRemboursement) ||
+                (nouvelActe.controls.tarif.hasError('baseSuperieure') &&
+                  nouvelActe.controls.tarif.controls.baseRemboursement.touched) ||
+                null
+              "
+            />
+            @if (enErreur(nouvelActe.controls.tarif.controls.baseRemboursement)) {
+              <p class="erreur-champ">Montant positif, deux décimales au plus.</p>
+            } @else if (
+              nouvelActe.controls.tarif.hasError('baseSuperieure') &&
+              nouvelActe.controls.tarif.controls.baseRemboursement.touched
+            ) {
+              <p class="erreur-champ">La base ne dépasse pas le montant de l’acte.</p>
+            }
+          </div>
+          <div class="champ champ-tiers">
+            <label for="acte-debut">Valable à partir du</label>
+            <input
+              id="acte-debut"
+              type="date"
+              formControlName="debutValidite"
+              required
+              [attr.aria-invalid]="
+                enErreur(nouvelActe.controls.tarif.controls.debutValidite) || null
+              "
+            />
+            @if (enErreur(nouvelActe.controls.tarif.controls.debutValidite)) {
+              <p class="erreur-champ">Indiquez la date de début, aujourd’hui au plus tôt.</p>
+            }
+          </div>
+        </div>
+      </fieldset>
+      <div class="actions actions-formulaire">
+        <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+          Ajouter l’acte
+        </button>
+        <button type="button" class="bouton" (click)="creationOuverte.set(false)">Annuler</button>
+      </div>
+    </form>
+  </section>
+}
+
+<section class="carte carte-tableau" aria-labelledby="titre-catalogue">
+  <div class="barre-recherche" role="search">
+    <div class="champ-recherche">
+      <label for="recherche-acte" class="visuellement-cache">Code ou libellé</label>
+      <svg class="icone icone-recherche" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m20 20-4.4-4.4" />
+      </svg>
+      <input
+        id="recherche-acte"
+        type="search"
+        placeholder="Code ou libellé"
+        autocomplete="off"
+        [value]="recherche()"
+        (input)="rechercher($event)"
+      />
+    </div>
+  </div>
+
+  @if (!charge()) {
+    <p class="etat-vide-court" role="status">Chargement du catalogue…</p>
+  } @else if (actesAffiches().length === 0) {
+    <p class="etat-vide-court" role="status">
+      {{ recherche() ? 'Aucun acte ne correspond à cette recherche.' : 'Le catalogue est vide.' }}
+    </p>
+  } @else {
+    <div class="tableau-defilant" tabindex="0" role="region" aria-labelledby="titre-catalogue">
+      <table class="tableau tableau-cartes">
+        <caption class="visuellement-cache">
+          Actes du catalogue et tarifs en vigueur
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Code</th>
+            <th scope="col">Libellé</th>
+            <th scope="col">Tarif en vigueur</th>
+            <th scope="col">Base de remboursement</th>
+            <th scope="col">Prochain tarif</th>
+            <th scope="col">État</th>
+            <th scope="col"><span class="visuellement-cache">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (acte of actesAffiches(); track acte.id) {
+            <tr [class.entree-retiree]="!acte.actif">
+              <td>
+                <span class="cellule-principale">{{ acte.code }}</span>
+              </td>
+              <td data-libelle="Libellé">
+                {{ acte.libelle }}
+                <span class="etiquettes">
+                  @if (acte.porteSurDent) {
+                    <span class="etiquette etiquette-neutre">Sur une dent</span>
+                  }
+                  @if (acte.invasif) {
+                    <span class="etiquette etiquette-avertissement">Invasif</span>
+                  }
+                </span>
+              </td>
+              <td data-libelle="Tarif en vigueur">
+                {{ acte.tarifEnVigueur ? euros(acte.tarifEnVigueur.montant) : 'Aucun' }}
+              </td>
+              <td data-libelle="Base de remboursement">
+                {{ acte.tarifEnVigueur ? euros(acte.tarifEnVigueur.baseRemboursement) : 'Aucune' }}
+              </td>
+              <td data-libelle="Prochain tarif">
+                @if (prochainTarif(acte); as prochain) {
+                  {{ euros(prochain.montant) }} au {{ dateCourte(prochain.debutValidite) }}
+                } @else {
+                  <span class="cellule-secondaire">Aucun</span>
+                }
+              </td>
+              <td data-libelle="État">
+                @if (acte.actif) {
+                  <span class="etiquette etiquette-succes">Actif</span>
+                } @else {
+                  <span class="etiquette etiquette-neutre">Désactivé</span>
+                }
+              </td>
+              <td class="cellule-actions">
+                <button
+                  type="button"
+                  class="bouton bouton-petit"
+                  [attr.aria-expanded]="idOuvert() === acte.id"
+                  aria-controls="detail-acte"
+                  (click)="ouvrir(acte)"
+                >
+                  {{ idOuvert() === acte.id ? 'Fermer' : 'Tarifs' }}
+                  <span class="visuellement-cache">{{ acte.code }}</span>
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (acteOuvert(); as acte) {
+  <section id="detail-acte" class="carte" aria-labelledby="titre-detail-acte">
+    <div class="entete-carte">
+      <h2 id="titre-detail-acte">{{ acte.code }} : {{ acte.libelle }}</h2>
+      <p class="conseil">Historique des tarifs, du plus ancien au plus récent.</p>
+    </div>
+
+    <div class="tableau-defilant" tabindex="0" role="region" aria-labelledby="titre-detail-acte">
+      <table class="tableau tableau-cartes">
+        <caption class="visuellement-cache">
+          Tarifs de l’acte
+          {{
+            acte.code
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Validité</th>
+            <th scope="col">Montant</th>
+            <th scope="col">Base de remboursement</th>
+            <th scope="col">Statut</th>
+            @if (estAdmin()) {
+              <th scope="col"><span class="visuellement-cache">Actions</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (tarif of acte.tarifs; track tarif.id) {
+            <tr>
+              <td>
+                <span class="cellule-principale">
+                  Du {{ dateCourte(tarif.debutValidite) }}
+                  {{
+                    tarif.finValidite ? 'au ' + dateCourte(tarif.finValidite) : 'sans date de fin'
+                  }}
+                </span>
+              </td>
+              <td data-libelle="Montant">{{ euros(tarif.montant) }}</td>
+              <td data-libelle="Base de remboursement">{{ euros(tarif.baseRemboursement) }}</td>
+              <td data-libelle="Statut">
+                <span
+                  class="etiquette"
+                  [class.etiquette-succes]="tarif.periode === 'EN_VIGUEUR'"
+                  [class.etiquette-avertissement]="tarif.periode === 'A_VENIR'"
+                  [class.etiquette-neutre]="tarif.periode === 'PASSE'"
+                  >{{ libellesPeriodes[tarif.periode] }}</span
+                >
+              </td>
+              @if (estAdmin()) {
+                <td class="cellule-actions">
+                  @if (retirable(acte, tarif)) {
+                    <button
+                      type="button"
+                      class="bouton bouton-petit"
+                      [disabled]="enCours()"
+                      (click)="retirerTarif(acte, tarif)"
+                    >
+                      Retirer
+                      <span class="visuellement-cache"
+                        >le tarif prévu au {{ dateCourte(tarif.debutValidite) }}</span
+                      >
+                    </button>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (estAdmin()) {
+      <form
+        id="formulaire-tarif"
+        class="sous-formulaire"
+        [formGroup]="nouveauTarif"
+        (ngSubmit)="ajouterTarif(acte)"
+        novalidate
+        aria-labelledby="titre-nouveau-tarif"
+      >
+        <h3 id="titre-nouveau-tarif">Programmer un nouveau tarif</h3>
+        <p class="conseil">
+          Il commence au plus tôt demain. Le tarif précédent se termine la veille.
+        </p>
+        <div class="grille-champs">
+          <div class="champ champ-tiers">
+            <label for="tarif-montant">Montant en euros</label>
+            <input
+              id="tarif-montant"
+              type="text"
+              inputmode="decimal"
+              formControlName="montant"
+              autocomplete="off"
+              required
+              [attr.aria-invalid]="enErreur(nouveauTarif.controls.montant) || null"
+            />
+            @if (enErreur(nouveauTarif.controls.montant)) {
+              <p class="erreur-champ">Montant positif, deux décimales au plus.</p>
+            }
+          </div>
+          <div class="champ champ-tiers">
+            <label for="tarif-base">Base de remboursement</label>
+            <input
+              id="tarif-base"
+              type="text"
+              inputmode="decimal"
+              formControlName="baseRemboursement"
+              autocomplete="off"
+              required
+              [attr.aria-invalid]="
+                enErreur(nouveauTarif.controls.baseRemboursement) ||
+                (nouveauTarif.hasError('baseSuperieure') &&
+                  nouveauTarif.controls.baseRemboursement.touched) ||
+                null
+              "
+            />
+            @if (enErreur(nouveauTarif.controls.baseRemboursement)) {
+              <p class="erreur-champ">Montant positif, deux décimales au plus.</p>
+            } @else if (
+              nouveauTarif.hasError('baseSuperieure') &&
+              nouveauTarif.controls.baseRemboursement.touched
+            ) {
+              <p class="erreur-champ">La base ne dépasse pas le montant de l’acte.</p>
+            }
+          </div>
+          <div class="champ champ-tiers">
+            <label for="tarif-debut">Valable à partir du</label>
+            <input
+              id="tarif-debut"
+              type="date"
+              formControlName="debutValidite"
+              required
+              [attr.aria-invalid]="enErreur(nouveauTarif.controls.debutValidite) || null"
+            />
+            @if (enErreur(nouveauTarif.controls.debutValidite)) {
+              <p class="erreur-champ">Indiquez la date de début, demain au plus tôt.</p>
+            }
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+            Programmer le tarif
+          </button>
+        </div>
+      </form>
+
+      <form
+        class="sous-formulaire"
+        [formGroup]="modification"
+        (ngSubmit)="modifier(acte)"
+        novalidate
+        aria-labelledby="titre-modification-acte"
+      >
+        <h3 id="titre-modification-acte">Description de l’acte</h3>
+        <div class="grille-champs">
+          <div class="champ champ-plein">
+            <label for="modification-libelle">Libellé</label>
+            <input
+              id="modification-libelle"
+              type="text"
+              formControlName="libelle"
+              maxlength="120"
+              autocomplete="off"
+              required
+              [attr.aria-invalid]="enErreur(modification.controls.libelle) || null"
+            />
+            @if (enErreur(modification.controls.libelle)) {
+              <p class="erreur-champ">Indiquez un libellé de 120 caractères au plus.</p>
+            }
+          </div>
+          <div class="champ-case">
+            <input id="modification-dent" type="checkbox" formControlName="porteSurDent" />
+            <label for="modification-dent">Porte sur une dent</label>
+          </div>
+          <div class="champ-case">
+            <input id="modification-invasif" type="checkbox" formControlName="invasif" />
+            <label for="modification-invasif">Acte invasif</label>
+          </div>
+        </div>
+        <div class="actions actions-formulaire">
+          <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+            Enregistrer
+          </button>
+          <button type="button" class="bouton" [disabled]="enCours()" (click)="basculer(acte)">
+            {{ acte.actif ? 'Désactiver l’acte' : 'Réactiver l’acte' }}
+          </button>
+        </div>
+      </form>
+    }
+  </section>
+}

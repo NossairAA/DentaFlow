@@ -35,10 +35,10 @@ Chaque compte a un seul rôle.
 
 | Rôle | Accès actuel |
 | --- | --- |
-| Dentiste | Patients : identité, archivage, lecture et saisie du dossier médical. Agenda : prise, déplacement, annulation, début et fin d'un rendez-vous. Mot de passe, double authentification obligatoire |
-| Assistant dentaire | Patients : identité et lecture du dossier médical. Agenda : prise, déplacement, annulation et début d'un rendez-vous. Mot de passe, double authentification facultative |
-| Secrétaire | Patients : identité, coordonnées et archivage, sans aucune donnée médicale. Agenda : prise, déplacement, annulation, arrivée et absence. Mot de passe, double authentification facultative |
-| Administrateur | Gestion des comptes du cabinet, des praticiens et des fauteuils, journal d'audit, mot de passe, double authentification obligatoire. Aucun accès aux patients, aux rendez-vous ni aux données de santé |
+| Dentiste | Patients : identité, archivage, lecture et saisie du dossier médical. Agenda : prise, déplacement, annulation, début et fin d'un rendez-vous. Catalogue des actes en lecture. Mot de passe, double authentification obligatoire |
+| Assistant dentaire | Patients : identité et lecture du dossier médical. Agenda : prise, déplacement, annulation et début d'un rendez-vous. Catalogue des actes en lecture. Mot de passe, double authentification facultative |
+| Secrétaire | Patients : identité, coordonnées et archivage, sans aucune donnée médicale. Agenda : prise, déplacement, annulation, arrivée et absence. Catalogue des actes en lecture. Mot de passe, double authentification facultative |
+| Administrateur | Gestion des comptes du cabinet, des praticiens et des fauteuils, du catalogue des actes, journal d'audit, mot de passe, double authentification obligatoire. Aucun accès aux patients, aux rendez-vous ni aux données de santé |
 
 Les autres écrans métier (soins, facturation) seront ajoutés au fil des versions.
 
@@ -59,7 +59,7 @@ Pour quitter, choisissez « Se déconnecter » sous votre nom, dans la barre lat
 
 ## Accueil
 
-L'accueil vous salue par votre nom et rappelle votre rôle. Il présente les modules sous forme de tuiles. Le dentiste, l'assistant et la secrétaire y trouvent un accès direct aux dossiers patients et à l'agenda. L'administrateur y trouve un accès direct à la gestion des comptes, aux praticiens et fauteuils et au journal d'audit. Les modules prévus mais pas encore livrés (soins et facturation) portent la mention « Prochaine version » et ne sont pas cliquables.
+L'accueil vous salue par votre nom et rappelle votre rôle. Il présente les modules sous forme de tuiles. Le dentiste, l'assistant et la secrétaire y trouvent un accès direct aux dossiers patients, à l'agenda et au catalogue des actes. L'administrateur y trouve un accès direct à la gestion des comptes, aux praticiens et fauteuils, au catalogue des actes et au journal d'audit. Les modules prévus mais pas encore livrés (soins et facturation) portent la mention « Prochaine version » et ne sont pas cliquables.
 
 ## Dossiers patients
 
@@ -215,6 +215,22 @@ Choisissez « Praticiens et fauteuils » dans le menu.
 - **Désactiver ou réactiver** : un praticien ou un fauteuil désactivé ne reçoit plus de rendez-vous. La désactivation est refusée tant qu'il lui reste des rendez-vous planifiés à venir : déplacez-les ou annulez-les d'abord. Rien n'est supprimé.
 
 L'administrateur ne voit aucun rendez-vous.
+
+## Catalogue des actes
+
+Choisissez « Catalogue » dans le menu. Le catalogue liste les actes du cabinet avec leur code, leur tarif en vigueur aujourd'hui, leur base de remboursement et le prochain tarif programmé. Les codes, les libellés et les montants sont fictifs. L'étiquette « Sur une dent » signale un acte qui porte sur une dent précise, « Invasif » un acte invasif.
+
+- **Rechercher** : saisissez une partie du code ou du libellé, sans tenir compte des accents.
+- **Voir l'historique des tarifs** : choisissez « Tarifs » sur la ligne. Chaque tarif indique sa période de validité et son statut : passé, en vigueur ou à venir.
+
+### Gérer le catalogue (administrateur)
+
+- **Ajouter un acte** : choisissez « Nouvel acte ». Le code compte quatre lettres puis trois chiffres et ne pourra plus être modifié. Le premier tarif commence aujourd'hui ou plus tard.
+- **Programmer un nouveau prix** : dans le détail de l'acte, remplissez « Programmer un nouveau tarif ». Il commence au plus tôt demain, et le tarif précédent se termine la veille. Un prix déjà appliqué n'est jamais modifié.
+- **Retirer un tarif prévu** : seul le dernier tarif, tant qu'il n'a pas commencé, peut être retiré. Le tarif précédent redevient sans date de fin.
+- **Modifier ou désactiver un acte** : changez son libellé ou ses caractéristiques, ou désactivez-le. Un acte désactivé reste visible dans le catalogue avec l'état « Désactivé ». Rien n'est supprimé.
+
+La base de remboursement ne peut pas dépasser le montant de l'acte. Si un autre administrateur a modifié l'acte entre-temps, l'enregistrement est refusé : rechargez la page puis recommencez.
 
 ## Consulter le journal d'audit (administrateur)
 

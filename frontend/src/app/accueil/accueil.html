@@ -69,6 +69,22 @@
           <a class="tuile-lien" routerLink="/administration/agenda">Gérer les ressources</a>
         </li>
       }
+      <li class="tuile">
+        <span class="tuile-icone" aria-hidden="true">
+          <svg class="icone" viewBox="0 0 24 24" focusable="false">
+            <path d="M5 4.5h11.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2V4.5Z" />
+            <path d="M5 18a2 2 0 0 1 2-2h11.5M9 8.5h6M9 11.5h4" />
+          </svg>
+        </span>
+        <h3>Catalogue des actes</h3>
+        @if (moi.role === 'ADMIN') {
+          <p>Tenir la nomenclature fictive et programmer les tarifs, sans effet rétroactif.</p>
+          <a class="tuile-lien" routerLink="/catalogue">Gérer le catalogue</a>
+        } @else {
+          <p>Consulter les actes, leurs tarifs en vigueur et les prochains tarifs.</p>
+          <a class="tuile-lien" routerLink="/catalogue">Consulter le catalogue</a>
+        }
+      </li>
       @for (module of modulesAVenir; track module.titre) {
         <li class="tuile tuile-a-venir">
           <span class="etiquette etiquette-neutre">Prochaine version</span>
