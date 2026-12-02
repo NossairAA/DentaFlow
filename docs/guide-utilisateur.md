@@ -35,12 +35,12 @@ Chaque compte a un seul rôle.
 
 | Rôle | Accès actuel |
 | --- | --- |
-| Dentiste | Patients : identité, archivage, lecture et saisie du dossier médical. Agenda : prise, déplacement, annulation, début et fin d'un rendez-vous. Catalogue des actes en lecture. Mot de passe, double authentification obligatoire |
-| Assistant dentaire | Patients : identité et lecture du dossier médical. Agenda : prise, déplacement, annulation et début d'un rendez-vous. Catalogue des actes en lecture. Mot de passe, double authentification facultative |
+| Dentiste | Patients : identité, archivage, lecture et saisie du dossier médical. Schéma dentaire : constats validés d'office, validation des constats de l'assistant, actes réalisés pendant ses rendez-vous. Agenda : prise, déplacement, annulation, début et fin d'un rendez-vous. Catalogue des actes en lecture. Mot de passe, double authentification obligatoire |
+| Assistant dentaire | Patients : identité et lecture du dossier médical. Schéma dentaire : lecture et constats à faire valider par un dentiste. Agenda : prise, déplacement, annulation et début d'un rendez-vous. Catalogue des actes en lecture. Mot de passe, double authentification facultative |
 | Secrétaire | Patients : identité, coordonnées et archivage, sans aucune donnée médicale. Agenda : prise, déplacement, annulation, arrivée et absence. Catalogue des actes en lecture. Mot de passe, double authentification facultative |
 | Administrateur | Gestion des comptes du cabinet, des praticiens et des fauteuils, du catalogue des actes, journal d'audit, mot de passe, double authentification obligatoire. Aucun accès aux patients, aux rendez-vous ni aux données de santé |
 
-Les autres écrans métier (soins, facturation) seront ajoutés au fil des versions.
+La facturation sera ajoutée dans une prochaine version.
 
 ## Se connecter
 
@@ -59,7 +59,7 @@ Pour quitter, choisissez « Se déconnecter » sous votre nom, dans la barre lat
 
 ## Accueil
 
-L'accueil vous salue par votre nom et rappelle votre rôle. Il présente les modules sous forme de tuiles. Le dentiste, l'assistant et la secrétaire y trouvent un accès direct aux dossiers patients, à l'agenda et au catalogue des actes. L'administrateur y trouve un accès direct à la gestion des comptes, aux praticiens et fauteuils, au catalogue des actes et au journal d'audit. Les modules prévus mais pas encore livrés (soins et facturation) portent la mention « Prochaine version » et ne sont pas cliquables.
+L'accueil vous salue par votre nom et rappelle votre rôle. Il présente les modules sous forme de tuiles. Le dentiste, l'assistant et la secrétaire y trouvent un accès direct aux dossiers patients, à l'agenda et au catalogue des actes. L'administrateur y trouve un accès direct à la gestion des comptes, aux praticiens et fauteuils, au catalogue des actes et au journal d'audit. Le module prévu mais pas encore livré (facturation) porte la mention « Prochaine version » et n'est pas cliquable.
 
 ## Dossiers patients
 
@@ -138,6 +138,7 @@ Cliquez sur un rendez-vous : le panneau présente le patient, l'horaire, le prat
 | Planifié | « Annuler le rendez-vous », en précisant s'il s'agit d'une demande du patient ou d'une décision du cabinet | Dentiste, assistant, secrétaire |
 | Planifié | « Patient absent », une fois l'heure passée | Dentiste, assistant, secrétaire |
 | Arrivé | « Commencer le soin » | Dentiste, assistant |
+| En cours | « Schéma dentaire et actes de la séance », pour enregistrer les actes avant de terminer | Dentiste, assistant |
 | En cours | « Terminer le rendez-vous » | Dentiste |
 
 Un rendez-vous annulé ou manqué libère son créneau et quitte la grille. Il reste consultable sous la grille, avec « Afficher les rendez-vous annulés ou manqués ». Aucun rendez-vous n'est supprimé. Si un collègue a modifié le rendez-vous entre-temps, l'action est refusée avec le message « La donnée a été modifiée entre-temps » : la journée se recharge après chaque action réussie.
@@ -156,6 +157,34 @@ Survolez une place verte pour voir le rendez-vous en aperçu, puis cliquez dessu
 « Abandonner le déplacement » ou « Échap » annule le déplacement sans rien modifier. Si un collègue a réservé la place entre-temps, le déplacement est refusé avec un message, et le rendez-vous reste à sa place d'origine.
 
 La fiche d'un patient présente ses rendez-vous à venir et ses cinq derniers passages. Un clic sur la date ouvre l'agenda de ce jour.
+
+## Schéma dentaire (dentiste et assistant)
+
+Depuis la fiche d'un patient, choisissez « Schéma dentaire ». Pendant un rendez-vous en cours, le panneau de l'agenda propose aussi « Schéma dentaire et actes de la séance ». La secrétaire et l'administrateur n'y ont pas accès. Chaque consultation et chaque saisie est inscrite au journal d'audit. Les allergies en vigueur sont rappelées en tête de page.
+
+### Lire l'odontogramme
+
+Les dents sont numérotées en notation FDI : 11 à 48 pour la denture permanente, 51 à 85 pour la denture temporaire. Les boutons « Permanente » et « Temporaire » passent d'une denture à l'autre. Le schéma est vu du praticien face au patient : la droite du patient est à gauche de l'écran. Chaque dent affiche son état en couleur et en abréviation (S saine, Ca cariée, Ob obturée, Dv dévitalisée, Co couronnée, Fr fracturée, Ab absente, Im implant), rappelés par la légende. Une dent sans état n'a pas encore de constat validé.
+
+Cliquez sur une dent pour voir son historique : constats et actes. Un nouveau clic ou « Fermer » la désélectionne.
+
+### Saisir et valider un constat
+
+Après avoir choisi une dent, remplissez « Nouveau constat » : état constaté et commentaire facultatif. Le constat d'un dentiste met aussitôt la dent à jour. Celui d'un assistant apparaît dans « Constats à valider » et ne change l'état de la dent qu'après validation par un dentiste. Le dentiste choisit « Valider » ou « Rejeter » en indiquant un motif. Un constat rejeté reste visible dans l'historique de la dent.
+
+### Enregistrer un acte (dentiste)
+
+Les actes s'enregistrent pendant un rendez-vous commencé dans l'agenda, jusqu'à ce qu'il soit terminé, par le praticien de ce rendez-vous. Dans « Actes de la séance », choisissez l'acte du catalogue. Pour un acte qui porte sur une dent, indiquez son numéro ou cliquez sur la dent dans le schéma, puis cochez les faces concernées si besoin : M mésiale, O occlusale, D distale, V vestibulaire, L linguale. Le montant est celui du catalogue le jour de l'acte. Il ne changera plus, même si le tarif change ensuite.
+
+Pour un acte invasif, un message signale si aucun consentement en vigueur n'est enregistré dans le dossier. L'enregistrement reste possible.
+
+Enregistrer un acte ne change pas l'état de la dent : saisissez un constat pour cela.
+
+### Annuler un acte (dentiste)
+
+Un acte n'est jamais modifié ni supprimé. Tant que le rendez-vous est en cours, son auteur choisit « Annuler » sur la ligne de l'acte et indique un motif. L'acte reste visible avec la mention « Annulé », suivi d'une ligne « Annulation » qui porte le motif. Un acte annulé ne sera pas facturé. Une fois le rendez-vous terminé, l'annulation n'est plus possible.
+
+Un dossier archivé affiche le schéma en lecture seule.
 
 ## Choisir et changer son mot de passe
 

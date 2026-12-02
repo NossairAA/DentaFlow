@@ -6,7 +6,7 @@
 
 DentaFlow est un monolithe modulaire : une application Spring Boot, une base PostgreSQL, un JAR qui sert aussi le front Angular. Chaque domaine métier est un module Spring Modulith, c'est-à-dire un package de premier niveau sous `fr.dentaflow`. Le package racine d'un module est son API publique, ses sous-packages sont internes.
 
-Chaque module déclare la liste des modules dont il peut dépendre. Le test `ArchitectureModulesTest` échoue si un module accède aux classes internes d'un autre ou dépend d'un module non autorisé. Le module `audit` ne dépend que du module partagé `commun`. Le module `patients` dépend d'`audit` et de l'API publique d'`identite`, pour connaître l'utilisateur connecté. Le module `agenda` dépend de l'API publique de `patients`, d'`audit` et d'`identite`, qui lui fournit aussi un annuaire des comptes en lecture seule. Le module `catalogue` dépend d'`audit` et d'`identite`. `identite` ne dépend d'aucun module métier. La documentation des modules est générée à chaque build par Spring Modulith.
+Chaque module déclare la liste des modules dont il peut dépendre. Le test `ArchitectureModulesTest` échoue si un module accède aux classes internes d'un autre ou dépend d'un module non autorisé. Le module `audit` ne dépend que du module partagé `commun`. Le module `patients` dépend d'`audit` et de l'API publique d'`identite`, pour connaître l'utilisateur connecté. Le module `agenda` dépend de l'API publique de `patients`, d'`audit` et d'`identite`, qui lui fournit aussi un annuaire des comptes en lecture seule. Le module `catalogue` dépend d'`audit` et d'`identite`. Le module `odontogramme` dépend des API publiques de `patients`, d'`agenda`, de `catalogue` et d'`identite`, et d'`audit`. `identite` ne dépend d'aucun module métier. La documentation des modules est générée à chaque build par Spring Modulith.
 
 ## Conventions vérifiées par test
 
@@ -82,13 +82,27 @@ Le module `catalogue` porte une nomenclature fictive inspirée de la CCAM et des
 - **Tarifs sans rétroactivité.** Un tarif ne change jamais : un nouveau prix est un nouveau tarif, qui commence au plus tôt le lendemain et termine le précédent la veille. Le tarif du jour reste ainsi stable toute la journée. Seul le dernier tarif, s'il n'a pas commencé, peut être retiré. La base de remboursement ne dépasse pas le montant.
 - **Garantie en base.** Une contrainte d'exclusion PostgreSQL sur `daterange(debut, fin, '[]')` interdit deux tarifs d'un même acte valables le même jour. Elle est différée à la validation de la transaction, car le nouveau tarif est inséré avant que la fin du précédent soit posée.
 - **Rôles.** Les quatre rôles lisent le catalogue. Seul l'administrateur le gère, avec la version lue de l'acte pour chaque modification. Chaque modification est journalisée. La lecture ne l'est pas : le catalogue ne contient aucune donnée de patient.
-- **API publique.** `CatalogueActes.tarifEnVigueur(code, date)` renvoie le code, le libellé, les caractéristiques, le montant et la base applicables à une date, ou rien si l'acte est inconnu ou désactivé. Le schéma dentaire s'en servira pour figer le tarif d'un acte réalisé.
+- **API publique.** `CatalogueActes.tarifEnVigueur(code, date)` renvoie le code, le libellé, les caractéristiques, le montant et la base applicables à une date, ou rien si l'acte est inconnu ou désactivé. Le schéma dentaire s'en sert pour figer le tarif d'un acte réalisé.
 
 Les tests `ActeCatalogueTest` et `CatalogueIT` vérifient ces règles, la matrice des rôles, l'audit et la contrainte d'exclusion sur PostgreSQL.
 
+## Schéma dentaire et actes
+
+Le module `odontogramme` porte les constats d'état des dents et les actes réalisés.
+
+- **Notation FDI.** Dents 11 à 48 pour la denture permanente, 51 à 85 pour la denture temporaire, contrôlées par le domaine et par une contrainte `CHECK` en base.
+- **Constats.** Le constat d'un assistant attend la validation d'un dentiste, celui d'un dentiste est validé d'office. L'état courant d'une dent n'est pas stocké : c'est celui de son dernier constat validé.
+- **Tarif figé.** Le client n'envoie jamais de prix. À l'enregistrement, le service lit `CatalogueActes.tarifEnVigueur(code, aujourd'hui)` et recopie code, libellé, montant et base de remboursement dans l'acte.
+- **Acte pendant une séance en cours.** L'agenda expose l'interface `SeancesDeSoin`. Un acte ne s'enregistre que si le rendez-vous concerne le patient, est EN_COURS et que l'utilisateur est le praticien de ce rendez-vous. `verrouiller` lit le rendez-vous avec un verrou partagé (`FOR SHARE`) jusqu'à la fin de la transaction : le rendez-vous ne peut pas passer à TERMINE entre la vérification et l'écriture de l'acte, et la facture à venir le verra. Pour éviter un cycle, `agenda` ne dépend d'aucun module qui dépend du schéma dentaire.
+- **Ajout seul garanti par PostgreSQL.** Un acte n'est jamais modifié. Des déclencheurs refusent `UPDATE`, `DELETE` et `TRUNCATE` sur `acte_realise`, et le rôle applicatif n'a pas ces droits. Une erreur se corrige par un acte d'annulation, enregistré par l'auteur de l'acte tant que le rendez-vous est en cours. Un index unique partiel interdit deux annulations du même acte.
+- **Rôles et audit.** Lecture et constats : dentiste et assistant. Validation des constats, actes et annulations : dentiste. Chaque lecture et chaque écriture est journalisée, et une lecture est refusée si le journal est indisponible.
+- **API publique.** `ActesRealises.facturables(rendezVousId)` renvoie les actes non annulés d'un rendez-vous à leur tarif figé, pour la facturation.
+
+Les tests `SchemaDentaireDomaineTest` et `SchemaDentaireIT` vérifient ces règles sur PostgreSQL, dont le verrou partagé, observé depuis une seconde connexion.
+
 ## Base de données
 
-Deux rôles PostgreSQL : un propriétaire qui exécute les migrations Flyway, un rôle applicatif sans droit de modifier le schéma. Un test d'intégration vérifie que l'application ne peut ni créer ni modifier une table, ni supprimer un compte, une ligne du dossier patient ou de l'agenda : un compte se désactive, un dossier s'archive, un rendez-vous s'annule.
+Deux rôles PostgreSQL : un propriétaire qui exécute les migrations Flyway, un rôle applicatif sans droit de modifier le schéma. Un test d'intégration vérifie que l'application ne peut ni créer ni modifier une table, ni supprimer un compte, une ligne du dossier patient ou de l'agenda : un compte se désactive, un dossier s'archive, un rendez-vous s'annule. `SchemaDentaireIT` vérifie qu'un acte réalisé ne peut être ni modifié ni supprimé.
 
 <!--
 Brouillon à publier quand les modules contiennent leur code métier.

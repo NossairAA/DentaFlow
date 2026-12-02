@@ -12,7 +12,7 @@ export class Accueil {
 
   /** Modules prévus par la roadmap, affichés comme tels tant qu'ils ne sont pas livrés. */
   protected readonly modulesAVenir = [
-    { titre: 'Soins et facturation', description: 'Actes réalisés, factures et avoirs.' },
+    { titre: 'Facturation', description: 'Factures des actes réalisés, avoirs et paiements.' },
   ] as const;
 
   protected readonly utilisateur = this.session.utilisateur;

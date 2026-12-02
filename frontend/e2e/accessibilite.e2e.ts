@@ -70,4 +70,20 @@ test.describe('Accessibilité', () => {
     await expect(page.getByRole('heading', { name: 'Allergies' })).toBeVisible();
     await auditer(page);
   });
+
+  test('le schéma dentaire ne présente aucune violation WCAG 2.1 AA détectable', async ({
+    page,
+  }) => {
+    await seConnecter(page, 'dentiste.demo', motDePasseDemo());
+    await page.goto('/patients');
+    await page.locator('tbody a').first().click();
+    await page.getByRole('link', { name: 'Schéma dentaire' }).click();
+    await expect(page.getByRole('heading', { name: 'Odontogramme' })).toBeVisible();
+    await page.getByRole('button', { name: /^16 :/ }).click();
+    await expect(page.getByRole('heading', { name: 'Nouveau constat' })).toBeVisible();
+    await auditer(page);
+
+    await page.getByRole('button', { name: 'Temporaire' }).click();
+    await auditer(page);
+  });
 });
