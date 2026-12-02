@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { motDePasseDemo, seConnecter, seDeconnecter, suffixe } from './outils';
 
@@ -28,7 +29,7 @@ test.describe('Schéma dentaire', () => {
     await expect(page.getByRole('heading', { name: 'Odontogramme' })).toBeVisible();
     await page.getByRole('button', { name: /^36 :/ }).click();
     await page.getByLabel('État constaté').selectOption('CARIEE');
-    await page.getByLabel('Commentaire, facultatif').fill('Face occlusale');
+    await page.getByLabel('Commentaire').fill('Face occlusale');
     await page.getByRole('button', { name: 'Enregistrer le constat' }).click();
     await expect(page.getByRole('status')).toContainText('après validation par un dentiste');
     await expect(page.getByRole('button', { name: /^36 :/ })).toHaveAccessibleName(
@@ -43,7 +44,14 @@ test.describe('Schéma dentaire', () => {
     await page.goto(`/patients/${id}/schema-dentaire`);
     await page.getByRole('button', { name: 'Valider le constat de la dent 36' }).click();
     await expect(page.getByRole('status')).toContainText('Constat de la dent 36 validé.');
-    await expect(page.getByRole('button', { name: /^36 :/ })).toHaveAccessibleName(/cariée/);
+    await expect(page.getByRole('button', { name: /^36 :/ })).toHaveAccessibleName(
+      '36 : première molaire inférieure gauche, cariée (Ca)',
+    );
+    // Une dent avec un état affiche son abréviation, reprise dans son nom accessible.
+    const audit = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(audit.violations).toEqual([]);
     await expect(page.getByRole('heading', { name: /Constats à valider/ })).toHaveCount(0);
     await expect(page.getByText('Les actes s’enregistrent pendant un rendez-vous')).toBeVisible();
   });

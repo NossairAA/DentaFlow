@@ -164,12 +164,53 @@ describe('Schéma dentaire', () => {
 
     expect(element.querySelectorAll('button.dent')).toHaveLength(32);
     expect(dent(element, 36).getAttribute('data-etat')).toBe('CARIEE');
-    expect(dent(element, 36).getAttribute('aria-label')).toContain('cariée');
+    expect(dent(element, 36).getAttribute('aria-label')).toBe(
+      '36 : première molaire inférieure gauche, cariée (Ca)',
+    );
     expect(dent(element, 11).getAttribute('aria-label')).toContain('état non renseigné');
 
     element.querySelectorAll<HTMLButtonElement>('.segment-bouton')[1].click();
     await stabiliser(fixture);
     expect(element.querySelectorAll('button.dent')).toHaveLength(20);
+  });
+
+  it('dessine chaque dent de profil et en vue occlusale, groupée par arcade et quadrant', async () => {
+    const { element } = await ouvrir('ASSISTANT', schema());
+
+    const arcades = element.querySelectorAll('.arcade[role="group"]');
+    expect([...arcades].map((arcade) => arcade.getAttribute('aria-labelledby'))).toEqual([
+      'titre-maxillaire',
+      'titre-mandibule',
+    ]);
+    expect(element.querySelector('#quadrant-1')!.textContent).toContain('Quadrant 1, haut droit');
+    expect(element.querySelector('#quadrant-3')!.textContent).toContain('Quadrant 3, bas gauche');
+    const molaire = dent(element, 36);
+    expect(molaire.querySelector('svg.dent-profil')).not.toBeNull();
+    expect(molaire.querySelector('svg.dent-occlusale')).not.toBeNull();
+    // L'abréviation est à côté du bouton : son texte visible « 36 » ouvre son nom (WCAG 2.5.3).
+    expect(molaire.textContent!.trim()).toBe('36');
+    expect(molaire.closest('li')!.querySelector('.dent-etat')!.textContent!.trim()).toBe('Ca');
+    expect(molaire.closest('li')!.getAttribute('data-gabarit')).toBe('p6');
+    // La légende montre les huit états avec leur dessin, sans bouton supplémentaire.
+    expect(element.querySelectorAll('.legende-etats li svg')).toHaveLength(8);
+  });
+
+  it('affiche la dent choisie dans le panneau, puis le referme', async () => {
+    const { fixture, element } = await ouvrir('DENTISTE', schema());
+    expect(element.querySelector('#titre-dent')!.textContent).toContain('Dent choisie');
+
+    dent(element, 36).click();
+    await stabiliser(fixture);
+    expect(element.querySelector('#titre-dent')!.textContent!.trim()).toBe('Dent 36');
+    expect(element.textContent).toContain('Première molaire inférieure gauche');
+    expect(element.querySelector('.apercu-dent')!.getAttribute('data-etat')).toBe('CARIEE');
+    expect(dent(element, 36).getAttribute('aria-pressed')).toBe('true');
+
+    [...element.querySelectorAll<HTMLButtonElement>('button')]
+      .find((bouton) => bouton.textContent!.trim() === 'Fermer')!
+      .click();
+    await stabiliser(fixture);
+    expect(element.querySelector('#titre-dent')!.textContent).toContain('Dent choisie');
   });
 
   it('laisse l’assistant saisir un constat à valider, sans valider ni enregistrer d’acte', async () => {

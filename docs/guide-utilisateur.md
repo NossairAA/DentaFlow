@@ -165,17 +165,36 @@ Depuis la fiche d'un patient, choisissez « Schéma dentaire ». Pendant un rend
 
 ### Lire l'odontogramme
 
-Les dents sont numérotées en notation FDI : 11 à 48 pour la denture permanente, 51 à 85 pour la denture temporaire. Les boutons « Permanente » et « Temporaire » passent d'une denture à l'autre. Le schéma est vu du praticien face au patient : la droite du patient est à gauche de l'écran. Chaque dent affiche son état en couleur et en abréviation (S saine, Ca cariée, Ob obturée, Dv dévitalisée, Co couronnée, Fr fracturée, Ab absente, Im implant), rappelés par la légende. Une dent sans état n'a pas encore de constat validé.
+Les dents sont numérotées en notation FDI : 11 à 48 pour la denture permanente, 51 à 85 pour la denture temporaire. Les boutons « Permanente » et « Temporaire » passent d'une denture à l'autre. Le schéma est vu du praticien face au patient : la droite du patient est à gauche de l'écran, comme le rappellent les repères en haut du schéma.
 
-Cliquez sur une dent pour voir son historique : constats et actes. Un nouveau clic ou « Fermer » la désélectionne.
+Le schéma dessine les deux mâchoires : le maxillaire en haut, racines vers le haut, la mandibule en bas, racines vers le bas. Une ligne pointillée marque le milieu, entre les incisives centrales. Chaque dent est dessinée selon son type, incisive, canine, prémolaire ou molaire, avec sa largeur réelle : une molaire est plus large qu'une incisive, une dent temporaire plus petite qu'une dent permanente. Elle apparaît deux fois : de profil, avec sa couronne, ses racines et la gencive, puis vue de dessus, du côté de la mastication.
+
+L'état de chaque dent se lit de trois façons, pour ne jamais dépendre de la seule couleur :
+
+| État | Abréviation | Dessin |
+| --- | --- | --- |
+| Saine | S | Dent sans marque |
+| Cariée | Ca | Tache sombre sur la couronne |
+| Obturée | Ob | Obturation bleutée près de la face de mastication |
+| Dévitalisée | Dv | Canaux tracés en rouge dans les racines |
+| Couronnée | Co | Couronne dorée |
+| Fracturée | Fr | Trait de fracture en zigzag |
+| Absente | Ab | Contour en pointillés, sans racine |
+| Implant | Im | Vis grise à la place des racines |
+
+La légende sous le schéma reprend ces états. Une dent sans état n'a pas encore de constat validé.
+
+Sur un écran étroit, chaque quadrant passe sur sa propre ligne, avec son nom : « Quadrant 1, haut droit », puis « Quadrant 2, haut gauche », et ainsi de suite.
+
+Cliquez sur une dent, ou atteignez-la avec la touche Tab puis appuyez sur Entrée, pour l'afficher dans le panneau « Dent » : son nom, son dessin, son état actuel, le formulaire de constat et son historique, constats et actes. Sur un grand écran, ce panneau reste à droite du schéma pendant le défilement. Un nouveau clic sur la dent ou « Fermer » la désélectionne.
 
 ### Saisir et valider un constat
 
-Après avoir choisi une dent, remplissez « Nouveau constat » : état constaté et commentaire facultatif. Le constat d'un dentiste met aussitôt la dent à jour. Celui d'un assistant apparaît dans « Constats à valider » et ne change l'état de la dent qu'après validation par un dentiste. Le dentiste choisit « Valider » ou « Rejeter » en indiquant un motif. Un constat rejeté reste visible dans l'historique de la dent.
+Après avoir choisi une dent, remplissez « Nouveau constat » : état constaté et commentaire facultatif. Le constat d'un dentiste met aussitôt la dent à jour. Celui d'un assistant apparaît dans « Constats à valider » et ne change l'état de la dent qu'après validation par un dentiste. Le dentiste choisit « Valider », ou « Rejeter » puis indique un motif et choisit « Confirmer le rejet ». Un constat rejeté reste visible dans l'historique de la dent.
 
 ### Enregistrer un acte (dentiste)
 
-Les actes s'enregistrent pendant un rendez-vous commencé dans l'agenda, jusqu'à ce qu'il soit terminé, par le praticien de ce rendez-vous. Dans « Actes de la séance », choisissez l'acte du catalogue. Pour un acte qui porte sur une dent, indiquez son numéro ou cliquez sur la dent dans le schéma, puis cochez les faces concernées si besoin : M mésiale, O occlusale, D distale, V vestibulaire, L linguale. Le montant est celui du catalogue le jour de l'acte. Il ne changera plus, même si le tarif change ensuite.
+Les actes s'enregistrent pendant un rendez-vous commencé dans l'agenda, jusqu'à ce qu'il soit terminé, par le praticien de ce rendez-vous. Dans « Actes de la séance », choisissez l'acte du catalogue. Pour un acte qui porte sur une dent, indiquez son numéro ou cliquez sur la dent dans le schéma, puis cochez les faces concernées si besoin. Chaque case affiche la lettre et le nom de la face : M mésiale, O occlusale, D distale, V vestibulaire, L linguale. Le montant est celui du catalogue le jour de l'acte. Il ne changera plus, même si le tarif change ensuite.
 
 Pour un acte invasif, un message signale si aucun consentement en vigueur n'est enregistré dans le dossier. L'enregistrement reste possible.
 
@@ -183,7 +202,7 @@ Enregistrer un acte ne change pas l'état de la dent : saisissez un constat pour
 
 ### Annuler un acte (dentiste)
 
-Un acte n'est jamais modifié ni supprimé. Tant que le rendez-vous est en cours, son auteur choisit « Annuler » sur la ligne de l'acte et indique un motif. L'acte reste visible avec la mention « Annulé », suivi d'une ligne « Annulation » qui porte le motif. Un acte annulé ne sera pas facturé. Une fois le rendez-vous terminé, l'annulation n'est plus possible : une erreur se corrige alors par un avoir sur la facture.
+Un acte n'est jamais modifié ni supprimé. Tant que le rendez-vous est en cours, son auteur choisit « Annuler » sur la ligne de l'acte, indique un motif puis choisit « Confirmer l'annulation ». L'acte reste visible avec la mention « Annulé », suivi d'une ligne « Annulation » qui porte le motif. Un acte annulé ne sera pas facturé. Une fois le rendez-vous terminé, l'annulation n'est plus possible : une erreur se corrige alors par un avoir sur la facture.
 
 Un dossier archivé affiche le schéma en lecture seule.
 

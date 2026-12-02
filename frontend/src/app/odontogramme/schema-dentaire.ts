@@ -36,6 +36,7 @@ import {
   SchemaDentaireService,
   nomDent,
 } from './schema-dentaire.service';
+import { dessinDent } from './dents';
 
 type Denture = 'PERMANENTE' | 'TEMPORAIRE';
 
@@ -50,6 +51,38 @@ export function numeroFdiValide(numero: number): boolean {
     ((quadrant >= 1 && quadrant <= 4 && position >= 1 && position <= 8) ||
       (quadrant >= 5 && quadrant <= 8 && position >= 1 && position <= 5))
   );
+}
+
+const TITRES_QUADRANTS: Readonly<Record<number, string>> = {
+  1: 'Quadrant 1, haut droit',
+  2: 'Quadrant 2, haut gauche',
+  3: 'Quadrant 3, bas gauche',
+  4: 'Quadrant 4, bas droit',
+  5: 'Quadrant 5, haut droit temporaire',
+  6: 'Quadrant 6, haut gauche temporaire',
+  7: 'Quadrant 7, bas gauche temporaire',
+  8: 'Quadrant 8, bas droit temporaire',
+};
+
+interface QuadrantAffiche {
+  readonly numero: number;
+  readonly titre: string;
+  readonly dents: readonly number[];
+}
+
+interface ArcadeAffichee {
+  readonly id: 'maxillaire' | 'mandibule';
+  readonly titre: string;
+  readonly quadrants: readonly QuadrantAffiche[];
+}
+
+/** Sépare une arcade en ses deux quadrants : droite du patient à gauche de l'écran. */
+function quadrants(arcade: readonly number[]): QuadrantAffiche[] {
+  const moitie = arcade.length / 2;
+  return [arcade.slice(0, moitie), arcade.slice(moitie)].map((dents) => {
+    const numero = Math.floor(dents[0] / 10);
+    return { numero, titre: TITRES_QUADRANTS[numero], dents };
+  });
 }
 
 type FormulaireActe = FormGroup<{
@@ -85,13 +118,15 @@ export class SchemaDentairePage implements OnInit {
   protected readonly dateLisible = dateLisible;
   protected readonly instantLisible = instantLisible;
   protected readonly naissanceEtAge = naissanceEtAge;
-  protected readonly nomDent = nomDent;
   protected readonly libellesEtats = LIBELLES_ETATS;
   protected readonly abreviations = ABREVIATIONS_ETATS;
   protected readonly libellesStatuts = LIBELLES_STATUTS_CONSTAT;
   protected readonly libellesFaces = LIBELLES_FACES;
   protected readonly etatsPossibles = Object.keys(LIBELLES_ETATS) as EtatDentaire[];
   protected readonly faces = FACES;
+  protected readonly dessin = dessinDent;
+  /** Dent type des témoins de la légende : une première molaire supérieure. */
+  protected readonly dessinLegende = dessinDent(16);
 
   protected readonly schema = signal<SchemaDentaire | null>(null);
   protected readonly dossier = signal<DossierMedical | null>(null);
@@ -117,6 +152,10 @@ export class SchemaDentairePage implements OnInit {
   protected readonly arcades = computed(() =>
     this.denture() === 'PERMANENTE' ? DENTURE_PERMANENTE : DENTURE_TEMPORAIRE,
   );
+  protected readonly arcadesAffichees = computed<ArcadeAffichee[]>(() => [
+    { id: 'maxillaire', titre: 'Maxillaire', quadrants: quadrants(this.arcades().haut) },
+    { id: 'mandibule', titre: 'Mandibule', quadrants: quadrants(this.arcades().bas) },
+  ]);
   private readonly etats = computed(
     () => new Map((this.schema()?.dents ?? []).map((dent) => [dent.numero, dent.etat])),
   );
@@ -212,7 +251,16 @@ export class SchemaDentairePage implements OnInit {
 
   protected libelleDent(numero: number): string {
     const etat = this.etatDe(numero);
-    return `${nomDent(numero)}, ${etat ? LIBELLES_ETATS[etat].toLowerCase() : 'état non renseigné'}`;
+    // L'abréviation visible fait partie du nom accessible (WCAG 2.5.3).
+    return etat
+      ? `${nomDent(numero)}, ${LIBELLES_ETATS[etat].toLowerCase()} (${ABREVIATIONS_ETATS[etat]})`
+      : `${nomDent(numero)}, état non renseigné`;
+  }
+
+  /** « Première molaire inférieure gauche » pour la dent 36. */
+  protected descriptionDent(numero: number): string {
+    const nom = nomDent(numero).split(' : ')[1];
+    return nom.charAt(0).toUpperCase() + nom.slice(1);
   }
 
   protected choisirDenture(denture: Denture): void {
