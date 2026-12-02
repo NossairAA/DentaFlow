@@ -148,7 +148,10 @@ a:focus-visible {
   min-height: 0;
 }
 
+/* Positionné : les éléments absolus du contenu, comme .visuellement-cache, défilent avec lui au lieu
+   d'agrandir la page entière et de faire défiler la barre latérale. */
 .coquille-session main {
+  position: relative;
   overflow-y: auto;
 }
 
