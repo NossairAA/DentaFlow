@@ -313,6 +313,11 @@
                 </p>
               }
             }
+            @if (rdv.statut === 'TERMINE' && lectureFactures()) {
+              <p>
+                <app-lien-facture-rendez-vous [rendezVousId]="rdv.id" />
+              </p>
+            }
 
             @if (confirmationAnnulation()) {
               <div class="confirmation sous-formulaire">

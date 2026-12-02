@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Implémentation de l'API publique des séances de soin, pour le schéma dentaire. */
+/** Implémentation de l'API publique des séances de soin, pour le schéma dentaire et la facturation. */
 @Service
 class ServiceSeancesDeSoin implements SeancesDeSoin {
 
@@ -32,6 +32,12 @@ class ServiceSeancesDeSoin implements SeancesDeSoin {
         return rendezVous
                 .findFirstByPatientIdAndStatutOrderByDebutDesc(patientId.valeur(), StatutRendezVous.EN_COURS)
                 .map(this::seance);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<SeanceDeSoin> lire(RendezVousId rendezVousId) {
+        return rendezVous.findById(rendezVousId.valeur()).map(this::seance);
     }
 
     @Override

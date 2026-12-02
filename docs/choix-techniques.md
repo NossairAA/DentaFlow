@@ -17,6 +17,9 @@ Chaque décision importante du projet est écrite avec son contexte. Cette page 
 | Chaîne d'approvisionnement | Trivy bloquant sur les vulnérabilités hautes ou critiques corrigeables, SBOM CycloneDX du back, du front et de l'image | Analyse informative seule | Une dépendance vulnérable ne passe pas en silence | Une CI rouge en attendant une mise à jour |
 | Traçabilité des requêtes | Micrometer Tracing et pont OpenTelemetry, sans export | Identifiant maison dans le MDC | Identifiants W3C, export activable par configuration | Pas de collecteur ni de visualisation |
 | Rôles | Un seul rôle par compte | Rôles cumulables | L'administrateur ne peut pas cumuler un accès aux données de santé | Deux comptes pour une personne à deux fonctions |
+| Facturation | Factures immuables en base, numérotation continue par compteur annuel, correction par avoir | Statut d'annulation et séquence PostgreSQL | Règles de facturation françaises, aucun trou de numérotation | Création des factures et des avoirs sérialisée |
+| Réaction à un événement | Écouteur `@ApplicationModuleListener` asynchrone, après validation, rejoué depuis le registre Spring Modulith | Appel direct d'un module à l'autre | Le module qui publie ignore ses consommateurs, un échec ne remonte pas à l'utilisateur | La facture apparaît quelques millisecondes après la fin du rendez-vous |
+| Paiement | En-tête `Idempotency-Key` unique en base, facture verrouillée pendant le règlement | Contrôle du double clic dans l'écran | Aucun double paiement, même après une coupure réseau ou entre deux postes | Une écriture sérialisée par facture |
 
 <!--
 Lignes à publier quand le code correspondant existe.
@@ -25,5 +28,4 @@ Lignes à publier quand le code correspondant existe.
 | --- | --- | --- | --- | --- |
 | Agenda | Contrainte d'exclusion PostgreSQL et verrou optimiste | Contrôle applicatif seul | Garantie en base, même en cas d'accès concurrents | Dépendance à PostgreSQL |
 | Audit | Appel synchrone, ajout seul garanti par PostgreSQL, chaînage SHA-256 | Événement asynchrone | Aucun accès non tracé, altération détectable | Une écriture par lecture de dossier |
-| Facturation | Factures immuables, numérotation continue, avoirs | Statut d'annulation | Règles de facturation françaises | Création des factures sérialisée |
 -->

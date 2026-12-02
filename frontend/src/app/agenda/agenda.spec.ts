@@ -288,6 +288,14 @@ describe('Agenda', () => {
     await stabiliser(fixture);
     expect(element.querySelector('.message-succes')?.textContent).toContain('Rendez-vous terminé');
     expect(element.querySelector('.bloc-termine')).not.toBeNull();
+    // Le panneau cherche la facture, émise juste après la fin du rendez-vous.
+    http
+      .expectOne('/api/v1/rendez-vous/r1/facture')
+      .flush({ id: 'f1', numero: 'F-2026-000001', etat: 'EMISE', resteDu: 12 });
+    await stabiliser(fixture);
+    expect(
+      element.querySelector('.panneau-agenda a[href="/facturation/f1"]')?.textContent,
+    ).toContain('Facture F-2026-000001');
   });
 
   it('demande la cause avant d’annuler et affiche le refus du serveur', async () => {

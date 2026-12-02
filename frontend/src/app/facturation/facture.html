@@ -1,0 +1,301 @@
+<a class="lien-retour" routerLink="/facturation">
+  <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="m14.5 6-6 6 6 6" />
+  </svg>
+  Retour aux factures
+</a>
+
+<div aria-live="polite">
+  @if (message(); as texte) {
+    <p class="message message-succes" role="status">{{ texte }}</p>
+  }
+</div>
+@if (erreur(); as texte) {
+  <p class="message message-erreur" role="alert">{{ texte }}</p>
+}
+
+@if (!charge()) {
+  <p class="etat-vide-court" role="status">Chargement de la facture…</p>
+}
+
+@if (facture(); as f) {
+  <div class="entete-page entete-avec-actions">
+    <div>
+      <h2 id="titre-facture">Facture {{ f.numero }}</h2>
+      <p>
+        <a [routerLink]="['/patients', f.patientId]"
+          ><span class="nom-famille">{{ f.patientNom }}</span> {{ f.patientPrenom }}</a
+        >
+        · soin du {{ dateCourte(f.dateSoin) }} avec {{ f.praticienNom }} · émise le
+        {{ dateHeure(f.emiseLe) }}
+      </p>
+    </div>
+    <span
+      class="etiquette"
+      [class.etiquette-succes]="f.etat === 'SOLDEE'"
+      [class.etiquette-avertissement]="f.etat === 'PARTIELLEMENT_PAYEE'"
+      [class.etiquette-neutre]="f.etat === 'EMISE'"
+      >{{ libellesEtats[f.etat] }}</span
+    >
+  </div>
+
+  <section class="carte" aria-labelledby="titre-reglement">
+    <div class="entete-carte entete-avec-actions">
+      <h2 id="titre-reglement">Règlement</h2>
+      @if (f.resteDu > 0 && saisieOuverte() === null) {
+        <div class="actions">
+          <button type="button" class="bouton bouton-principal" (click)="ouvrirPaiement(f)">
+            Enregistrer un paiement
+          </button>
+          <button type="button" class="bouton" (click)="ouvrirAvoir()">Émettre un avoir</button>
+        </div>
+      }
+    </div>
+    <dl class="totaux-facture">
+      <div>
+        <dt>Total des actes</dt>
+        <dd>{{ euros(f.montantTotal) }}</dd>
+      </div>
+      <div>
+        <dt>Prise en charge ({{ pourcentage(f.tauxPriseEnCharge) }} %)</dt>
+        <dd>{{ euros(f.partPriseEnCharge) }}</dd>
+      </div>
+      <div>
+        <dt>Part patient</dt>
+        <dd>{{ euros(f.partPatient) }}</dd>
+      </div>
+      <div>
+        <dt>Payé</dt>
+        <dd>{{ euros(f.totalPaiements) }}</dd>
+      </div>
+      <div>
+        <dt>Avoirs</dt>
+        <dd>{{ euros(f.totalAvoirs) }}</dd>
+      </div>
+      <div class="total-reste-du">
+        <dt>Reste dû</dt>
+        <dd>{{ euros(f.resteDu) }}</dd>
+      </div>
+    </dl>
+    <p class="mention-facture">
+      Prise en charge fictive : taux unique appliqué à la base de remboursement de chaque acte, figé
+      à l’émission. Le reste dû porte sur la part patient.
+    </p>
+
+    @if (saisieOuverte() === 'paiement') {
+      <form
+        id="formulaire-paiement"
+        class="sous-formulaire"
+        [formGroup]="paiement"
+        (ngSubmit)="encaisser(f)"
+        novalidate
+        aria-labelledby="titre-paiement"
+      >
+        <h3 id="titre-paiement">Paiement</h3>
+        <div class="grille-champs">
+          <div class="champ champ-tiers">
+            <label for="paiement-montant">Montant en euros</label>
+            <input
+              id="paiement-montant"
+              type="text"
+              inputmode="decimal"
+              formControlName="montant"
+              autocomplete="off"
+              required
+              [attr.aria-invalid]="
+                enErreur(paiement.controls.montant) ||
+                (paiement.controls.montant.touched && depasse(paiement.controls.montant, f)) ||
+                null
+              "
+              aria-describedby="paiement-montant-aide"
+            />
+            @if (enErreur(paiement.controls.montant)) {
+              <p class="erreur-champ" id="paiement-montant-aide">
+                Montant positif, deux décimales au plus.
+              </p>
+            } @else if (
+              paiement.controls.montant.touched && depasse(paiement.controls.montant, f)
+            ) {
+              <p class="erreur-champ" id="paiement-montant-aide">
+                Le paiement ne dépasse pas le reste dû de {{ euros(f.resteDu) }}.
+              </p>
+            } @else {
+              <p class="mention" id="paiement-montant-aide">
+                Reste dû : {{ euros(f.resteDu) }}. Un paiement partiel est possible.
+              </p>
+            }
+          </div>
+          <div class="champ champ-tiers">
+            <label for="paiement-mode">Mode de paiement</label>
+            <select id="paiement-mode" formControlName="mode">
+              @for (mode of modes; track mode) {
+                <option [value]="mode">{{ libellesModes[mode] }}</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="actions actions-formulaire">
+          <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+            {{ enCours() ? 'Enregistrement…' : 'Enregistrer le paiement' }}
+          </button>
+          <button type="button" class="bouton" (click)="fermer()">Annuler</button>
+        </div>
+      </form>
+    }
+
+    @if (saisieOuverte() === 'avoir') {
+      <form
+        id="formulaire-avoir"
+        class="sous-formulaire"
+        [formGroup]="avoir"
+        (ngSubmit)="crediter(f)"
+        novalidate
+        aria-labelledby="titre-avoir"
+      >
+        <h3 id="titre-avoir">Avoir</h3>
+        <p class="conseil">
+          L’avoir corrige la facture sans la modifier. Il reçoit son propre numéro et ne dépasse pas
+          le reste dû.
+        </p>
+        <div class="grille-champs">
+          <div class="champ champ-tiers">
+            <label for="avoir-montant">Montant en euros</label>
+            <input
+              id="avoir-montant"
+              type="text"
+              inputmode="decimal"
+              formControlName="montant"
+              autocomplete="off"
+              required
+              [attr.aria-invalid]="
+                enErreur(avoir.controls.montant) ||
+                (avoir.controls.montant.touched && depasse(avoir.controls.montant, f)) ||
+                null
+              "
+              aria-describedby="avoir-montant-aide"
+            />
+            @if (enErreur(avoir.controls.montant)) {
+              <p class="erreur-champ" id="avoir-montant-aide">
+                Montant positif, deux décimales au plus.
+              </p>
+            } @else if (avoir.controls.montant.touched && depasse(avoir.controls.montant, f)) {
+              <p class="erreur-champ" id="avoir-montant-aide">
+                L’avoir ne dépasse pas le reste dû de {{ euros(f.resteDu) }}.
+              </p>
+            } @else {
+              <p class="mention" id="avoir-montant-aide">Au plus {{ euros(f.resteDu) }}.</p>
+            }
+          </div>
+          <div class="champ champ-deux-tiers">
+            <label for="avoir-motif">Motif</label>
+            <input
+              id="avoir-motif"
+              type="text"
+              formControlName="motif"
+              maxlength="300"
+              autocomplete="off"
+              placeholder="Par exemple : acte facturé par erreur"
+              required
+              [attr.aria-invalid]="enErreur(avoir.controls.motif) || null"
+              [attr.aria-describedby]="enErreur(avoir.controls.motif) ? 'avoir-motif-erreur' : null"
+            />
+            @if (enErreur(avoir.controls.motif)) {
+              <p class="erreur-champ" id="avoir-motif-erreur">
+                Indiquez un motif de 3 à 300 caractères.
+              </p>
+            }
+          </div>
+        </div>
+        <div class="actions actions-formulaire">
+          <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+            {{ enCours() ? 'Émission…' : 'Émettre l’avoir' }}
+          </button>
+          <button type="button" class="bouton" (click)="fermer()">Annuler</button>
+        </div>
+      </form>
+    }
+  </section>
+
+  <section class="carte" aria-labelledby="titre-lignes">
+    <div class="entete-carte">
+      <h2 id="titre-lignes">Actes facturés</h2>
+      <p class="conseil">
+        Tarifs figés le jour de l’acte. Un changement de tarif ne les modifie pas.
+      </p>
+    </div>
+    <div class="tableau-defilant" tabindex="0" role="region" aria-labelledby="titre-lignes">
+      <table class="tableau tableau-cartes">
+        <caption class="visuellement-cache">
+          Actes de la facture
+          {{
+            f.numero
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Acte</th>
+            <th scope="col">Dent</th>
+            <th scope="col" class="colonne-montant">Montant</th>
+            <th scope="col" class="colonne-montant">Base</th>
+            <th scope="col" class="colonne-montant">Prise en charge</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ligne of f.lignes; track $index) {
+            <tr>
+              <td>
+                <span class="cellule-principale">{{ ligne.code }}</span>
+                <span class="cellule-secondaire">{{ ligne.libelle }}</span>
+              </td>
+              <td data-libelle="Dent">{{ ligne.numeroDent ?? '–' }}</td>
+              <td data-libelle="Montant" class="colonne-montant">{{ euros(ligne.montant) }}</td>
+              <td data-libelle="Base" class="colonne-montant">
+                {{ euros(ligne.baseRemboursement) }}
+              </td>
+              <td data-libelle="Prise en charge" class="colonne-montant">
+                {{ euros(ligne.partPriseEnCharge) }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="carte" aria-labelledby="titre-mouvements">
+    <h2 id="titre-mouvements">Paiements et avoirs</h2>
+    @if (f.paiements.length === 0 && f.avoirs.length === 0) {
+      <p class="etat-vide-court">Aucun paiement ni avoir pour le moment.</p>
+    } @else {
+      <ul class="liste-dossier">
+        @for (p of f.paiements; track p.id) {
+          <li class="entree">
+            <div class="entree-corps">
+              <p class="entree-titre">
+                <span class="cellule-principale">Paiement de {{ euros(p.montant) }}</span>
+                <span class="etiquette etiquette-succes">{{ libellesModes[p.mode] }}</span>
+              </p>
+              <p class="cellule-secondaire">
+                Reçu le {{ dateHeure(p.recuLe) }} par {{ p.auteurNom }}
+              </p>
+            </div>
+          </li>
+        }
+        @for (a of f.avoirs; track a.id) {
+          <li class="entree">
+            <div class="entree-corps">
+              <p class="entree-titre">
+                <span class="cellule-principale"
+                  >Avoir {{ a.numero }} de {{ euros(a.montant) }}</span
+                >
+              </p>
+              <p class="cellule-secondaire">
+                {{ a.motif }}. Émis le {{ dateHeure(a.emisLe) }} par {{ a.auteurNom }}
+              </p>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

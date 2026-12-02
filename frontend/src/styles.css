@@ -553,12 +553,6 @@ main > :not(router-outlet) {
   text-decoration: underline;
 }
 
-.tuile-a-venir {
-  background: transparent;
-  border-style: dashed;
-  box-shadow: none;
-}
-
 /* Formulaires */
 
 .champ {
@@ -2735,4 +2729,59 @@ kbd {
     padding-right: 0;
     border-right: 0;
   }
+}
+
+/* Facturation */
+
+.colonne-montant {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@container (width < 36rem) {
+  .tableau-cartes td.colonne-montant {
+    text-align: left;
+  }
+}
+
+.totaux-facture {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.totaux-facture div {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 0.5rem;
+}
+
+.totaux-facture dt {
+  color: var(--couleur-discret);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.totaux-facture dd {
+  margin: 0.125rem 0 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.totaux-facture .total-reste-du {
+  border-color: var(--couleur-primaire);
+  background: var(--couleur-primaire-pale);
+}
+
+.totaux-facture .total-reste-du dd {
+  color: var(--couleur-primaire-texte);
+}
+
+.mention-facture {
+  margin: 0.75rem 0 0;
+  color: var(--couleur-discret);
+  font-size: 0.8125rem;
 }

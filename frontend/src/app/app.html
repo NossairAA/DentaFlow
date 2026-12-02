@@ -70,6 +70,15 @@
                 Agenda
               </a>
             }
+            @if (moi.role === 'DENTISTE' || moi.role === 'SECRETAIRE') {
+              <a routerLink="/facturation" routerLinkActive="actif" ariaCurrentWhenActive="page">
+                <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M6 3.5h12v17l-2.5-1.5-2 1.5-1.5-1.5-1.5 1.5-2-1.5L6 20.5v-17Z" />
+                  <path d="M9 8h6M9 11.5h6M9 15h3.5" />
+                </svg>
+                Facturation
+              </a>
+            }
             <a routerLink="/catalogue" routerLinkActive="actif" ariaCurrentWhenActive="page">
               <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M5 4.5h11.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2V4.5Z" />
