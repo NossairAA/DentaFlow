@@ -6,7 +6,11 @@ import { FacturePage } from './facture';
 import { Factures } from './factures';
 import { FacturesPatient } from './factures-patient';
 import { Facture, ResumeFacture, montantPourSaisie, montantSaisi } from './facturation.service';
-import { LienFactureRendezVous } from './lien-facture-rendez-vous';
+import {
+  DELAI_RECHERCHE_FACTURE,
+  LienFactureRendezVous,
+  TENTATIVES_RECHERCHE_FACTURE,
+} from './lien-facture-rendez-vous';
 
 async function stabiliser(fixture: ComponentFixture<unknown>): Promise<void> {
   await fixture.whenStable();
@@ -77,6 +81,12 @@ const PAYEE_EN_PARTIE: Facture = {
   ],
 };
 
+/** Laisse passer le délai entre deux recherches de facture, nul dans les tests. */
+async function attendreRecherche(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
 function saisir(element: HTMLElement, selecteur: string, valeur: string): void {
   const champ = element.querySelector<HTMLInputElement | HTMLSelectElement>(selecteur)!;
   champ.value = valeur;
@@ -95,7 +105,12 @@ describe('Facturation', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Factures, FacturePage, FacturesPatient, LienFactureRendezVous],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: DELAI_RECHERCHE_FACTURE, useValue: 0 },
+      ],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
@@ -275,16 +290,43 @@ describe('Facturation', () => {
       expect(element.textContent).toContain('Soldée');
     });
 
-    it('indique qu’aucune facture n’est émise pour le rendez-vous', async () => {
+    it('conclut à l’absence de facture après plusieurs recherches', async () => {
       const fixture = TestBed.createComponent(LienFactureRendezVous);
       fixture.componentRef.setInput('rendezVousId', 'r1');
       fixture.detectChanges();
-      await fixture.whenStable();
-      http
-        .expectOne('/api/v1/rendez-vous/r1/facture')
-        .flush(null, { status: 204, statusText: 'No Content' });
+      const element = fixture.nativeElement as HTMLElement;
+      for (let tentative = 1; tentative <= TENTATIVES_RECHERCHE_FACTURE; tentative++) {
+        await attendreRecherche();
+        http
+          .expectOne('/api/v1/rendez-vous/r1/facture')
+          .flush(null, { status: 204, statusText: 'No Content' });
+        await stabiliser(fixture);
+        if (tentative < TENTATIVES_RECHERCHE_FACTURE) {
+          expect(element.textContent).toContain('Recherche de la facture');
+        }
+      }
+      expect(element.textContent).toContain('Pas de facture : aucun acte enregistré');
+      await attendreRecherche();
+      http.expectNone('/api/v1/rendez-vous/r1/facture');
+    });
+
+    it('affiche la facture émise peu après la fin du rendez-vous', async () => {
+      const fixture = TestBed.createComponent(LienFactureRendezVous);
+      fixture.componentRef.setInput('rendezVousId', 'r1');
+      fixture.detectChanges();
+      for (const reponse of [null, null]) {
+        await attendreRecherche();
+        http
+          .expectOne('/api/v1/rendez-vous/r1/facture')
+          .flush(reponse, { status: 204, statusText: 'No Content' });
+        await stabiliser(fixture);
+      }
+      const element = fixture.nativeElement as HTMLElement;
+      expect(element.textContent).not.toContain('Pas de facture');
+      await attendreRecherche();
+      http.expectOne('/api/v1/rendez-vous/r1/facture').flush(RESUME);
       await stabiliser(fixture);
-      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Pas de facture');
+      expect(element.textContent).toContain('Facture F-2026-000042');
     });
 
     it('relie le rendez-vous terminé à sa facture', async () => {
