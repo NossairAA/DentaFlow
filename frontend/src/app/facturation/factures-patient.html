@@ -1,0 +1,38 @@
+<section class="carte" aria-labelledby="titre-factures-patient">
+  <div class="entete-carte">
+    <h2 id="titre-factures-patient">Factures</h2>
+  </div>
+  @let liste = factures();
+  @if (liste === undefined) {
+    <p class="etat-vide-court" role="status">Chargement des factures…</p>
+  } @else if (liste === null) {
+    <p class="etat-vide-court">Factures indisponibles.</p>
+  } @else if (liste.length === 0) {
+    <p class="etat-vide-court">Aucune facture. Elles sont émises à la fin des soins avec actes.</p>
+  } @else {
+    <ul class="liste-dossier">
+      @for (facture of liste; track facture.id) {
+        <li class="entree">
+          <div class="entree-corps">
+            <p class="entree-titre">
+              <a class="cellule-principale" [routerLink]="['/facturation', facture.id]">{{
+                facture.numero
+              }}</a>
+              <span
+                class="etiquette"
+                [class.etiquette-succes]="facture.etat === 'SOLDEE'"
+                [class.etiquette-avertissement]="facture.etat === 'PARTIELLEMENT_PAYEE'"
+                [class.etiquette-neutre]="facture.etat === 'EMISE'"
+                >{{ libellesEtats[facture.etat] }}</span
+              >
+            </p>
+            <p class="cellule-secondaire">
+              Soin du {{ dateCourte(facture.dateSoin) }} · total {{ euros(facture.montantTotal) }} ·
+              reste dû {{ euros(facture.resteDu) }}
+            </p>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

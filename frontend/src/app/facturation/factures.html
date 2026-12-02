@@ -1,0 +1,168 @@
+<div class="entete-page">
+  <h2 id="titre-factures">Facturation</h2>
+  <p>
+    Une facture est émise à la fin d’un rendez-vous avec actes, au tarif figé le jour de l’acte.
+    Elle ne se modifie jamais : une erreur se corrige par un avoir. Données fictives uniquement.
+  </p>
+</div>
+
+<section class="carte carte-tableau" aria-labelledby="titre-factures">
+  <form
+    class="barre-recherche"
+    [formGroup]="recherche"
+    (ngSubmit)="charger(0)"
+    role="search"
+    novalidate
+  >
+    <div class="champ-recherche">
+      <label for="recherche-facture" class="visuellement-cache">Patient ou numéro de facture</label>
+      <svg class="icone icone-recherche" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m20 20-4.4-4.4" />
+      </svg>
+      <input
+        id="recherche-facture"
+        type="search"
+        formControlName="texte"
+        autocomplete="off"
+        spellcheck="false"
+        maxlength="100"
+        enterkeyhint="search"
+        placeholder="Patient ou numéro"
+        aria-describedby="etat-factures"
+      />
+      @if (recherche.controls.texte.value) {
+        <button
+          type="button"
+          class="bouton-effacer"
+          aria-label="Effacer la recherche"
+          (click)="effacerRecherche()"
+        >
+          <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+      }
+    </div>
+    <div class="champ-case">
+      <input id="factures-a-regler" type="checkbox" formControlName="aRegler" />
+      <label for="factures-a-regler">Seulement les factures à régler</label>
+    </div>
+  </form>
+
+  <p id="etat-factures" class="etat-recherche" role="status">
+    @if (chargement()) {
+      Recherche en cours…
+    } @else if (page(); as resultat) {
+      @if (resultat.total === 0) {
+        Aucune facture ne correspond.
+      } @else {
+        {{ resultat.total }} facture{{ resultat.total > 1 ? 's' : '' }}
+      }
+    }
+  </p>
+
+  @if (erreur(); as texte) {
+    <p class="message message-erreur" role="alert">{{ texte }}</p>
+  }
+
+  @if (page(); as resultat) {
+    @if (resultat.total === 0) {
+      <div class="etat-vide">
+        <p>
+          @if (recherche.controls.aRegler.value) {
+            Aucun reste dû. Décochez le filtre pour voir les factures soldées.
+          } @else {
+            Les factures apparaissent ici à la fin des rendez-vous avec actes.
+          }
+        </p>
+      </div>
+    } @else {
+      <div
+        class="tableau-defilant"
+        tabindex="0"
+        role="region"
+        aria-labelledby="titre-factures"
+        [attr.aria-busy]="chargement()"
+      >
+        <table class="tableau tableau-cartes" [class.tableau-attente]="chargement()">
+          <caption class="visuellement-cache">
+            Factures, de la plus récente à la plus ancienne
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Facture</th>
+              <th scope="col">Patient</th>
+              <th scope="col">Soin</th>
+              <th scope="col" class="colonne-montant">Total</th>
+              <th scope="col" class="colonne-montant">Part patient</th>
+              <th scope="col" class="colonne-montant">Reste dû</th>
+              <th scope="col">État</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (facture of resultat.elements; track facture.id) {
+              <tr class="ligne-cliquable">
+                <td>
+                  <a
+                    class="lien-ligne cellule-principale"
+                    [routerLink]="['/facturation', facture.id]"
+                    >{{ facture.numero }}</a
+                  >
+                </td>
+                <td data-libelle="Patient">
+                  <span class="nom-famille">{{ facture.patientNom }}</span>
+                  {{ facture.patientPrenom }}
+                </td>
+                <td data-libelle="Soin" class="sans-retour">
+                  {{ dateCourte(facture.dateSoin) }}
+                  <span class="cellule-secondaire">{{ facture.praticienNom }}</span>
+                </td>
+                <td data-libelle="Total" class="colonne-montant">
+                  {{ euros(facture.montantTotal) }}
+                </td>
+                <td data-libelle="Part patient" class="colonne-montant">
+                  {{ euros(facture.partPatient) }}
+                </td>
+                <td data-libelle="Reste dû" class="colonne-montant">
+                  <span class="cellule-principale">{{ euros(facture.resteDu) }}</span>
+                </td>
+                <td data-libelle="État">
+                  <span
+                    class="etiquette"
+                    [class.etiquette-succes]="facture.etat === 'SOLDEE'"
+                    [class.etiquette-avertissement]="facture.etat === 'PARTIELLEMENT_PAYEE'"
+                    [class.etiquette-neutre]="facture.etat === 'EMISE'"
+                    >{{ libellesEtats[facture.etat] }}</span
+                  >
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (pages() > 1) {
+        <nav class="pagination" aria-label="Pages de factures">
+          <button
+            type="button"
+            class="bouton"
+            [disabled]="numeroPage() === 0 || chargement()"
+            (click)="charger(numeroPage() - 1)"
+          >
+            <span aria-hidden="true">‹</span> Précédente
+          </button>
+          <span>Page {{ numeroPage() + 1 }} sur {{ pages() }}</span>
+          <button
+            type="button"
+            class="bouton"
+            [disabled]="numeroPage() + 1 >= pages() || chargement()"
+            (click)="charger(numeroPage() + 1)"
+          >
+            Suivante <span aria-hidden="true">›</span>
+          </button>
+        </nav>
+      }
+    }
+  }
+</section>

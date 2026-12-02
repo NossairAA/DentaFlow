@@ -85,11 +85,17 @@
           <a class="tuile-lien" routerLink="/catalogue">Consulter le catalogue</a>
         }
       </li>
-      @for (module of modulesAVenir; track module.titre) {
-        <li class="tuile tuile-a-venir">
-          <span class="etiquette etiquette-neutre">Prochaine version</span>
-          <h3>{{ module.titre }}</h3>
-          <p>{{ module.description }}</p>
+      @if (moi.role === 'DENTISTE' || moi.role === 'SECRETAIRE') {
+        <li class="tuile">
+          <span class="tuile-icone" aria-hidden="true">
+            <svg class="icone" viewBox="0 0 24 24" focusable="false">
+              <path d="M6 3.5h12v17l-2.5-1.5-2 1.5-1.5-1.5-1.5 1.5-2-1.5L6 20.5v-17Z" />
+              <path d="M9 8h6M9 11.5h6M9 15h3.5" />
+            </svg>
+          </span>
+          <h3>Facturation</h3>
+          <p>Factures des actes réalisés, paiements partiels et avoirs, reste dû par patient.</p>
+          <a class="tuile-lien" routerLink="/facturation">Ouvrir les factures</a>
         </li>
       }
     </ul>

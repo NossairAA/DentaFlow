@@ -24,6 +24,7 @@ import {
   jourDuCabinet,
 } from '../agenda/agenda.service';
 import { champEnErreur, dateDuJour, focaliserPremierChampInvalide } from '../commun/formulaires';
+import { FacturesPatient } from '../facturation/factures-patient';
 import { SessionService, messageErreur } from '../identite/session';
 import { ChampsIdentite, formulaireIdentite, saisieIdentite } from './champs-identite';
 import {
@@ -61,7 +62,7 @@ type FormulaireMedical = 'allergie' | 'antecedent' | 'consentement';
  */
 @Component({
   selector: 'app-fiche-patient',
-  imports: [ReactiveFormsModule, RouterLink, NgTemplateOutlet, ChampsIdentite],
+  imports: [ReactiveFormsModule, RouterLink, NgTemplateOutlet, ChampsIdentite, FacturesPatient],
   templateUrl: './fiche-patient.html',
 })
 export class FichePatientPage implements OnInit {
@@ -121,6 +122,10 @@ export class FichePatientPage implements OnInit {
     () => this.role() === 'DENTISTE' || this.role() === 'ASSISTANT',
   );
   protected readonly archive = computed(() => this.fiche()?.statut === 'ARCHIVE');
+  /** Le dentiste et le secrétariat consultent les factures, l'assistant n'y a pas accès. */
+  protected readonly lectureFactures = computed(
+    () => this.role() === 'DENTISTE' || this.role() === 'SECRETAIRE',
+  );
   protected readonly ecritureMedicale = computed(
     () => this.role() === 'DENTISTE' && !this.archive(),
   );

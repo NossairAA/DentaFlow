@@ -251,6 +251,10 @@
     }
   </section>
 
+  @if (lectureFactures()) {
+    <app-factures-patient [patientId]="patient.id" />
+  }
+
   <ng-template #ligneRendezVous let-rdv>
     <li class="entree" [class.entree-retiree]="rdv.statut === 'ANNULE' || rdv.statut === 'ABSENT'">
       <div class="entree-corps">

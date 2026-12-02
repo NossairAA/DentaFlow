@@ -69,6 +69,7 @@ import {
 } from './disponibilites';
 import { Apercu, ColonneGrille, CreneauGrille, GrilleAgenda } from './grille-agenda';
 import { MiniCalendrier } from './mini-calendrier';
+import { LienFactureRendezVous } from '../facturation/lien-facture-rendez-vous';
 
 const JOUR_ISO = /^\d{4}-\d{2}-\d{2}$/;
 const DELAI_RECHERCHE_MS = 300;
@@ -103,7 +104,7 @@ const CHAMPS_SAISIE = new Set(['INPUT', 'SELECT', 'TEXTAREA']);
  */
 @Component({
   selector: 'app-agenda',
-  imports: [ReactiveFormsModule, RouterLink, GrilleAgenda, MiniCalendrier],
+  imports: [ReactiveFormsModule, RouterLink, GrilleAgenda, MiniCalendrier, LienFactureRendezVous],
   templateUrl: './agenda.html',
   host: {
     '(document:keydown)': 'raccourci($event)',
@@ -168,6 +169,10 @@ export class Agenda implements OnInit {
     () => this.role() === 'DENTISTE' || this.role() === 'ASSISTANT',
   );
   protected readonly peutTerminer = computed(() => this.role() === 'DENTISTE');
+  /** Le dentiste et le secrétariat voient la facture d'un rendez-vous terminé. */
+  protected readonly lectureFactures = computed(
+    () => this.role() === 'DENTISTE' || this.role() === 'SECRETAIRE',
+  );
 
   protected readonly praticiensActifs = computed(() => this.praticiens().filter((p) => p.actif));
   protected readonly fauteuilsActifs = computed(() => this.fauteuils().filter((f) => f.actif));

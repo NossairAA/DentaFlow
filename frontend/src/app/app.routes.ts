@@ -7,7 +7,6 @@ import { Catalogue } from './catalogue/catalogue';
 import { Connexion } from './identite/connexion';
 import { exigeAnonyme, exigeRole, exigeSession } from './identite/gardes';
 import { MotDePasse } from './identite/mot-de-passe';
-import { FichePatientPage } from './patients/fiche-patient';
 import { ListePatients } from './patients/liste-patients';
 import { Securite } from './identite/securite';
 
@@ -42,7 +41,9 @@ export const routes: Routes = [
   },
   {
     path: 'patients/:id',
-    component: FichePatientPage,
+    // Chargée à la demande, avec ses sections de rendez-vous et de factures.
+    loadComponent: () =>
+      import('./patients/fiche-patient').then((module) => module.FichePatientPage),
     canActivate: [exigeSession, exigeRole('DENTISTE', 'ASSISTANT', 'SECRETAIRE')],
     title: 'Dossier patient | DentaFlow',
   },
@@ -60,6 +61,19 @@ export const routes: Routes = [
     loadComponent: () => import('./agenda/agenda').then((module) => module.Agenda),
     canActivate: [exigeSession, exigeRole('DENTISTE', 'ASSISTANT', 'SECRETAIRE')],
     title: 'Agenda | DentaFlow',
+  },
+  {
+    path: 'facturation',
+    // Chargée à la demande : réservée au dentiste et au secrétariat.
+    loadComponent: () => import('./facturation/factures').then((module) => module.Factures),
+    canActivate: [exigeSession, exigeRole('DENTISTE', 'SECRETAIRE')],
+    title: 'Facturation | DentaFlow',
+  },
+  {
+    path: 'facturation/:id',
+    loadComponent: () => import('./facturation/facture').then((module) => module.FacturePage),
+    canActivate: [exigeSession, exigeRole('DENTISTE', 'SECRETAIRE')],
+    title: 'Facture | DentaFlow',
   },
   {
     path: 'catalogue',

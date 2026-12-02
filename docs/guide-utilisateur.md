@@ -35,12 +35,12 @@ Chaque compte a un seul rôle.
 
 | Rôle | Accès actuel |
 | --- | --- |
-| Dentiste | Patients : identité, archivage, lecture et saisie du dossier médical. Schéma dentaire : constats validés d'office, validation des constats de l'assistant, actes réalisés pendant ses rendez-vous. Agenda : prise, déplacement, annulation, début et fin d'un rendez-vous. Catalogue des actes en lecture. Mot de passe, double authentification obligatoire |
+| Dentiste | Patients : identité, archivage, lecture et saisie du dossier médical. Schéma dentaire : constats validés d'office, validation des constats de l'assistant, actes réalisés pendant ses rendez-vous. Agenda : prise, déplacement, annulation, début et fin d'un rendez-vous. Facturation : factures, paiements et avoirs. Catalogue des actes en lecture. Mot de passe, double authentification obligatoire |
 | Assistant dentaire | Patients : identité et lecture du dossier médical. Schéma dentaire : lecture et constats à faire valider par un dentiste. Agenda : prise, déplacement, annulation et début d'un rendez-vous. Catalogue des actes en lecture. Mot de passe, double authentification facultative |
-| Secrétaire | Patients : identité, coordonnées et archivage, sans aucune donnée médicale. Agenda : prise, déplacement, annulation, arrivée et absence. Catalogue des actes en lecture. Mot de passe, double authentification facultative |
+| Secrétaire | Patients : identité, coordonnées et archivage, sans aucune donnée médicale. Agenda : prise, déplacement, annulation, arrivée et absence. Facturation : factures, paiements et avoirs. Catalogue des actes en lecture. Mot de passe, double authentification facultative |
 | Administrateur | Gestion des comptes du cabinet, des praticiens et des fauteuils, du catalogue des actes, journal d'audit, mot de passe, double authentification obligatoire. Aucun accès aux patients, aux rendez-vous ni aux données de santé |
 
-La facturation sera ajoutée dans une prochaine version.
+L'assistant n'a pas accès à la facturation.
 
 ## Se connecter
 
@@ -59,7 +59,7 @@ Pour quitter, choisissez « Se déconnecter » sous votre nom, dans la barre lat
 
 ## Accueil
 
-L'accueil vous salue par votre nom et rappelle votre rôle. Il présente les modules sous forme de tuiles. Le dentiste, l'assistant et la secrétaire y trouvent un accès direct aux dossiers patients, à l'agenda et au catalogue des actes. L'administrateur y trouve un accès direct à la gestion des comptes, aux praticiens et fauteuils, au catalogue des actes et au journal d'audit. Le module prévu mais pas encore livré (facturation) porte la mention « Prochaine version » et n'est pas cliquable.
+L'accueil vous salue par votre nom et rappelle votre rôle. Il présente les modules sous forme de tuiles. Le dentiste, l'assistant et la secrétaire y trouvent un accès direct aux dossiers patients, à l'agenda et au catalogue des actes. Le dentiste et la secrétaire y trouvent aussi la facturation. L'administrateur y trouve un accès direct à la gestion des comptes, aux praticiens et fauteuils, au catalogue des actes et au journal d'audit.
 
 ## Dossiers patients
 
@@ -140,6 +140,7 @@ Cliquez sur un rendez-vous : le panneau présente le patient, l'horaire, le prat
 | Arrivé | « Commencer le soin » | Dentiste, assistant |
 | En cours | « Schéma dentaire et actes de la séance », pour enregistrer les actes avant de terminer | Dentiste, assistant |
 | En cours | « Terminer le rendez-vous » | Dentiste |
+| Terminé | Lien vers la facture, avec son état et son reste dû | Dentiste, secrétaire |
 
 Un rendez-vous annulé ou manqué libère son créneau et quitte la grille. Il reste consultable sous la grille, avec « Afficher les rendez-vous annulés ou manqués ». Aucun rendez-vous n'est supprimé. Si un collègue a modifié le rendez-vous entre-temps, l'action est refusée avec le message « La donnée a été modifiée entre-temps » : la journée se recharge après chaque action réussie.
 
@@ -182,9 +183,41 @@ Enregistrer un acte ne change pas l'état de la dent : saisissez un constat pour
 
 ### Annuler un acte (dentiste)
 
-Un acte n'est jamais modifié ni supprimé. Tant que le rendez-vous est en cours, son auteur choisit « Annuler » sur la ligne de l'acte et indique un motif. L'acte reste visible avec la mention « Annulé », suivi d'une ligne « Annulation » qui porte le motif. Un acte annulé ne sera pas facturé. Une fois le rendez-vous terminé, l'annulation n'est plus possible.
+Un acte n'est jamais modifié ni supprimé. Tant que le rendez-vous est en cours, son auteur choisit « Annuler » sur la ligne de l'acte et indique un motif. L'acte reste visible avec la mention « Annulé », suivi d'une ligne « Annulation » qui porte le motif. Un acte annulé ne sera pas facturé. Une fois le rendez-vous terminé, l'annulation n'est plus possible : une erreur se corrige alors par un avoir sur la facture.
 
 Un dossier archivé affiche le schéma en lecture seule.
+
+## Facturation (dentiste et secrétaire)
+
+Choisissez « Facturation » dans le menu. Toutes les factures sont fictives. Chaque consultation, paiement ou avoir est inscrit au journal d'audit, avec votre nom et votre rôle.
+
+### Émission d'une facture
+
+Une facture est émise automatiquement quand le dentiste termine un rendez-vous au cours duquel des actes ont été enregistrés. Sans acte, aucune facture n'est émise. La facture reprend chaque acte au tarif figé le jour de l'acte, ainsi que le nom du patient, le praticien et la date du soin. Elle reçoit un numéro de la forme F-2026-000001, sans trou dans la numérotation.
+
+Une facture n'est jamais modifiée ni supprimée. Une erreur se corrige par un avoir.
+
+### Prise en charge et reste dû
+
+La prise en charge est fictive : un taux unique de 60 % est appliqué à la base de remboursement de chaque acte. Il est recopié dans la facture et ne change plus. La part patient est le total des actes moins cette prise en charge. Le reste dû est la part patient moins les paiements et les avoirs.
+
+| État | Signification |
+| --- | --- |
+| À régler | Aucun paiement reçu, un reste dû |
+| Partiellement payée | Au moins un paiement reçu, un reste dû |
+| Soldée | Reste dû nul |
+
+### Trouver une facture
+
+La liste présente les factures de la plus récente à la plus ancienne. Elle ne montre d'abord que les factures à régler : décochez « Seulement les factures à régler » pour tout voir. La recherche porte sur le nom ou le prénom du patient, sans tenir compte des accents, ou sur le numéro de facture. Les factures d'un patient apparaissent aussi sur sa fiche, même si son dossier est archivé, et le panneau d'un rendez-vous terminé de l'agenda mène à sa facture.
+
+### Enregistrer un paiement
+
+Sur la facture, choisissez « Enregistrer un paiement ». Le montant proposé est le reste dû : vous pouvez le réduire pour un paiement partiel. Choisissez le mode : carte bancaire, espèces, chèque ou virement. Un paiement ne dépasse jamais le reste dû. Si la connexion échoue pendant l'envoi, renvoyez simplement le formulaire : le paiement n'est jamais enregistré deux fois.
+
+### Émettre un avoir
+
+Choisissez « Émettre un avoir », indiquez le montant et le motif. L'avoir reçoit son propre numéro, de la forme A-2026-000001, et réduit le reste dû sans le dépasser. Un avoir égal au reste dû solde la facture. Le remboursement d'un montant déjà payé n'est pas proposé.
 
 ## Choisir et changer son mot de passe
 

@@ -104,6 +104,10 @@ describe('Patients', () => {
     await stabiliser(fixture);
     http.expectOne(`/api/v1/agenda/patients/${ID}/rendez-vous`).flush([]);
     await stabiliser(fixture);
+    if (role === 'DENTISTE' || role === 'SECRETAIRE') {
+      http.expectOne(`/api/v1/patients/${ID}/factures`).flush([]);
+      await stabiliser(fixture);
+    }
     return { fixture, element: fixture.nativeElement as HTMLElement };
   }
 
@@ -291,8 +295,21 @@ describe('Patients', () => {
     await stabiliser(fixture);
     http.expectOne(`/api/v1/agenda/patients/${ID}/rendez-vous`).flush([]);
     await stabiliser(fixture);
+    // Les factures restent consultables sur un dossier archivé.
+    http.expectOne(`/api/v1/patients/${ID}/factures`).flush([
+      {
+        id: 'f1',
+        numero: 'F-2026-000007',
+        dateSoin: '2026-11-20',
+        montantTotal: 30,
+        resteDu: 0,
+        etat: 'SOLDEE',
+      },
+    ]);
+    await stabiliser(fixture);
     const element = fixture.nativeElement as HTMLElement;
 
+    expect(element.textContent).toContain('F-2026-000007');
     expect(element.textContent).toContain('lecture seule');
     expect(element.textContent).not.toContain('Modifier');
     expect(element.textContent).not.toContain('Archiver le dossier');
