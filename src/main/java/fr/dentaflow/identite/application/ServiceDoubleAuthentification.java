@@ -47,19 +47,31 @@ public class ServiceDoubleAuthentification {
 
     /**
      * Secret proposé à l'enrôlement, gardé dans la session jusqu'à sa confirmation. L'égalité porte
-     * sur le contenu du secret, et {@link #toString()} ne le révèle jamais.
+     * sur le contenu du secret, et {@link #toString()} ne le révèle jamais. Classe finale plutôt que
+     * record : le secret est un tableau, copié à l'entrée et à la sortie.
      */
-    public record Proposition(byte[] secret, String secretBase32, String uri) {
+    public static final class Proposition {
+
+        private final byte[] secret;
+        private final String secretBase32;
+        private final String uri;
 
         public Proposition(byte[] secret, String secretBase32, String uri) {
             this.secret = secret.clone();
-            this.secretBase32 = secretBase32;
-            this.uri = uri;
+            this.secretBase32 = Objects.requireNonNull(secretBase32);
+            this.uri = Objects.requireNonNull(uri);
         }
 
-        @Override
         public byte[] secret() {
             return secret.clone();
+        }
+
+        public String secretBase32() {
+            return secretBase32;
+        }
+
+        public String uri() {
+            return uri;
         }
 
         @Override
