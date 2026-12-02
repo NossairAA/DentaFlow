@@ -1,9 +1,11 @@
 package fr.dentaflow.agenda.domaine;
 
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
@@ -24,6 +26,13 @@ public interface RendezVousRepository extends Repository<RendezVous, UUID> {
     List<RendezVous> commencantEntre(Instant debut, Instant fin);
 
     List<RendezVous> findByPatientIdOrderByDebutDesc(UUID patientId);
+
+    Optional<RendezVous> findFirstByPatientIdAndStatutOrderByDebutDesc(UUID patientId, StatutRendezVous statut);
+
+    /** Lecture avec verrou partagé ({@code FOR SHARE} sur PostgreSQL) jusqu'à la fin de la transaction. */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select r from RendezVous r where r.id = :id")
+    Optional<RendezVous> verrouillerEnLecture(UUID id);
 
     boolean existsByPraticienIdAndStatutAndDebutAfter(UUID praticienId, StatutRendezVous statut, Instant apres);
 

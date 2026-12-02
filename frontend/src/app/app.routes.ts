@@ -47,6 +47,14 @@ export const routes: Routes = [
     title: 'Dossier patient | DentaFlow',
   },
   {
+    path: 'patients/:id/schema-dentaire',
+    // Chargée à la demande : réservée au dentiste et à l'assistant.
+    loadComponent: () =>
+      import('./odontogramme/schema-dentaire').then((module) => module.SchemaDentairePage),
+    canActivate: [exigeSession, exigeRole('DENTISTE', 'ASSISTANT')],
+    title: 'Schéma dentaire | DentaFlow',
+  },
+  {
     path: 'agenda',
     // Page la plus lourde : chargée à la demande, hors du bundle initial.
     loadComponent: () => import('./agenda/agenda').then((module) => module.Agenda),

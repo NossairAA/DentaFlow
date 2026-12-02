@@ -305,6 +305,13 @@
               <p>
                 <a [routerLink]="['/patients', patient.id]">Ouvrir le dossier du patient</a>
               </p>
+              @if (rdv.statut === 'EN_COURS' && peutCommencer()) {
+                <p>
+                  <a [routerLink]="['/patients', patient.id, 'schema-dentaire']"
+                    >Schéma dentaire et actes de la séance</a
+                  >
+                </p>
+              }
             }
 
             @if (confirmationAnnulation()) {

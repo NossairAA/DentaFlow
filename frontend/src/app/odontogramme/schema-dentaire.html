@@ -1,0 +1,511 @@
+<a class="lien-retour" [routerLink]="['/patients', id()]">
+  <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="m14.5 6-6 6 6 6" />
+  </svg>
+  Retour au dossier
+</a>
+
+<div aria-live="polite">
+  @if (message(); as texte) {
+    <p class="message message-succes" role="status">{{ texte }}</p>
+  }
+</div>
+@if (erreur(); as texte) {
+  <p class="message message-erreur" role="alert">{{ texte }}</p>
+}
+
+<!-- Motif d'un rejet de constat ou d'une annulation d'acte, affiché sous l'entrée concernée. -->
+<ng-template #formulaireMotif>
+  <form
+    id="formulaire-motif"
+    class="sous-formulaire confirmation"
+    [formGroup]="motif"
+    (ngSubmit)="confirmerMotif()"
+    novalidate
+    aria-labelledby="titre-motif"
+  >
+    <h3 id="titre-motif">
+      {{ constatARejeter() ? 'Rejeter le constat' : 'Annuler l’acte' }}
+    </h3>
+    <p class="conseil">
+      {{
+        constatARejeter()
+          ? 'Le constat reste visible, avec le motif et votre nom. L’état de la dent ne change pas.'
+          : 'L’acte reste visible, neutralisé par un acte d’annulation. Il ne sera pas facturé.'
+      }}
+    </p>
+    <div class="champ">
+      <label for="motif">Motif</label>
+      <input
+        id="motif"
+        type="text"
+        formControlName="motif"
+        maxlength="300"
+        required
+        [attr.aria-invalid]="enErreur(motif.controls.motif) || null"
+        [attr.aria-describedby]="enErreur(motif.controls.motif) ? 'motif-erreur' : null"
+      />
+      @if (enErreur(motif.controls.motif)) {
+        <p class="erreur-champ" id="motif-erreur">Indiquez un motif de 3 à 300 caractères.</p>
+      }
+    </div>
+    <div class="actions">
+      <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+        Confirmer
+      </button>
+      <button type="button" class="bouton" (click)="fermerMotif()">Retour</button>
+    </div>
+  </form>
+</ng-template>
+
+@if (schema(); as donnees) {
+  <header class="entete-page">
+    <h2 id="titre-schema">Schéma dentaire</h2>
+    <p>
+      {{ donnees.patient.prenom }} {{ donnees.patient.nom }},
+      {{ naissanceEtAge(donnees.patient.dateNaissance) }}
+    </p>
+  </header>
+
+  @if (archive()) {
+    <p class="message message-info" role="note">
+      Dossier archivé : le schéma dentaire est en lecture seule.
+    </p>
+  }
+
+  @if (allergiesActives().length > 0) {
+    <div class="bandeau-allergies" role="note">
+      <svg class="icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 3.5 2.5 20h19L12 3.5Z" />
+        <path d="M12 10v4.5M12 17.2v.3" />
+      </svg>
+      <p><strong>Allergies :</strong> {{ resumeAllergies() }}</p>
+    </div>
+  }
+
+  <!-- Séance en cours et saisie des actes -->
+  <section class="carte" aria-labelledby="titre-seance">
+    <div class="entete-carte">
+      <h2 id="titre-seance">Actes de la séance</h2>
+    </div>
+    @if (seance(); as seanceActive) {
+      <p>
+        Rendez-vous en cours avec {{ seanceActive.nomPraticien }}, commencé à
+        {{ instantLisible(seanceActive.debut) }}.
+      </p>
+      @if (peutEnregistrerActes()) {
+        <form
+          id="formulaire-acte"
+          [formGroup]="acte"
+          (ngSubmit)="enregistrerActe()"
+          novalidate
+          aria-labelledby="titre-seance"
+        >
+          <div class="grille-champs">
+            <div class="champ">
+              <label for="acte-code">Acte du catalogue</label>
+              <select
+                id="acte-code"
+                formControlName="code"
+                required
+                [attr.aria-invalid]="enErreur(acte.controls.code) || null"
+                [attr.aria-describedby]="enErreur(acte.controls.code) ? 'acte-code-erreur' : null"
+              >
+                <option value="" disabled>Choisir un acte</option>
+                @for (choix of actesCatalogue(); track choix.id) {
+                  <option [value]="choix.code">
+                    {{ choix.code }} : {{ choix.libelle }} ({{
+                      euros(choix.tarifEnVigueur!.montant)
+                    }})
+                  </option>
+                }
+              </select>
+              @if (enErreur(acte.controls.code)) {
+                <p class="erreur-champ" id="acte-code-erreur">Choisissez un acte.</p>
+              }
+            </div>
+            @if (acteChoisi()?.porteSurDent) {
+              <div class="champ">
+                <label for="acte-dent">Dent (notation FDI)</label>
+                <input
+                  id="acte-dent"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="2"
+                  formControlName="numeroDent"
+                  required
+                  [attr.aria-invalid]="(acte.touched && acte.invalid) || null"
+                  [attr.aria-describedby]="
+                    acte.touched && acte.invalid ? 'acte-dent-erreur' : 'acte-dent-aide'
+                  "
+                />
+                @if (acte.touched && acte.hasError('dentObligatoire')) {
+                  <p class="erreur-champ" id="acte-dent-erreur">
+                    Cet acte porte sur une dent : indiquez son numéro ou choisissez-la sur le
+                    schéma.
+                  </p>
+                } @else if (acte.touched && acte.hasError('dentInvalide')) {
+                  <p class="erreur-champ" id="acte-dent-erreur">
+                    Numéro FDI attendu : 11 à 48, ou 51 à 85 pour une dent temporaire.
+                  </p>
+                } @else {
+                  <p class="conseil" id="acte-dent-aide">
+                    Un clic sur une dent du schéma la remplit.
+                  </p>
+                }
+              </div>
+            }
+          </div>
+          @if (acteChoisi()?.porteSurDent) {
+            <fieldset class="champ champ-faces" formGroupName="faces">
+              <legend class="libelle-champ">Faces concernées, facultatives</legend>
+              <div class="choix-faces">
+                @for (face of faces; track face) {
+                  <label class="champ-case">
+                    <input type="checkbox" [formControlName]="face" />
+                    <span
+                      ><abbr [title]="libellesFaces[face]">{{ face }}</abbr>
+                      <span class="visuellement-cache">{{ libellesFaces[face] }}</span></span
+                    >
+                  </label>
+                }
+              </div>
+            </fieldset>
+          }
+          @if (avertissementConsentement()) {
+            <p class="message message-info" role="note">
+              Acte invasif : aucun consentement en vigueur n’est enregistré dans le dossier de ce
+              patient.
+            </p>
+          }
+          <div class="actions">
+            <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+              Enregistrer l’acte
+            </button>
+          </div>
+        </form>
+      } @else if (!archive()) {
+        <p class="conseil">Seul le praticien du rendez-vous enregistre les actes.</p>
+      }
+    } @else {
+      <p class="conseil">
+        Les actes s’enregistrent pendant un rendez-vous commencé dans l’agenda, jusqu’à ce qu’il
+        soit terminé.
+      </p>
+    }
+  </section>
+
+  <!-- Odontogramme -->
+  <section class="carte" aria-labelledby="titre-odontogramme">
+    <div class="entete-carte entete-avec-actions">
+      <h2 id="titre-odontogramme">Odontogramme</h2>
+      <div class="segments-vue" role="group" aria-label="Denture">
+        <button
+          type="button"
+          class="segment-bouton"
+          [attr.aria-pressed]="denture() === 'PERMANENTE'"
+          (click)="choisirDenture('PERMANENTE')"
+        >
+          Permanente
+        </button>
+        <button
+          type="button"
+          class="segment-bouton"
+          [attr.aria-pressed]="denture() === 'TEMPORAIRE'"
+          (click)="choisirDenture('TEMPORAIRE')"
+        >
+          Temporaire
+        </button>
+      </div>
+    </div>
+    <p class="conseil">
+      Vue du praticien face au patient : la droite du patient est à gauche. Choisissez une dent pour
+      voir son historique ou saisir un constat.
+    </p>
+
+    <div class="odontogramme" [class.odontogramme-temporaire]="denture() === 'TEMPORAIRE'">
+      @for (arcade of [arcades().haut, arcades().bas]; track $index) {
+        <ol
+          class="arcade"
+          [attr.aria-label]="$index === 0 ? 'Arcade supérieure' : 'Arcade inférieure'"
+        >
+          @for (numero of arcade; track numero) {
+            <li>
+              <button
+                type="button"
+                class="dent"
+                [attr.data-etat]="etatDe(numero)"
+                [attr.aria-pressed]="dentSelectionnee() === numero"
+                [attr.aria-label]="libelleDent(numero)"
+                (click)="selectionner(numero)"
+              >
+                <span class="dent-numero" aria-hidden="true">{{ numero }}</span>
+                <span class="dent-etat" aria-hidden="true">{{
+                  etatDe(numero) ? abreviations[etatDe(numero)!] : ''
+                }}</span>
+              </button>
+            </li>
+          }
+        </ol>
+      }
+    </div>
+
+    <ul class="legende legende-etats" aria-label="Légende des états">
+      @for (etat of etatsPossibles; track etat) {
+        <li>
+          <span class="dent-temoin" [attr.data-etat]="etat" aria-hidden="true">{{
+            abreviations[etat]
+          }}</span>
+          {{ libellesEtats[etat] }}
+        </li>
+      }
+    </ul>
+
+    @if (dentSelectionnee(); as dent) {
+      <div class="detail-dent" role="region" aria-labelledby="titre-dent">
+        <div class="entete-avec-actions">
+          <h3 id="titre-dent" tabindex="-1">Dent {{ nomDent(dent) }}</h3>
+          <button type="button" class="bouton bouton-petit" (click)="fermerDent()">Fermer</button>
+        </div>
+        <p>
+          État actuel :
+          <strong>{{ etatDe(dent) ? libellesEtats[etatDe(dent)!] : 'non renseigné' }}</strong>
+        </p>
+
+        @if (peutSaisirConstat()) {
+          <form
+            id="formulaire-constat"
+            class="sous-formulaire"
+            [formGroup]="constat"
+            (ngSubmit)="saisirConstat()"
+            novalidate
+            aria-labelledby="titre-constat"
+          >
+            <h4 id="titre-constat">Nouveau constat</h4>
+            @if (!estDentiste()) {
+              <p class="conseil">
+                Votre constat sera pris en compte après validation par un dentiste.
+              </p>
+            }
+            <div class="grille-champs">
+              <div class="champ">
+                <label for="constat-etat">État constaté</label>
+                <select
+                  id="constat-etat"
+                  formControlName="etat"
+                  required
+                  [attr.aria-invalid]="enErreur(constat.controls.etat) || null"
+                  [attr.aria-describedby]="
+                    enErreur(constat.controls.etat) ? 'constat-etat-erreur' : null
+                  "
+                >
+                  <option value="" disabled>Choisir un état</option>
+                  @for (etat of etatsPossibles; track etat) {
+                    <option [value]="etat">{{ libellesEtats[etat] }}</option>
+                  }
+                </select>
+                @if (enErreur(constat.controls.etat)) {
+                  <p class="erreur-champ" id="constat-etat-erreur">Choisissez l’état constaté.</p>
+                }
+              </div>
+              <div class="champ">
+                <label for="constat-commentaire">Commentaire, facultatif</label>
+                <input
+                  id="constat-commentaire"
+                  type="text"
+                  formControlName="commentaire"
+                  maxlength="300"
+                />
+              </div>
+            </div>
+            <div class="actions">
+              <button type="submit" class="bouton bouton-principal" [disabled]="enCours()">
+                Enregistrer le constat
+              </button>
+            </div>
+          </form>
+        }
+
+        <h4>Historique de la dent</h4>
+        @if (constatsDeLaDent().length === 0 && actesDeLaDent().length === 0) {
+          <p class="etat-vide-court">Aucun constat ni acte pour cette dent.</p>
+        } @else {
+          <ul class="liste-dossier">
+            @for (entree of constatsDeLaDent(); track entree.id) {
+              <li class="entree" [class.entree-retiree]="entree.statut === 'REJETE'">
+                <div class="entree-corps">
+                  <p class="entree-titre">
+                    <span class="cellule-principale"
+                      >Constat : {{ libellesEtats[entree.etat] }}</span
+                    >
+                    <span class="etiquette etiquette-neutre">{{
+                      libellesStatuts[entree.statut]
+                    }}</span>
+                  </p>
+                  <p class="cellule-secondaire">
+                    Saisi par {{ entree.auteurNom }} le {{ instantLisible(entree.saisiLe) }}
+                  </p>
+                  @if (entree.commentaire) {
+                    <p>{{ entree.commentaire }}</p>
+                  }
+                  @if (entree.motifRejet) {
+                    <p class="cellule-secondaire">Motif du rejet : {{ entree.motifRejet }}</p>
+                  }
+                </div>
+              </li>
+            }
+            @for (entree of actesDeLaDent(); track entree.id) {
+              <li class="entree" [class.entree-retiree]="entree.annule">
+                <div class="entree-corps">
+                  <p class="entree-titre">
+                    <span class="cellule-principale"
+                      >{{ entree.nature === 'ANNULATION' ? 'Annulation' : 'Acte' }} :
+                      {{ entree.code }}</span
+                    >
+                    {{ entree.libelle }}
+                  </p>
+                  <p class="cellule-secondaire">
+                    Le {{ dateLisible(entree.dateActe) }} par {{ entree.auteurNom }}
+                  </p>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- Constats à valider -->
+  @if (constatsAValider().length > 0) {
+    <section class="carte" aria-labelledby="titre-a-valider">
+      <div class="entete-carte">
+        <h2 id="titre-a-valider">Constats à valider ({{ constatsAValider().length }})</h2>
+      </div>
+      <ul class="liste-dossier">
+        @for (entree of constatsAValider(); track entree.id) {
+          <li class="entree">
+            <div class="entree-corps">
+              <p class="entree-titre">
+                <span class="cellule-principale"
+                  >Dent {{ entree.numeroDent }} : {{ libellesEtats[entree.etat] }}</span
+                >
+              </p>
+              <p class="cellule-secondaire">
+                Saisi par {{ entree.auteurNom }} le {{ instantLisible(entree.saisiLe) }}
+              </p>
+              @if (entree.commentaire) {
+                <p>{{ entree.commentaire }}</p>
+              }
+            </div>
+            @if (peutTraiterConstat()) {
+              <div class="actions">
+                <button
+                  type="button"
+                  class="bouton bouton-petit bouton-principal"
+                  [disabled]="enCours()"
+                  (click)="validerConstat(entree)"
+                >
+                  Valider<span class="visuellement-cache">
+                    le constat de la dent {{ entree.numeroDent }}</span
+                  >
+                </button>
+                <button type="button" class="bouton bouton-petit" (click)="ouvrirRejet(entree)">
+                  Rejeter<span class="visuellement-cache">
+                    le constat de la dent {{ entree.numeroDent }}</span
+                  >
+                </button>
+              </div>
+              @if (constatARejeter() === entree.id) {
+                <ng-container [ngTemplateOutlet]="formulaireMotif" />
+              }
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <!-- Actes réalisés -->
+  <section class="carte" aria-labelledby="titre-actes">
+    <div class="entete-carte">
+      <h2 id="titre-actes">Actes réalisés</h2>
+    </div>
+    @if (donnees.actes.length === 0) {
+      <p class="etat-vide-court">Aucun acte enregistré.</p>
+    } @else {
+      <div class="tableau-defilant" tabindex="0" role="region" aria-labelledby="titre-actes">
+        <table class="tableau tableau-cartes">
+          <caption class="visuellement-cache">
+            Actes réalisés et annulations, du plus récent au plus ancien
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Acte</th>
+              <th scope="col">Dent</th>
+              <th scope="col">Montant</th>
+              <th scope="col">Auteur</th>
+              <th scope="col"><span class="visuellement-cache">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entree of donnees.actes; track entree.id) {
+              <tr [class.entree-retiree]="entree.annule">
+                <td>
+                  <span class="cellule-principale">{{ dateLisible(entree.dateActe) }}</span>
+                </td>
+                <td data-libelle="Acte">
+                  {{ entree.code }} : {{ entree.libelle }}
+                  <span class="etiquettes">
+                    @if (entree.nature === 'ANNULATION') {
+                      <span class="etiquette etiquette-avertissement">Annulation</span>
+                    }
+                    @if (entree.annule) {
+                      <span class="etiquette etiquette-neutre">Annulé</span>
+                    }
+                  </span>
+                  @if (entree.motifAnnulation) {
+                    <span class="cellule-secondaire">Motif : {{ entree.motifAnnulation }}</span>
+                  }
+                </td>
+                <td data-libelle="Dent">
+                  @if (entree.numeroDent) {
+                    {{ entree.numeroDent }}
+                    @if (entree.faces) {
+                      <span class="cellule-secondaire">Faces {{ facesDe(entree) }}</span>
+                    }
+                  } @else {
+                    <span class="valeur-absente">Sans dent</span>
+                  }
+                </td>
+                <td data-libelle="Montant">{{ euros(entree.montant) }}</td>
+                <td data-libelle="Auteur">{{ entree.auteurNom }}</td>
+                <td>
+                  @if (peutAnnuler(entree)) {
+                    <button
+                      type="button"
+                      class="bouton bouton-petit"
+                      (click)="ouvrirAnnulation(entree)"
+                    >
+                      Annuler<span class="visuellement-cache"> l’acte {{ entree.code }}</span>
+                    </button>
+                  }
+                </td>
+              </tr>
+              @if (acteAAnnuler() === entree.id) {
+                <tr>
+                  <td colspan="6">
+                    <ng-container [ngTemplateOutlet]="formulaireMotif" />
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+} @else if (!erreur()) {
+  <p class="etat-recherche" role="status">Chargement du schéma dentaire…</p>
+}
