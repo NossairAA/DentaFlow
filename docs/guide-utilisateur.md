@@ -209,7 +209,7 @@ La prise en charge est fictive : un taux unique de 60 % est appliqué à la base
 
 ### Trouver une facture
 
-La liste présente les factures de la plus récente à la plus ancienne. Elle ne montre d'abord que les factures à régler : décochez « Seulement les factures à régler » pour tout voir. La recherche porte sur le nom ou le prénom du patient, sans tenir compte des accents, ou sur le numéro de facture. Les factures d'un patient apparaissent aussi sur sa fiche, même si son dossier est archivé, et le panneau d'un rendez-vous terminé de l'agenda mène à sa facture.
+La liste présente les factures de la plus récente à la plus ancienne. Elle ne montre d'abord que les factures à régler : décochez « Seulement les factures à régler » pour tout voir. La recherche porte sur le nom ou le prénom du patient, sans tenir compte des accents, ou sur le numéro de facture. Les factures d'un patient apparaissent aussi sur sa fiche, même si son dossier est archivé, et le panneau d'un rendez-vous terminé de l'agenda mène à sa facture. Juste après la fin du rendez-vous, la facture peut mettre un instant à apparaître : le panneau affiche « Recherche de la facture… » pendant quelques secondes au plus. « Pas de facture » signifie qu'aucun acte n'a été enregistré pendant le rendez-vous.
 
 ### Enregistrer un paiement
 

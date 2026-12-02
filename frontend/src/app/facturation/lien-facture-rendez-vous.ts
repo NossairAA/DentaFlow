@@ -1,4 +1,12 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  InjectionToken,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { euros } from '../catalogue/catalogue.service';
@@ -10,9 +18,19 @@ type Etat =
   | { readonly type: 'absente' }
   | { readonly type: 'erreur' };
 
+/** Nombre de recherches de la facture avant de conclure à son absence. */
+export const TENTATIVES_RECHERCHE_FACTURE = 5;
+
+/** Délai entre deux recherches, en millisecondes. Remplaçable dans les tests. */
+export const DELAI_RECHERCHE_FACTURE = new InjectionToken<number>('DELAI_RECHERCHE_FACTURE', {
+  providedIn: 'root',
+  factory: () => 1000,
+});
+
 /**
  * Lien vers la facture d'un rendez-vous terminé, affiché dans le panneau de l'agenda. La facture est
- * émise juste après la fin du rendez-vous : son absence signale une émission en cours ou une séance
+ * émise de façon asynchrone, juste après la fin du rendez-vous : le panneau peut s'ouvrir avant elle.
+ * Tant qu'elle est absente, la recherche est reprise quelques fois avant de conclure à une séance
  * sans acte.
  */
 @Component({
@@ -33,7 +51,7 @@ type Etat =
       }
       @case ('absente') {
         <span class="cellule-secondaire"
-          >Pas de facture : aucun acte enregistré, ou émission en cours.</span
+          >Pas de facture : aucun acte enregistré pour ce rendez-vous.</span
         >
       }
       @case ('erreur') {
@@ -44,6 +62,8 @@ type Etat =
 })
 export class LienFactureRendezVous {
   private readonly facturation = inject(FacturationService);
+  private readonly delai = inject(DELAI_RECHERCHE_FACTURE);
+  private detruit = false;
 
   readonly rendezVousId = input.required<string>();
 
@@ -52,6 +72,7 @@ export class LienFactureRendezVous {
   protected readonly etat = signal<Etat>({ type: 'chargement' });
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => (this.detruit = true));
     effect(() => {
       void this.charger(this.rendezVousId());
     });
@@ -64,14 +85,35 @@ export class LienFactureRendezVous {
 
   private async charger(rendezVousId: string): Promise<void> {
     this.etat.set({ type: 'chargement' });
-    try {
-      const facture = await firstValueFrom(this.facturation.duRendezVous(rendezVousId));
-      if (rendezVousId !== this.rendezVousId()) {
+    for (let tentative = 1; tentative <= TENTATIVES_RECHERCHE_FACTURE; tentative++) {
+      if (tentative > 1) {
+        await new Promise((resolve) => setTimeout(resolve, this.delai));
+      }
+      if (this.obsolete(rendezVousId)) {
         return;
       }
-      this.etat.set(facture ? { type: 'facture', facture } : { type: 'absente' });
-    } catch {
-      this.etat.set({ type: 'erreur' });
+      let facture: ResumeFacture | null;
+      try {
+        facture = await firstValueFrom(this.facturation.duRendezVous(rendezVousId));
+      } catch {
+        if (!this.obsolete(rendezVousId)) {
+          this.etat.set({ type: 'erreur' });
+        }
+        return;
+      }
+      if (this.obsolete(rendezVousId)) {
+        return;
+      }
+      if (facture) {
+        this.etat.set({ type: 'facture', facture });
+        return;
+      }
     }
+    this.etat.set({ type: 'absente' });
+  }
+
+  /** Vrai si le composant est détruit ou affiche désormais un autre rendez-vous. */
+  private obsolete(rendezVousId: string): boolean {
+    return this.detruit || rendezVousId !== this.rendezVousId();
   }
 }
