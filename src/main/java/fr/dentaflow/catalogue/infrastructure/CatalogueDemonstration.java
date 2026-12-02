@@ -62,12 +62,12 @@ class CatalogueDemonstration {
             new ActeFictif("DFCR001", "Couronne céramo-métallique", true, true, "550.00", "120.00", "580.00"),
             new ActeFictif("DFIM001", "Pose d'un implant", true, true, "1100.00", "0.00", null));
 
-    private final ActeCatalogueRepository actes;
+    private final ActeCatalogueRepository catalogue;
     private final JournalAudit journal;
     private final Clock horloge;
 
-    CatalogueDemonstration(ActeCatalogueRepository actes, JournalAudit journal, Clock horloge) {
-        this.actes = actes;
+    CatalogueDemonstration(ActeCatalogueRepository catalogue, JournalAudit journal, Clock horloge) {
+        this.catalogue = catalogue;
         this.journal = journal;
         this.horloge = horloge;
     }
@@ -75,14 +75,14 @@ class CatalogueDemonstration {
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void creerSiVide() {
-        if (actes.count() > 0) {
+        if (catalogue.count() > 0) {
             return;
         }
         Instant maintenant = horloge.instant();
         LocalDate aujourdhui = LocalDate.ofInstant(maintenant, Temps.FUSEAU_METIER);
         LocalDate moisSuivant = aujourdhui.with(TemporalAdjusters.firstDayOfNextMonth());
         for (ActeFictif fictif : ACTES) {
-            actes.save(creer(fictif, aujourdhui, moisSuivant, maintenant));
+            catalogue.save(creer(fictif, aujourdhui, moisSuivant, maintenant));
         }
         journal.enregistrerDansLaTransaction(EvenementAudit.succes("CATALOGUE_DEMONSTRATION_CREE"));
         LOG.info("Catalogue de démonstration créé : {} actes fictifs", ACTES.size());
