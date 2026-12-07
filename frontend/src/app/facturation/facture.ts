@@ -1,4 +1,13 @@
-import { Component, ElementRef, OnInit, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import {
   AbstractControl,
   FormControl,
@@ -11,7 +20,8 @@ import { RouterLink } from '@angular/router';
 import { Observable, firstValueFrom } from 'rxjs';
 import { dateCourte, euros } from '../catalogue/catalogue.service';
 import { champEnErreur, focaliserPremierChampInvalide } from '../commun/formulaires';
-import { messageErreur } from '../identite/session';
+import { SessionService, messageErreur } from '../identite/session';
+import { ActeOublie } from '../odontogramme/acte-oublie';
 import {
   Facture,
   FacturationService,
@@ -36,17 +46,21 @@ function montantPositif(controle: AbstractControl<string>): ValidationErrors | n
  * Détail d'une facture : lignes figées, prise en charge, paiements, avoirs et reste dû. Le dentiste
  * et le secrétariat enregistrent un paiement ou émettent un avoir, chacun plafonné au reste dû.
  *
+ * <p>Le dentiste ajoute un acte oublié pendant la séance : une facture complémentaire est émise et
+ * citée ici, la facture affichée ne change pas (ADR-0021).
+ *
  * <p>Chaque saisie de paiement porte une clé d'idempotence. Elle est conservée si l'envoi échoue,
  * pour qu'un nouvel essai ne crée jamais un second paiement, et renouvelée après un succès.
  */
 @Component({
   selector: 'app-facture',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, ActeOublie],
   templateUrl: './facture.html',
 })
-export class FacturePage implements OnInit {
+export class FacturePage {
   private readonly facturation = inject(FacturationService);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly session = inject(SessionService);
 
   readonly id = input.required<string>();
 
@@ -64,6 +78,11 @@ export class FacturePage implements OnInit {
   protected readonly erreur = signal<string | null>(null);
   protected readonly enCours = signal(false);
   protected readonly saisieOuverte = signal<'paiement' | 'avoir' | null>(null);
+
+  /** Seul un dentiste ajoute un acte oublié, et seulement à partir de la facture initiale. */
+  protected readonly ajoutActePossible = computed(
+    () => this.session.utilisateur()?.role === 'DENTISTE' && !this.facture()?.factureOrigine,
+  );
 
   /** Clé de la saisie de paiement en cours, renouvelée seulement après un paiement enregistré. */
   private cle = nouvelleCle();
@@ -87,13 +106,36 @@ export class FacturePage implements OnInit {
     }),
   });
 
-  ngOnInit(): void {
-    void this.charger();
+  constructor() {
+    // Le lien vers une facture initiale ou complémentaire réutilise la page : on recharge à chaque
+    // changement d'identifiant.
+    effect(() => {
+      const id = this.id();
+      untracked(() => void this.charger(id));
+    });
   }
 
-  private async charger(): Promise<void> {
+  /** Recharge la facture après l'ajout d'un acte oublié, pour citer la facture complémentaire. */
+  protected async apresAjout(): Promise<void> {
+    const avant = this.facture()?.complements?.length ?? 0;
+    for (let essai = 0; essai < 5; essai++) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      const lue = await firstValueFrom(this.facturation.facture(this.id())).catch(() => null);
+      if (lue && (lue.complements?.length ?? 0) > avant) {
+        this.facture.set(lue);
+        return;
+      }
+    }
+  }
+
+  private async charger(id: string): Promise<void> {
+    this.charge.set(false);
+    this.facture.set(null);
+    this.saisieOuverte.set(null);
+    this.message.set(null);
+    this.erreur.set(null);
     try {
-      this.facture.set(await firstValueFrom(this.facturation.facture(this.id())));
+      this.facture.set(await firstValueFrom(this.facturation.facture(id)));
     } catch (erreur) {
       this.erreur.set(messageErreur(erreur, 'La facture n’a pas pu être chargée.'));
     } finally {

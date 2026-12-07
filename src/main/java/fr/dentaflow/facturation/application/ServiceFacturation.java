@@ -7,6 +7,7 @@ import fr.dentaflow.commun.ConflitMetierException;
 import fr.dentaflow.commun.Montant;
 import fr.dentaflow.commun.PatientId;
 import fr.dentaflow.commun.RegleMetierException;
+import fr.dentaflow.commun.RendezVousId;
 import fr.dentaflow.commun.RessourceIntrouvableException;
 import fr.dentaflow.commun.Temps;
 import fr.dentaflow.facturation.domaine.ActeAFacturer;
@@ -23,6 +24,7 @@ import fr.dentaflow.facturation.domaine.PaiementRepository;
 import fr.dentaflow.facturation.domaine.Reglement;
 import fr.dentaflow.facturation.domaine.TypeNumero;
 import fr.dentaflow.identite.UtilisateurConnecte;
+import fr.dentaflow.odontogramme.ActeAjouteApresSeance;
 import fr.dentaflow.odontogramme.ActeFacturable;
 import fr.dentaflow.odontogramme.ActesRealises;
 import fr.dentaflow.patients.RepertoirePatients;
@@ -34,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -47,7 +50,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Factures : émission à la fin d'un rendez-vous, consultation, paiements partiels idempotents et
- * avoirs (ADR-0006, ADR-0007, ADR-0020). Chaque lecture et chaque écriture est journalisée.
+ * avoirs (ADR-0006, ADR-0007, ADR-0020), factures complémentaires des actes oubliés (ADR-0021).
+ * Chaque lecture et chaque écriture est journalisée.
  *
  * <p>Un paiement ou un avoir verrouille la facture avant de lire le reste dû : deux règlements
  * simultanés ne peuvent pas le dépasser ensemble.
@@ -94,44 +98,74 @@ public class ServiceFacturation {
     }
 
     /**
-     * Émet la facture du rendez-vous terminé à partir de ses actes. Sans effet si la facture existe
-     * déjà (rejeu de l'événement) ou si aucun acte n'a été enregistré : pas d'acte, pas de facture.
+     * Émet la facture du rendez-vous terminé à partir de ses actes. Sans effet si ses actes sont déjà
+     * facturés (rejeu de l'événement) ou si aucun acte n'a été enregistré : pas d'acte, pas de facture.
      *
      * @return la facture émise, vide si aucune facture n'a été créée par cet appel
      */
     public Optional<Facture> emettre(RendezVousTermine evenement) {
-        UUID rendezVous = evenement.rendezVousId().valeur();
-        if (factures.existsByRendezVousId(rendezVous)) {
-            LOG.info("Facture déjà émise pour le rendez-vous {} : événement rejoué sans effet", rendezVous);
-            return Optional.empty();
-        }
-        List<ActeFacturable> actes = actesRealises.facturables(evenement.rendezVousId());
+        return facturerActesRestants(evenement.rendezVousId(), evenement.patientId());
+    }
+
+    /**
+     * Facture un acte oublié, ajouté après la fin du rendez-vous : facture complémentaire si la
+     * facture initiale existe, facture initiale sinon. Sans effet si l'acte est déjà facturé (ADR-0021).
+     *
+     * @return la facture émise, vide si aucune facture n'a été créée par cet appel
+     */
+    public Optional<Facture> emettreComplement(ActeAjouteApresSeance evenement) {
+        return facturerActesRestants(evenement.rendezVousId(), evenement.patientId());
+    }
+
+    /**
+     * Facture les actes du rendez-vous qui ne figurent encore sur aucune facture. Les émissions d'un
+     * même rendez-vous sont sérialisées par un verrou : un acte n'est jamais facturé deux fois, et
+     * aucun acte n'est oublié quand la fin du rendez-vous et un ajout arrivent ensemble.
+     */
+    private Optional<Facture> facturerActesRestants(RendezVousId rendezVousId, PatientId patientId) {
+        UUID rendezVous = rendezVousId.valeur();
+        factures.verrouillerEmission(rendezVous);
+        Set<UUID> dejaFactures = factures.actesFactures(rendezVous);
+        List<ActeFacturable> actes = actesRealises.facturables(rendezVousId).stream()
+                .filter(acte -> !dejaFactures.contains(acte.acteRealiseId()))
+                .toList();
         if (actes.isEmpty()) {
-            LOG.info("Rendez-vous {} terminé sans acte : pas de facture", rendezVous);
+            LOG.info("Rendez-vous {} : aucun acte à facturer, événement sans effet", rendezVous);
             return Optional.empty();
         }
-        ResumePatient patient = patients.resume(evenement.patientId())
-                .orElseThrow(() -> new IllegalStateException("Patient absent pour le rendez-vous " + rendezVous));
-        SeanceDeSoin seance = seances.lire(evenement.rendezVousId())
-                .orElseThrow(() -> new IllegalStateException("Rendez-vous absent : " + rendezVous));
+        List<ActeAFacturer> aFacturer =
+                actes.stream().map(ServiceFacturation::aFacturer).toList();
         Instant maintenant = horloge.instant();
+        Optional<Facture> initiale = factures.findByRendezVousIdAndFactureOrigineIdIsNull(rendezVous);
         String numero = compteur.suivant(TypeNumero.FACTURE, annee(maintenant));
-        Facture facture = factures.saveAndFlush(Facture.emettre(
-                numero,
-                new Facture.Seance(
-                        rendezVous,
-                        patient.id().valeur(),
-                        patient.nom(),
-                        patient.prenom(),
-                        seance.praticienId().valeur(),
-                        seance.nomPraticien(),
-                        LocalDate.ofInstant(seance.debut(), Temps.FUSEAU_METIER)),
-                actes.stream().map(ServiceFacturation::aFacturer).toList(),
-                proprietes.tauxPriseEnCharge(),
-                maintenant));
-        audit.emission(facture.id(), facture.patientId());
+        Facture facture = factures.saveAndFlush(
+                initiale.isPresent()
+                        ? Facture.emettreComplement(
+                                numero, initiale.get(), aFacturer, proprietes.tauxPriseEnCharge(), maintenant)
+                        : Facture.emettre(
+                                numero,
+                                seance(rendezVousId, patientId),
+                                aFacturer,
+                                proprietes.tauxPriseEnCharge(),
+                                maintenant));
+        audit.emission(facture.id(), facture.patientId(), facture.estComplementaire());
         LOG.info("Facture {} émise pour le rendez-vous {}", facture.numero(), rendezVous);
         return Optional.of(facture);
+    }
+
+    private Facture.Seance seance(RendezVousId rendezVousId, PatientId patientId) {
+        ResumePatient patient = patients.resume(patientId)
+                .orElseThrow(() -> new IllegalStateException("Patient absent pour le rendez-vous " + rendezVousId));
+        SeanceDeSoin seance = seances.lire(rendezVousId)
+                .orElseThrow(() -> new IllegalStateException("Rendez-vous absent : " + rendezVousId));
+        return new Facture.Seance(
+                rendezVousId.valeur(),
+                patient.id().valeur(),
+                patient.nom(),
+                patient.prenom(),
+                seance.praticienId().valeur(),
+                seance.nomPraticien(),
+                LocalDate.ofInstant(seance.debut(), Temps.FUSEAU_METIER));
     }
 
     /**
@@ -166,10 +200,10 @@ public class ServiceFacturation {
                 .toList();
     }
 
-    /** Facture d'un rendez-vous, vide si elle n'est pas (encore) émise. */
+    /** Facture initiale d'un rendez-vous, vide si elle n'est pas (encore) émise. */
     @Transactional(readOnly = true)
     public Optional<FactureResumee> duRendezVous(UUID rendezVousId, UtilisateurConnecte auteur) {
-        Optional<Facture> trouvee = factures.findByRendezVousId(rendezVousId);
+        Optional<Facture> trouvee = factures.findByRendezVousIdAndFactureOrigineIdIsNull(rendezVousId);
         trouvee.ifPresent(facture -> audit.lecture(
                 "FACTURE_CONSULTEE", auteur, AuditFacturation.RESSOURCE_FACTURE, facture.id(), facture.patientId()));
         return trouvee.map(facture ->
@@ -254,7 +288,19 @@ public class ServiceFacturation {
         Reglement reglement = facture.reglement(
                 somme(recus.stream().map(Paiement::montant).toList()),
                 somme(emis.stream().map(Avoir::montant).toList()));
-        return new FactureDetaillee(facture, List.copyOf(facture.lignes()), recus, emis, reglement);
+        Optional<Facture> origine =
+                facture.estComplementaire() ? factures.findById(facture.factureOrigineId()) : Optional.empty();
+        List<Facture> complements = facture.estComplementaire()
+                ? List.of()
+                : factures.findByFactureOrigineIdOrderByEmiseLeAscIdAsc(facture.id());
+        return new FactureDetaillee(
+                facture,
+                List.copyOf(facture.lignes()),
+                recus,
+                emis,
+                reglement,
+                origine.map(FactureDetaillee.Reference::de).orElse(null),
+                complements.stream().map(FactureDetaillee.Reference::de).toList());
     }
 
     /** Situations de règlement de plusieurs factures, en deux lectures. */

@@ -70,6 +70,7 @@ import {
 import { Apercu, ColonneGrille, CreneauGrille, GrilleAgenda } from './grille-agenda';
 import { MiniCalendrier } from './mini-calendrier';
 import { LienFactureRendezVous } from '../facturation/lien-facture-rendez-vous';
+import { ActeOublie } from '../odontogramme/acte-oublie';
 
 const JOUR_ISO = /^\d{4}-\d{2}-\d{2}$/;
 const DELAI_RECHERCHE_MS = 300;
@@ -104,7 +105,14 @@ const CHAMPS_SAISIE = new Set(['INPUT', 'SELECT', 'TEXTAREA']);
  */
 @Component({
   selector: 'app-agenda',
-  imports: [ReactiveFormsModule, RouterLink, GrilleAgenda, MiniCalendrier, LienFactureRendezVous],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    GrilleAgenda,
+    MiniCalendrier,
+    LienFactureRendezVous,
+    ActeOublie,
+  ],
   templateUrl: './agenda.html',
   host: {
     '(document:keydown)': 'raccourci($event)',

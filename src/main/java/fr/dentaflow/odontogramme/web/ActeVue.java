@@ -10,6 +10,7 @@ import java.util.UUID;
 /**
  * Acte réalisé ou acte d'annulation, tel que l'API l'expose.
  *
+ * @param motifAjout motif d'un acte oublié ajouté après la fin du rendez-vous, absent sinon
  * @param annule vrai pour un acte réalisé qu'une annulation neutralise
  */
 record ActeVue(
@@ -26,6 +27,7 @@ record ActeVue(
         LocalDate dateActe,
         UUID acteAnnuleId,
         String motifAnnulation,
+        String motifAjout,
         UUID auteurId,
         String auteurNom,
         Instant enregistreLe,
@@ -46,6 +48,7 @@ record ActeVue(
                 acte.dateActe(),
                 acte.acteAnnuleId(),
                 acte.motifAnnulation(),
+                acte.motifAjout(),
                 acte.auteurId(),
                 acte.auteurNom(),
                 acte.enregistreLe(),

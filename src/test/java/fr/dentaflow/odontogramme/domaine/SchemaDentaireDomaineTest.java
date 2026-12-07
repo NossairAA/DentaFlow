@@ -177,6 +177,28 @@ class SchemaDentaireDomaineTest {
     }
 
     @Test
+    void unActeOublieGardeSonMotifEtLaDateDuSoin() {
+        LocalDate jourDuSoin = AUJOURDHUI.minusDays(3);
+        ActeRealise acte = ActeRealise.ajouterApresSeance(
+                SEANCE, OBTURATION, new NumeroDent(36), "O", "  Oubli de saisie  ", DENTISTE, jourDuSoin, MAINTENANT);
+
+        assertThat(acte.nature()).isEqualTo(NatureActe.REALISE);
+        assertThat(acte.motifAjout()).isEqualTo("Oubli de saisie");
+        assertThat(acte.ajouteApresSeance()).isTrue();
+        assertThat(acte.dateActe()).isEqualTo(jourDuSoin);
+        assertThat(ActeRealise.realiser(SEANCE, CONSULTATION, null, null, DENTISTE, AUJOURDHUI, MAINTENANT)
+                        .ajouteApresSeance())
+                .isFalse();
+        refuse(
+                () -> ActeRealise.ajouterApresSeance(
+                        SEANCE, CONSULTATION, null, null, " ", DENTISTE, jourDuSoin, MAINTENANT),
+                "ODONTOGRAMME_MOTIF_INVALIDE");
+        // Une annulation ne recopie pas le motif d'ajout : la base le réserve aux actes réalisés.
+        assertThat(acte.annuler(DENTISTE, "Erreur", AUJOURDHUI, PLUS_TARD).motifAjout())
+                .isNull();
+    }
+
+    @Test
     void uneAnnulationRecopieLActeSansLeModifier() {
         ActeRealise acte =
                 ActeRealise.realiser(SEANCE, OBTURATION, new NumeroDent(36), "MO", DENTISTE, AUJOURDHUI, MAINTENANT);

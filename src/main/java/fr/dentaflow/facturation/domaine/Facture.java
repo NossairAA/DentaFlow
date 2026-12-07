@@ -25,6 +25,9 @@ import org.hibernate.annotations.Immutable;
  * Facture d'un rendez-vous terminé, émise à partir des actes à tarif figé (ADR-0006). Immuable :
  * lignes, montants, patient et numéro ne changent jamais, et la base refuse toute modification. Une
  * erreur se corrige par un avoir. L'état de règlement est calculé, jamais stocké (ADR-0007).
+ *
+ * <p>Un acte oublié, ajouté après la fin du rendez-vous, est facturé par une facture complémentaire.
+ * Elle référence la facture initiale du rendez-vous, qui reste inchangée (ADR-0021).
  */
 @Entity
 @Table(name = "facture")
@@ -37,6 +40,8 @@ public class Facture {
     private String numero;
 
     private UUID rendezVousId;
+
+    private UUID factureOrigineId;
 
     private UUID patientId;
 
@@ -86,6 +91,41 @@ public class Facture {
      */
     public static Facture emettre(
             String numero, Seance seance, List<ActeAFacturer> actes, BigDecimal taux, Instant emiseLe) {
+        return creer(numero, seance, null, actes, taux, emiseLe);
+    }
+
+    /**
+     * Émet une facture complémentaire pour des actes ajoutés après la fin du rendez-vous. Elle reprend
+     * le patient, le praticien et la date du soin de la facture initiale, et la référence.
+     *
+     * @param initiale facture initiale du rendez-vous, jamais elle-même complémentaire
+     * @param actes actes ajoutés et pas encore facturés, au moins un
+     * @param taux taux fictif de prise en charge en vigueur à l'émission
+     */
+    public static Facture emettreComplement(
+            String numero, Facture initiale, List<ActeAFacturer> actes, BigDecimal taux, Instant emiseLe) {
+        Objects.requireNonNull(initiale, "La facture initiale est obligatoire");
+        if (initiale.estComplementaire()) {
+            throw new IllegalArgumentException("Une facture complémentaire complète la facture initiale");
+        }
+        Seance seance = new Seance(
+                initiale.rendezVousId,
+                initiale.patientId,
+                initiale.patientNom,
+                initiale.patientPrenom,
+                initiale.praticienId,
+                initiale.praticienNom,
+                initiale.dateSoin);
+        return creer(numero, seance, initiale.id, actes, taux, emiseLe);
+    }
+
+    private static Facture creer(
+            String numero,
+            Seance seance,
+            UUID factureOrigineId,
+            List<ActeAFacturer> actes,
+            BigDecimal taux,
+            Instant emiseLe) {
         Objects.requireNonNull(numero, "Le numéro est obligatoire");
         Objects.requireNonNull(seance, "La séance est obligatoire");
         Objects.requireNonNull(emiseLe, "L'instant d'émission est obligatoire");
@@ -97,6 +137,7 @@ public class Facture {
         facture.id = Identifiants.nouveau();
         facture.numero = numero;
         facture.rendezVousId = seance.rendezVousId();
+        facture.factureOrigineId = factureOrigineId;
         facture.patientId = seance.patientId();
         facture.patientNom = seance.patientNom();
         facture.patientPrenom = seance.patientPrenom();
@@ -174,6 +215,15 @@ public class Facture {
 
     public UUID rendezVousId() {
         return rendezVousId;
+    }
+
+    /** Facture initiale complétée par celle-ci, absente pour une facture initiale. */
+    public UUID factureOrigineId() {
+        return factureOrigineId;
+    }
+
+    public boolean estComplementaire() {
+        return factureOrigineId != null;
     }
 
     public UUID patientId() {

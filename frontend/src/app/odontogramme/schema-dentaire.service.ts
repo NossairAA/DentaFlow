@@ -80,6 +80,8 @@ export interface ActeRealise {
   readonly dateActe: string;
   readonly acteAnnuleId: string | null;
   readonly motifAnnulation: string | null;
+  /** Motif d'un acte oublié, ajouté après la fin du rendez-vous (ADR-0021). */
+  readonly motifAjout?: string | null;
   readonly auteurId: string;
   readonly auteurNom: string;
   readonly enregistreLe: string;

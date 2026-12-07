@@ -26,11 +26,15 @@ class AuditFacturation {
         this.journal = journal;
     }
 
-    /** Facture émise par le système à la fin d'un rendez-vous, sans utilisateur connecté. */
-    void emission(UUID facture, UUID patient) {
-        journal.enregistrerDansLaTransaction(EvenementAudit.succes("FACTURE_EMISE")
-                .sur(RESSOURCE_FACTURE, facture)
-                .concernant(patient));
+    /**
+     * Facture émise par le système, à la fin d'un rendez-vous ou après l'ajout d'un acte oublié, sans
+     * utilisateur connecté.
+     */
+    void emission(UUID facture, UUID patient, boolean complementaire) {
+        journal.enregistrerDansLaTransaction(
+                EvenementAudit.succes(complementaire ? "FACTURE_COMPLEMENTAIRE_EMISE" : "FACTURE_EMISE")
+                        .sur(RESSOURCE_FACTURE, facture)
+                        .concernant(patient));
     }
 
     void recherche(UtilisateurConnecte auteur) {

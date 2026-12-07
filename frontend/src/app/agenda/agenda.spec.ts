@@ -292,10 +292,20 @@ describe('Agenda', () => {
     http
       .expectOne('/api/v1/rendez-vous/r1/facture')
       .flush({ id: 'f1', numero: 'F-2026-000001', etat: 'EMISE', resteDu: 12 });
+    // Le dentiste peut ajouter un acte oublié pendant 7 jours.
+    http.expectOne('/api/v1/patients/patient-r1/rendez-vous/r1/ajout-acte').flush({
+      possible: true,
+      dateSoin: JOUR,
+      ouvertJusquAu: '2026-12-09T17:30:00Z',
+      raison: null,
+    });
     await stabiliser(fixture);
     expect(
       element.querySelector('.panneau-agenda a[href="/facturation/f1"]')?.textContent,
     ).toContain('Facture F-2026-000001');
+    expect(element.querySelector('.panneau-agenda')?.textContent).toContain(
+      'Ajouter un acte oublié',
+    );
   });
 
   it('demande la cause avant d’annuler et affiche le refus du serveur', async () => {

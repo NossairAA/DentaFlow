@@ -14,7 +14,12 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/** Facture complète : lignes figées, paiements, avoirs et situation de règlement calculée. */
+/**
+ * Facture complète : lignes figées, paiements, avoirs et situation de règlement calculée.
+ *
+ * @param factureOrigine facture initiale, pour une facture complémentaire, absente sinon
+ * @param complements factures complémentaires d'une facture initiale
+ */
 record FactureVue(
         UUID id,
         String numero,
@@ -23,6 +28,8 @@ record FactureVue(
         String patientPrenom,
         String praticienNom,
         UUID rendezVousId,
+        Reference factureOrigine,
+        List<Reference> complements,
         LocalDate dateSoin,
         Instant emiseLe,
         BigDecimal tauxPriseEnCharge,
@@ -48,6 +55,8 @@ record FactureVue(
                 facture.patientPrenom(),
                 facture.praticienNom(),
                 facture.rendezVousId(),
+                detail.origine() == null ? null : Reference.de(detail.origine()),
+                detail.complements().stream().map(Reference::de).toList(),
                 facture.dateSoin(),
                 facture.emiseLe(),
                 facture.tauxPriseEnCharge(),
@@ -61,6 +70,14 @@ record FactureVue(
                 detail.lignes().stream().map(Ligne::de).toList(),
                 detail.paiements().stream().map(PaiementVue::de).toList(),
                 detail.avoirs().stream().map(AvoirVue::de).toList());
+    }
+
+    /** Autre facture du même rendez-vous : facture initiale ou facture complémentaire. */
+    record Reference(UUID id, String numero) {
+
+        static Reference de(FactureDetaillee.Reference reference) {
+            return new Reference(reference.id(), reference.numero());
+        }
     }
 
     record Ligne(
