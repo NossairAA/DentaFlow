@@ -20,6 +20,9 @@ import org.hibernate.annotations.Immutable;
  * Acte réalisé pendant un rendez-vous, au tarif figé lu dans le catalogue le jour de l'acte
  * (ADR-0006). Jamais modifié : une erreur se corrige par un acte d'annulation, enregistré par
  * l'auteur de l'acte, qui le référence. La base refuse toute modification et toute suppression.
+ *
+ * <p>Un acte oublié pendant la séance s'ajoute après la fin du rendez-vous, avec un motif : il est
+ * alors facturé par une facture complémentaire (ADR-0021).
  */
 @Entity
 @Table(name = "acte_realise")
@@ -57,6 +60,8 @@ public class ActeRealise {
     private UUID acteAnnuleId;
 
     private String motifAnnulation;
+
+    private String motifAjout;
 
     private UUID auteurId;
 
@@ -111,6 +116,28 @@ public class ActeRealise {
     }
 
     /**
+     * Ajoute un acte oublié pendant un rendez-vous terminé, au tarif du catalogue du jour du soin. Le
+     * motif explique l'oubli et reste visible dans l'historique (ADR-0021).
+     *
+     * @param dateSoin jour du rendez-vous, qui devient le jour de l'acte
+     * @param motif motif obligatoire de l'ajout, de 3 à 300 caractères
+     */
+    public static ActeRealise ajouterApresSeance(
+            Seance seance,
+            TarifFige tarif,
+            NumeroDent dent,
+            String faces,
+            String motif,
+            Auteur auteur,
+            LocalDate dateSoin,
+            Instant maintenant) {
+        String motifVerifie = Textes.motif(motif);
+        ActeRealise acte = realiser(seance, tarif, dent, faces, auteur, dateSoin, maintenant);
+        acte.motifAjout = motifVerifie;
+        return acte;
+    }
+
+    /**
      * Acte d'annulation de cet acte. Il recopie l'acte annulé, qui reste inchangé.
      *
      * @throws RegleMetierException si l'acte est lui-même une annulation ou si l'auteur n'est pas
@@ -151,7 +178,7 @@ public class ActeRealise {
      * Ce que l'acte réalisé recopie du rendez-vous.
      *
      * @param patientId patient reçu
-     * @param rendezVousId rendez-vous EN_COURS
+     * @param rendezVousId rendez-vous EN_COURS, ou TERMINE pour un acte ajouté après la séance
      * @param praticienId praticien du rendez-vous
      */
     public record Seance(UUID patientId, UUID rendezVousId, UUID praticienId) {}
@@ -223,6 +250,15 @@ public class ActeRealise {
 
     public String motifAnnulation() {
         return motifAnnulation;
+    }
+
+    /** Motif de l'ajout après la séance, absent pour un acte enregistré pendant la séance. */
+    public String motifAjout() {
+        return motifAjout;
+    }
+
+    public boolean ajouteApresSeance() {
+        return motifAjout != null;
     }
 
     public UUID auteurId() {

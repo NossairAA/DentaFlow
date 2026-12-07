@@ -91,4 +91,33 @@ class SchemaDentaireController {
             @AuthenticationPrincipal UtilisateurConnecte dentiste) {
         return ActeVue.de(schemas.annulerActe(patientId, acteId, demande.motif(), dentiste), false);
     }
+
+    /** Dit si le dentiste connecté peut ajouter maintenant un acte oublié à ce rendez-vous terminé. */
+    @GetMapping("/rendez-vous/{rendezVousId}/ajout-acte")
+    OuvertureAjoutVue ouvertureAjout(
+            @PathVariable UUID patientId,
+            @PathVariable UUID rendezVousId,
+            @AuthenticationPrincipal UtilisateurConnecte dentiste) {
+        return OuvertureAjoutVue.de(schemas.ouvertureAjout(patientId, rendezVousId, dentiste));
+    }
+
+    /** Ajoute un acte oublié à un rendez-vous terminé : une facture complémentaire suivra (ADR-0021). */
+    @PostMapping("/rendez-vous/{rendezVousId}/actes-oublies")
+    @ResponseStatus(HttpStatus.CREATED)
+    ActeVue ajouterActeOublie(
+            @PathVariable UUID patientId,
+            @PathVariable UUID rendezVousId,
+            @Valid @RequestBody DemandeActeOublie demande,
+            @AuthenticationPrincipal UtilisateurConnecte dentiste) {
+        return ActeVue.de(
+                schemas.ajouterActeApresSeance(
+                        patientId,
+                        rendezVousId,
+                        demande.code(),
+                        demande.numeroDent(),
+                        demande.faces(),
+                        demande.motif(),
+                        dentiste),
+                false);
+    }
 }

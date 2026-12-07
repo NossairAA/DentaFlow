@@ -71,8 +71,18 @@ export interface Avoir {
   readonly emisLe: string;
 }
 
+/** Autre facture du même rendez-vous, citée par son numéro. */
+export interface ReferenceFacture {
+  readonly id: string;
+  readonly numero: string;
+}
+
 /** Facture complète, immuable. Seuls les paiements, les avoirs et le reste dû évoluent. */
 export interface Facture extends ResumeFacture {
+  /** Facture initiale, pour une facture complémentaire (ADR-0021). */
+  readonly factureOrigine?: ReferenceFacture | null;
+  /** Factures complémentaires d'une facture initiale. */
+  readonly complements?: readonly ReferenceFacture[];
   readonly tauxPriseEnCharge: number;
   readonly partPriseEnCharge: number;
   readonly totalPaiements: number;

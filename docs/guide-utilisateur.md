@@ -35,7 +35,7 @@ Chaque compte a un seul rôle.
 
 | Rôle | Accès actuel |
 | --- | --- |
-| Dentiste | Patients : identité, archivage, lecture et saisie du dossier médical. Schéma dentaire : constats validés d'office, validation des constats de l'assistant, actes réalisés pendant ses rendez-vous. Agenda : prise, déplacement, annulation, début et fin d'un rendez-vous. Facturation : factures, paiements et avoirs. Catalogue des actes en lecture. Mot de passe, double authentification obligatoire |
+| Dentiste | Patients : identité, archivage, lecture et saisie du dossier médical. Schéma dentaire : constats validés d'office, validation des constats de l'assistant, actes réalisés pendant ses rendez-vous. Agenda : prise, déplacement, annulation, début et fin d'un rendez-vous, ajout d'un acte oublié dans les 7 jours. Facturation : factures, paiements et avoirs. Catalogue des actes en lecture. Mot de passe, double authentification obligatoire |
 | Assistant dentaire | Patients : identité et lecture du dossier médical. Schéma dentaire : lecture et constats à faire valider par un dentiste. Agenda : prise, déplacement, annulation et début d'un rendez-vous. Catalogue des actes en lecture. Mot de passe, double authentification facultative |
 | Secrétaire | Patients : identité, coordonnées et archivage, sans aucune donnée médicale. Agenda : prise, déplacement, annulation, arrivée et absence. Facturation : factures, paiements et avoirs. Catalogue des actes en lecture. Mot de passe, double authentification facultative |
 | Administrateur | Gestion des comptes du cabinet, des praticiens et des fauteuils, du catalogue des actes, journal d'audit, mot de passe, double authentification obligatoire. Aucun accès aux patients, aux rendez-vous ni aux données de santé |
@@ -204,6 +204,12 @@ Enregistrer un acte ne change pas l'état de la dent : saisissez un constat pour
 
 Un acte n'est jamais modifié ni supprimé. Tant que le rendez-vous est en cours, son auteur choisit « Annuler » sur la ligne de l'acte, indique un motif puis choisit « Confirmer l'annulation ». L'acte reste visible avec la mention « Annulé », suivi d'une ligne « Annulation » qui porte le motif. Un acte annulé ne sera pas facturé. Une fois le rendez-vous terminé, l'annulation n'est plus possible : une erreur se corrige alors par un avoir sur la facture.
 
+### Ajouter un acte oublié (dentiste)
+
+Un soin oublié pendant la séance s'ajoute après la fin du rendez-vous, par le praticien de ce rendez-vous, pendant 7 jours. Choisissez « Ajouter un acte oublié » dans le panneau du rendez-vous terminé de l'agenda, ou sur sa facture. Choisissez l'acte, la dent et les faces si l'acte porte sur une dent, puis indiquez le motif de l'ajout. Le tarif et la date de l'acte sont ceux du jour du soin.
+
+La facture déjà émise ne change pas. Une facture complémentaire, avec son propre numéro, est émise pour l'acte ajouté. Chacune mentionne l'autre. Si le rendez-vous n'avait aucune facture, l'acte ajouté crée la facture du rendez-vous. Passé 7 jours, ou pour le rendez-vous d'un confrère, le bouton est remplacé par la raison du refus. Un acte ajouté ne s'annule pas : une erreur se corrige par un avoir.
+
 Un dossier archivé affiche le schéma en lecture seule.
 
 ## Facturation (dentiste et secrétaire)
@@ -214,7 +220,7 @@ Choisissez « Facturation » dans le menu. Toutes les factures sont fictives. Ch
 
 Une facture est émise automatiquement quand le dentiste termine un rendez-vous au cours duquel des actes ont été enregistrés. Sans acte, aucune facture n'est émise. La facture reprend chaque acte au tarif figé le jour de l'acte, ainsi que le nom du patient, le praticien et la date du soin. Elle reçoit un numéro de la forme F-2026-000001, sans trou dans la numérotation.
 
-Une facture n'est jamais modifiée ni supprimée. Une erreur se corrige par un avoir.
+Une facture n'est jamais modifiée ni supprimée. Une erreur se corrige par un avoir. Un soin oublié se facture par une facture complémentaire, voir « Ajouter un acte oublié ».
 
 ### Prise en charge et reste dû
 

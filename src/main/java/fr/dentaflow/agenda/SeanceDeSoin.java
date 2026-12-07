@@ -18,6 +18,8 @@ import java.util.UUID;
  * @param nomPraticien nom affiché du praticien
  * @param debut début prévu du rendez-vous
  * @param enCours vrai si le rendez-vous est EN_COURS, seul état où des actes s'enregistrent
+ * @param termineLe instant de fin du soin si le rendez-vous est TERMINE, absent sinon. Un acte oublié
+ *     s'ajoute pendant un délai compté à partir de cet instant (ADR-0021)
  */
 public record SeanceDeSoin(
         RendezVousId rendezVousId,
@@ -26,7 +28,8 @@ public record SeanceDeSoin(
         UUID comptePraticien,
         String nomPraticien,
         Instant debut,
-        boolean enCours) {
+        boolean enCours,
+        Instant termineLe) {
 
     public SeanceDeSoin {
         Objects.requireNonNull(rendezVousId, "Le rendez-vous est obligatoire");

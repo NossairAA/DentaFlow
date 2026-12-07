@@ -318,6 +318,9 @@
                 <app-lien-facture-rendez-vous [rendezVousId]="rdv.id" />
               </p>
             }
+            @if (rdv.statut === 'TERMINE' && peutTerminer() && rdv.patient; as patient) {
+              <app-acte-oublie [patientId]="patient.id" [rendezVousId]="rdv.id" />
+            }
 
             @if (confirmationAnnulation()) {
               <div class="confirmation sous-formulaire">

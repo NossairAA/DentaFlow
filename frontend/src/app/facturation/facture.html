@@ -29,6 +29,23 @@
         · soin du {{ dateCourte(f.dateSoin) }} avec {{ f.praticienNom }} · émise le
         {{ dateHeure(f.emiseLe) }}
       </p>
+      @if (f.factureOrigine; as origine) {
+        <p>
+          Facture complémentaire de
+          <a [routerLink]="['/facturation', origine.id]">{{ origine.numero }}</a>, pour un acte
+          oublié pendant la séance.
+        </p>
+      }
+      @if (f.complements?.length) {
+        <p>
+          Factures complémentaires :
+          @for (complement of f.complements; track complement.id; let dernier = $last) {
+            <a [routerLink]="['/facturation', complement.id]">{{ complement.numero }}</a>{{
+              dernier ? '.' : ', '
+            }}
+          }
+        </p>
+      }
     </div>
     <span
       class="etiquette"
@@ -223,6 +240,13 @@
         Tarifs figés le jour de l’acte. Un changement de tarif ne les modifie pas.
       </p>
     </div>
+    @if (ajoutActePossible()) {
+      <app-acte-oublie
+        [patientId]="f.patientId"
+        [rendezVousId]="f.rendezVousId"
+        (ajoute)="apresAjout()"
+      />
+    }
     <div class="tableau-defilant" tabindex="0" role="region" aria-labelledby="titre-lignes">
       <table class="tableau tableau-cartes">
         <caption class="visuellement-cache">

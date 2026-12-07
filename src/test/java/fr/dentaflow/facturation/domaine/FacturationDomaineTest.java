@@ -239,4 +239,31 @@ class FacturationDomaineTest {
         assertThat(Avoir.motif("abc")).isEqualTo("abc");
         assertThat(Avoir.motif("x".repeat(300))).hasSize(300);
     }
+
+    @Test
+    void uneFactureComplementaireReprendLaSeanceEtReferenceLaFactureInitiale() {
+        Facture initiale = facture(List.of(acte("HBMD038", 36, "70.00", "45.38")));
+        Facture complement = Facture.emettreComplement(
+                "F-2027-000002",
+                initiale,
+                List.of(acte("HBQK002", null, "30.00", "23.00")),
+                SOIXANTE_POUR_CENT,
+                MAINTENANT);
+
+        assertThat(initiale.estComplementaire()).isFalse();
+        assertThat(complement.estComplementaire()).isTrue();
+        assertThat(complement.factureOrigineId()).isEqualTo(initiale.id());
+        assertThat(complement.rendezVousId()).isEqualTo(initiale.rendezVousId());
+        assertThat(complement.patientNom()).isEqualTo("Lefèvre");
+        assertThat(complement.dateSoin()).isEqualTo(JOUR);
+        assertThat(complement.lignes()).hasSize(1);
+        assertThat(complement.partPatient()).isEqualTo(Montant.de("16.20"));
+        assertThatThrownBy(() -> Facture.emettreComplement(
+                        "F-2027-000003",
+                        complement,
+                        List.of(acte("HBQK002", null, "30.00", "23.00")),
+                        SOIXANTE_POUR_CENT,
+                        MAINTENANT))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

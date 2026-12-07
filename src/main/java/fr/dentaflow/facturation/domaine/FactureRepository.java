@@ -3,6 +3,7 @@ package fr.dentaflow.facturation.domaine;
 import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -12,9 +13,26 @@ import org.springframework.data.jpa.repository.Query;
 
 public interface FactureRepository extends JpaRepository<Facture, UUID> {
 
-    boolean existsByRendezVousId(UUID rendezVousId);
+    /** Facture initiale du rendez-vous, émise à sa fin, à l'exclusion des factures complémentaires. */
+    Optional<Facture> findByRendezVousIdAndFactureOrigineIdIsNull(UUID rendezVousId);
 
-    Optional<Facture> findByRendezVousId(UUID rendezVousId);
+    /** Factures complémentaires d'une facture initiale, de la plus ancienne à la plus récente. */
+    List<Facture> findByFactureOrigineIdOrderByEmiseLeAscIdAsc(UUID factureOrigineId);
+
+    /** Actes déjà recopiés dans une facture du rendez-vous, initiale ou complémentaire. */
+    @Query("select l.acteRealiseId from Facture f join f.lignes l where f.rendezVousId = :rendezVousId")
+    Set<UUID> actesFactures(UUID rendezVousId);
+
+    /**
+     * Verrou consultatif PostgreSQL sur le rendez-vous, levé à la fin de la transaction. La fin du
+     * rendez-vous et l'ajout d'un acte oublié peuvent déclencher deux émissions simultanées : elles
+     * s'exécutent l'une après l'autre et la seconde ne refacture pas les actes de la première
+     * (ADR-0021).
+     */
+    @Query(
+            value = "select 1 from pg_advisory_xact_lock(hashtextextended(cast(:rendezVousId as text), 0))",
+            nativeQuery = true)
+    Integer verrouillerEmission(UUID rendezVousId);
 
     List<Facture> findByPatientIdOrderByEmiseLeDescIdDesc(UUID patientId);
 

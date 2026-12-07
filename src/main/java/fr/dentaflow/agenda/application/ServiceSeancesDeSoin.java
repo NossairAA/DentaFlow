@@ -57,6 +57,7 @@ class ServiceSeancesDeSoin implements SeancesDeSoin {
                 praticien.utilisateurId(),
                 praticien.nom(),
                 rdv.debut(),
-                rdv.statut() == StatutRendezVous.EN_COURS);
+                rdv.statut() == StatutRendezVous.EN_COURS,
+                rdv.statut() == StatutRendezVous.TERMINE ? rdv.termineLe() : null);
     }
 }
