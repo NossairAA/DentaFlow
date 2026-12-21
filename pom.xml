@@ -6,7 +6,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
 
@@ -19,7 +19,7 @@
     <properties>
         <java.version>25</java.version>
         <spring-modulith.version>2.2.0</spring-modulith.version>
-        <springdoc.version>3.2.1</springdoc.version>
+        <springdoc.version>3.3.0</springdoc.version>
         <archunit.version>1.5.1</archunit.version>
         <zxing.version>3.5.4</zxing.version>
         <java-uuid-generator.version>5.2.0</java-uuid-generator.version>
@@ -29,7 +29,7 @@
         <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
         <jqwik.version>1.10.2</jqwik.version>
         <bouncycastle.version>1.87</bouncycastle.version>
-        <pitest.version>1.30.2</pitest.version>
+        <pitest.version>1.31.0</pitest.version>
         <pitest-junit5-plugin.version>1.2.3</pitest-junit5-plugin.version>
         <!-- Part minimale des mutants tués par les tests (ADR-0011). -->
         <mutation.seuil>85</mutation.seuil>
